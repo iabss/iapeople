@@ -37,9 +37,11 @@ import {
   DISC_PROFILES,
   GOOGLE_APPS_SCRIPT_CODE,
 } from '../data/discData';
+import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type { AssessmentRecord, ProfileCode } from '../types/disc';
 import {
   evaluateEntrepreneurPotential,
+  evaluatePeopleOrientation,
   exportRecordsToCSV,
   formatIndonesianDate,
   formatSignedNumber,
@@ -167,12 +169,14 @@ export function DatabaseTab({
       if (!matchesProfile) return false;
       if (!q) return true;
       const insight = DISC_PROFILES[rec.profileType];
+      const peopleProfile = PEOPLE_STRENGTH_PROFILES[rec.profileType];
       const entrepreneur = evaluateEntrepreneurPotential(rec);
       const professionText = insight.suitableProfessions.join(' ').toLowerCase();
       const jobTitleText = insight.recommendedJobLevels
         .map((t) => `${t.level} ${t.titles.join(' ')}`)
         .join(' ')
         .toLowerCase();
+      const peopleText = `${peopleProfile.headline} ${peopleProfile.teamRole} ${peopleProfile.leadershipStyle}`.toLowerCase();
       const entrepreneurText = entrepreneur.hasPotential
         ? `entrepreneur enterpreneur wirausaha founder business owner ${entrepreneur.tier} ${entrepreneur.styleLabel}`.toLowerCase()
         : '';
@@ -182,6 +186,7 @@ export function DatabaseTab({
         rec.id.toLowerCase().includes(q) ||
         professionText.includes(q) ||
         jobTitleText.includes(q) ||
+        peopleText.includes(q) ||
         entrepreneurText.includes(q)
       );
     });
@@ -1187,6 +1192,7 @@ export function DatabaseTab({
                 {filteredRecords.map((rec, index) => {
                   const isSelected = selectedIds.has(rec.id);
                   const insight = DISC_PROFILES[rec.profileType];
+                  const peopleOrientation = evaluatePeopleOrientation(rec);
                   const entrepreneur = evaluateEntrepreneurPotential(rec);
                   const primaryHex = DIMENSION_META[insight.primary].hex;
                   const topProfessions = insight.suitableProfessions.slice(0, 3).join(', ');
@@ -1273,9 +1279,14 @@ export function DatabaseTab({
                             {insight.classicalPattern}
                           </span>
                         </div>
-                        {rec.testFormat === 'MMI_FORM_A' && (
+                        {rec.testFormat === 'MMI_FORM_A' ? (
                           <p className="mt-0.5 font-mono text-[10px] text-slate-400">
-                            Mask:{rec.publicProfileType} · Core:{rec.coreProfileType}
+                            Mask:{rec.publicProfileType} · Core:{rec.coreProfileType} · People:
+                            {peopleOrientation.peoplePercent}%
+                          </p>
+                        ) : (
+                          <p className="mt-0.5 font-mono text-[10px] font-medium text-amber-700">
+                            Format Lama · People:{peopleOrientation.peoplePercent}%
                           </p>
                         )}
                       </td>

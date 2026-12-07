@@ -1,4 +1,5 @@
 import { DIMENSION_ORDER, DISC_BLOCKS, DISC_PROFILES } from '../data/discData';
+import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type {
   AssessmentRecord,
   DiscAnswerMap,
@@ -7,7 +8,9 @@ import type {
   DiscScores,
   EntrepreneurAssessment,
   GenderOption,
+  PeopleOrientationMetrics,
   ProfileCode,
+  ProfileValidityAssessment,
   ScoreCategory,
 } from '../types/disc';
 
@@ -35,85 +38,79 @@ export function generateRecordId(): string {
   return `DISC-${datePart}-${randomPart}`;
 }
 
-// Kurva konversi standar DISC 24-soal ke skala grafik bipolar (-8 s.d. +8, garis tengah 0)
-const MOST_TO_GRAPH1: number[] = [
-  -7.5, // 0
-  -6.2, // 1
-  -4.8, // 2
-  -3.5, // 3
-  -2.3, // 4
-  -1.1, // 5
-  0.0,  // 6 (rata-rata 24/4)
-  1.2,  // 7
-  2.3,  // 8
-  3.4,  // 9
-  4.4,  // 10
-  5.3,  // 11
-  6.0,  // 12
-  6.6,  // 13
-  7.1,  // 14
-  7.5,  // 15
-  7.8,  // 16
-  8.0,  // 17+
-];
+// Tabel konversi norma MMI FORM A (24 soal) spesifik per dimensi ke skala grafik bipolar (-8 s.d. +8, garis tengah = 0).
+// Setiap dimensi (D, I, S, C) memiliki garis tengah (0.0) dan kemiringan kurva tersendiri sesuai karakteristik item MMI Form A
+// (total garis tengah 4 dimensi: MOST = 24.0, LEAST = 24.0, CHANGE = 0.0 agar bebas bias populasi).
+const MOST_NORM_TABLE: Record<DiscDimension, number[]> = {
+  // Garis tengah 0 berada di sekitar raw MOST 5.5
+  D: [-8.0, -6.5, -5.0, -3.5, -2.1, -0.7, 0.7, 2.0, 3.2, 4.3, 5.2, 6.0, 6.6, 7.1, 7.5, 7.8, 8.0],
+  // Garis tengah 0 berada di sekitar raw MOST 5.5
+  I: [-8.0, -6.4, -4.8, -3.3, -1.9, -0.6, 0.8, 2.1, 3.3, 4.4, 5.3, 6.1, 6.7, 7.2, 7.6, 7.9, 8.0],
+  // Garis tengah 0 berada di sekitar raw MOST 6.5
+  S: [-8.0, -6.9, -5.7, -4.4, -3.1, -1.8, -0.6, 0.6, 1.8, 3.0, 4.1, 5.0, 5.8, 6.5, 7.1, 7.6, 7.9, 8.0],
+  // Garis tengah 0 berada di sekitar raw MOST 6.5
+  C: [-8.0, -6.8, -5.6, -4.3, -3.0, -1.7, -0.5, 0.7, 1.9, 3.1, 4.2, 5.1, 5.9, 6.6, 7.2, 7.6, 7.9, 8.0],
+};
 
 // Grafik 2 (LEAST / Core Private Self) berskala TERBALIK: semakin kecil Least = semakin kuat sifat asli
-const LEAST_TO_GRAPH2: number[] = [
-  8.0,  // 0
-  6.8,  // 1
-  5.4,  // 2
-  4.0,  // 3
-  2.6,  // 4
-  1.3,  // 5
-  0.0,  // 6 (rata-rata 24/4)
-  -1.2, // 7
-  -2.4, // 8
-  -3.5, // 9
-  -4.6, // 10
-  -5.5, // 11
-  -6.3, // 12
-  -6.9, // 13
-  -7.4, // 14
-  -7.8, // 15
-  -8.0, // 16+
-];
+const LEAST_NORM_TABLE: Record<DiscDimension, number[]> = {
+  // Garis tengah 0 berada di sekitar raw LEAST 6.5
+  D: [8.0, 7.0, 5.8, 4.5, 3.2, 1.9, 0.6, -0.6, -1.8, -3.0, -4.1, -5.1, -6.0, -6.7, -7.3, -7.7, -8.0],
+  // Garis tengah 0 berada di sekitar raw LEAST 6.5
+  I: [8.0, 6.9, 5.7, 4.4, 3.1, 1.8, 0.5, -0.7, -1.9, -3.1, -4.2, -5.2, -6.1, -6.8, -7.4, -7.8, -8.0],
+  // Garis tengah 0 berada di sekitar raw LEAST 5.5
+  S: [8.0, 6.5, 5.0, 3.5, 2.0, 0.6, -0.8, -2.1, -3.3, -4.4, -5.4, -6.2, -6.9, -7.4, -7.8, -8.0],
+  // Garis tengah 0 berada di sekitar raw LEAST 5.5
+  C: [8.0, 6.6, 5.1, 3.6, 2.1, 0.7, -0.7, -2.0, -3.2, -4.3, -5.3, -6.1, -6.8, -7.3, -7.7, -8.0],
+};
 
-// Grafik 3 (CHANGE = MOST - LEAST) simetris terhadap garis tengah 0
-const ABS_CHANGE_TO_GRAPH3: number[] = [
+// Grafik 3 (CHANGE = MOST - LEAST / Mirror Perceived Self) berbasis selisih terkalibrasi per dimensi
+// Offset garis tengah: D=-1, I=-1, S=+1, C=+1 (jumlah offset = 0)
+const CHANGE_MIDLINE_OFFSET: Record<DiscDimension, number> = {
+  D: -1,
+  I: -1,
+  S: 1,
+  C: 1,
+};
+
+const ABS_CHANGE_NORM_CURVE: number[] = [
   0.0, // 0
-  0.8, // 1
-  1.5, // 2
-  2.2, // 3
-  2.9, // 4
+  0.7, // 1
+  1.4, // 2
+  2.1, // 3
+  2.8, // 4
   3.5, // 5
   4.1, // 6
   4.7, // 7
-  5.2, // 8
-  5.7, // 9
-  6.2, // 10
-  6.6, // 11
-  7.0, // 12
-  7.3, // 13
-  7.5, // 14
-  7.7, // 15
+  5.3, // 8
+  5.8, // 9
+  6.3, // 10
+  6.7, // 11
+  7.1, // 12
+  7.4, // 13
+  7.7, // 14
+  7.9, // 15
   8.0, // 16+
 ];
 
-export function mapMostToGraph1(rawMost: number): number {
-  const idx = Math.max(0, Math.min(MOST_TO_GRAPH1.length - 1, Math.round(rawMost)));
-  return MOST_TO_GRAPH1[idx];
+export function mapMostToGraph1(rawMost: number, dimension: DiscDimension = 'D'): number {
+  const table = MOST_NORM_TABLE[dimension];
+  const idx = Math.max(0, Math.min(table.length - 1, Math.round(rawMost)));
+  return table[idx];
 }
 
-export function mapLeastToGraph2(rawLeast: number): number {
-  const idx = Math.max(0, Math.min(LEAST_TO_GRAPH2.length - 1, Math.round(rawLeast)));
-  return LEAST_TO_GRAPH2[idx];
+export function mapLeastToGraph2(rawLeast: number, dimension: DiscDimension = 'D'): number {
+  const table = LEAST_NORM_TABLE[dimension];
+  const idx = Math.max(0, Math.min(table.length - 1, Math.round(rawLeast)));
+  return table[idx];
 }
 
-export function mapChangeToGraph3(rawChange: number): number {
-  const sign = rawChange < 0 ? -1 : 1;
-  const absVal = Math.abs(Math.round(rawChange));
-  const idx = Math.max(0, Math.min(ABS_CHANGE_TO_GRAPH3.length - 1, absVal));
-  const mapped = ABS_CHANGE_TO_GRAPH3[idx] * sign;
+export function mapChangeToGraph3(rawChange: number, dimension: DiscDimension = 'D'): number {
+  const adjusted = Math.round(rawChange) - CHANGE_MIDLINE_OFFSET[dimension];
+  const sign = adjusted < 0 ? -1 : 1;
+  const absVal = Math.abs(adjusted);
+  const idx = Math.max(0, Math.min(ABS_CHANGE_NORM_CURVE.length - 1, absVal));
+  const mapped = ABS_CHANGE_NORM_CURVE[idx] * sign;
   return mapped === 0 ? 0 : mapped;
 }
 
@@ -134,24 +131,24 @@ export function computeGraphMetricsFromTotals(
   };
 
   const graph1: DiscScores = {
-    D: mapMostToGraph1(most.D),
-    I: mapMostToGraph1(most.I),
-    S: mapMostToGraph1(most.S),
-    C: mapMostToGraph1(most.C),
+    D: mapMostToGraph1(most.D, 'D'),
+    I: mapMostToGraph1(most.I, 'I'),
+    S: mapMostToGraph1(most.S, 'S'),
+    C: mapMostToGraph1(most.C, 'C'),
   };
 
   const graph2: DiscScores = {
-    D: mapLeastToGraph2(least.D),
-    I: mapLeastToGraph2(least.I),
-    S: mapLeastToGraph2(least.S),
-    C: mapLeastToGraph2(least.C),
+    D: mapLeastToGraph2(least.D, 'D'),
+    I: mapLeastToGraph2(least.I, 'I'),
+    S: mapLeastToGraph2(least.S, 'S'),
+    C: mapLeastToGraph2(least.C, 'C'),
   };
 
   const graph3: DiscScores = {
-    D: mapChangeToGraph3(change.D),
-    I: mapChangeToGraph3(change.I),
-    S: mapChangeToGraph3(change.S),
-    C: mapChangeToGraph3(change.C),
+    D: mapChangeToGraph3(change.D, 'D'),
+    I: mapChangeToGraph3(change.I, 'I'),
+    S: mapChangeToGraph3(change.S, 'S'),
+    C: mapChangeToGraph3(change.C, 'C'),
   };
 
   const intensity: DiscScores = {
@@ -226,24 +223,284 @@ export function getScoreCategory(intensityOrChange: number): ScoreCategory {
   return 'Rendah';
 }
 
-export function determineProfileFromGraph(graph: DiscScores): ProfileCode {
+export function determineProfileFromGraph(
+  graph: DiscScores,
+  tieBreaker?: DiscScores
+): ProfileCode {
   const ranked: Array<{ dim: DiscDimension; value: number }> = DIMENSION_ORDER.map((dim) => ({
     dim,
     value: graph[dim],
   })).sort((a, b) => {
     if (b.value !== a.value) return b.value - a.value;
+    if (tieBreaker && tieBreaker[b.dim] !== tieBreaker[a.dim]) {
+      return tieBreaker[b.dim] - tieBreaker[a.dim];
+    }
     return DIMENSION_ORDER.indexOf(a.dim) - DIMENSION_ORDER.indexOf(b.dim);
   });
 
   const first = ranked[0];
   const second = ranked[1];
 
-  // Jika dimensi kedua berada di bawah garis tengah (<= 0) atau terpaut jauh (>= 2.5 poin) -> profil tunggal
-  if (second.value <= 0 || first.value - second.value >= 2.5) {
+  // Aturan klasik DISC MMI Form A (berbasis garis tengah = 0):
+  // 1. Jika hanya 1 dimensi di atas garis tengah (dimensi ke-2 <= 0) -> profil tunggal (1 huruf)
+  if (second.value <= 0) {
     return first.dim;
   }
 
+  // 2. Jika dimensi ke-2 hanya tipis di atas garis tengah (< 1.0) dan terpaut >= 2.0 poin -> profil tunggal
+  if (second.value < 1.0 && first.value - second.value >= 2.0) {
+    return first.dim;
+  }
+
+  // 3. Jika dimensi utama ekstrem (>= 6.5) sementara dimensi ke-2 relatif kecil (< 1.5) -> profil tunggal
+  if (first.value >= 6.5 && second.value < 1.5) {
+    return first.dim;
+  }
+
+  // Kedua dimensi jelas berada di atas garis tengah -> profil kombinasi 2 huruf
   return `${first.dim}${second.dim}` as ProfileCode;
+}
+
+export function resolveThreeGraphProfiles(metrics: DiscGraphMetrics): {
+  publicProfileType: ProfileCode;
+  coreProfileType: ProfileCode;
+  profileType: ProfileCode;
+} {
+  return {
+    publicProfileType: determineProfileFromGraph(metrics.graph1, metrics.most),
+    coreProfileType: determineProfileFromGraph(metrics.graph2, {
+      D: -metrics.least.D,
+      I: -metrics.least.I,
+      S: -metrics.least.S,
+      C: -metrics.least.C,
+    }),
+    profileType: determineProfileFromGraph(metrics.graph3, metrics.graph2),
+  };
+}
+
+export function evaluateProfileValidity(record: AssessmentRecord): ProfileValidityAssessment {
+  const metrics = getRecordMetrics(record);
+
+  if (record.testFormat === 'LEGACY_LIKERT') {
+    const vals = DIMENSION_ORDER.map((d) => metrics.graph3[d]);
+    const spread = Number((Math.max(...vals) - Math.min(...vals)).toFixed(1));
+    return {
+      status: 'Arsip Format Lama',
+      confidenceScore: 55,
+      adaptationIndex: 0,
+      adaptationLevel: 'Rendah (Autentik)',
+      profileSpread: spread,
+      ambivalentDimensions: [],
+      notes: [
+        'Data berasal dari format kuesioner lama (Skala 1–4) sebelum MMI Form A sehingga belum memiliki data MOST (M) dan LEAST (L) terpisah.',
+        'Disarankan mengisi ulang 24 kotak MMI Form A untuk memperoleh pemisahan Mask (G1), Core (G2), dan Mirror (G3) yang valid penuh.',
+      ],
+    };
+  }
+
+  const g3Vals = DIMENSION_ORDER.map((d) => metrics.graph3[d]);
+  const profileSpread = Number((Math.max(...g3Vals) - Math.min(...g3Vals)).toFixed(1));
+
+  // Rata-rata pergeseran absolut antara Mask (G1) dan Core (G2) across D/I/S/C
+  const totalShift = DIMENSION_ORDER.reduce(
+    (acc, dim) => acc + Math.abs(metrics.graph1[dim] - metrics.graph2[dim]),
+    0
+  );
+  const adaptationIndex = Number((totalShift / 4).toFixed(1));
+
+  const adaptationLevel: ProfileValidityAssessment['adaptationLevel'] =
+    adaptationIndex < 1.8
+      ? 'Rendah (Autentik)'
+      : adaptationIndex <= 3.4
+      ? 'Sedang (Adaptasi Sehat)'
+      : 'Tinggi (Tekanan Peran)';
+
+  // Cek ambivalensi: memilih dimensi yang sama tinggi pada MOST (>=7) DAN LEAST (>=7) sekaligus
+  const ambivalentDimensions = DIMENSION_ORDER.filter(
+    (dim) => metrics.most[dim] >= 7 && metrics.least[dim] >= 7
+  );
+
+  // Cek pembalikan tanda ekstrem (G1 vs G2 berlawanan arah tajam di >= 3 dimensi)
+  const flippedCount = DIMENSION_ORDER.filter(
+    (dim) =>
+      Math.sign(metrics.graph1[dim]) !== 0 &&
+      Math.sign(metrics.graph2[dim]) !== 0 &&
+      Math.sign(metrics.graph1[dim]) !== Math.sign(metrics.graph2[dim]) &&
+      Math.abs(metrics.graph1[dim] - metrics.graph2[dim]) >= 3.0
+  ).length;
+
+  const notes: string[] = [];
+  let confidenceScore = 96;
+
+  if (profileSpread < 3.0) {
+    confidenceScore -= 24;
+    notes.push(
+      `Profil tergolong datar/terkompresi (rentang ${profileSpread} poin). Peserta cenderung memilih jawaban sangat netral atau sedang berada pada fase transisi peran; disarankan verifikasi lewat wawancara perilaku.`
+    );
+  } else if (profileSpread < 4.5) {
+    confidenceScore -= 8;
+    notes.push(
+      `Diferensiasi skor berada di tingkat moderat (rentang ${profileSpread} poin), menunjukkan gaya perilaku yang cukup fleksibel.`
+    );
+  } else {
+    notes.push(
+      `Diferensiasi 3 grafik sangat jelas (rentang ${profileSpread} poin) sehingga pola perilaku dominan terbaca tajam dan reliabel.`
+    );
+  }
+
+  if (ambivalentDimensions.length > 0) {
+    confidenceScore -= ambivalentDimensions.length * 9;
+    notes.push(
+      `Terdeteksi tarik-menarik internal (ambivalensi) pada dimensi ${ambivalentDimensions.join(
+        ', '
+      )} karena dipilih cukup sering di MOST sekaligus LEAST. Dapat mencerminkan tuntutan peran yang bertolak belakang dengan kenyamanan pribadi.`
+    );
+  }
+
+  if (flippedCount >= 3 || adaptationIndex > 4.6) {
+    confidenceScore -= 18;
+    notes.push(
+      `Pergeseran Mask (G1) terhadap Core (G2) sangat besar (indeks ${adaptationIndex}). Perlu didalami apakah peserta sedang mengalami tekanan adaptasi peran atau berusaha menampilkan citra ideal tertentu.`
+    );
+  } else if (adaptationIndex > 3.4) {
+    confidenceScore -= 7;
+    notes.push(
+      `Energi adaptasi tergolong tinggi (indeks ${adaptationIndex}): peserta aktif menyesuaikan gaya kerjanya dari karakter alami (${record.coreProfileType}) menuju tuntutan lingkungan (${record.publicProfileType}).`
+    );
+  } else if (adaptationIndex >= 1.8) {
+    notes.push(
+      `Tingkat adaptasi sehat (indeks ${adaptationIndex}): peserta mampu menyesuaikan diri dengan peran kerja tanpa kehilangan jati diri alaminya.`
+    );
+  } else {
+    notes.push(
+      `Konsistensi tinggi antara perilaku publik (G1) dan karakter alami (G2) (indeks ${adaptationIndex}), menandakan pengisian autentik dan minim beban adaptasi.`
+    );
+  }
+
+  confidenceScore = Math.max(40, Math.min(98, Math.round(confidenceScore)));
+
+  let status: ProfileValidityAssessment['status'] = 'Valid & Konsisten';
+  if (profileSpread < 3.0 || flippedCount >= 3 || adaptationIndex > 4.6 || ambivalentDimensions.length >= 2) {
+    status = 'Perlu Verifikasi Wawancara';
+  } else if (adaptationIndex > 3.4 || ambivalentDimensions.length === 1) {
+    status = 'Valid · Adaptasi Tinggi';
+  }
+
+  return {
+    status,
+    confidenceScore,
+    adaptationIndex,
+    adaptationLevel,
+    profileSpread,
+    ambivalentDimensions,
+    notes,
+  };
+}
+
+export function evaluatePeopleOrientation(record: AssessmentRecord): PeopleOrientationMetrics {
+  const metrics = getRecordMetrics(record);
+
+  // Kombinasi bobot 65% Grafik 3 (Mirror / Keseluruhan) + 35% Grafik 2 (Core / Alami)
+  const dEff = metrics.graph3.D * 0.65 + metrics.graph2.D * 0.35;
+  const iEff = metrics.graph3.I * 0.65 + metrics.graph2.I * 0.35;
+  const sEff = metrics.graph3.S * 0.65 + metrics.graph2.S * 0.35;
+  const cEff = metrics.graph3.C * 0.65 + metrics.graph2.C * 0.35;
+
+  // Normalisasi tiap dimensi ke skala 0..100
+  const norm = (v: number) => ((Math.max(-8, Math.min(8, v)) + 8) / 16) * 100;
+  const dN = norm(dEff);
+  const iN = norm(iEff);
+  const sN = norm(sEff);
+  const cN = norm(cEff);
+
+  // Sumbu People (I + S) vs Task (D + C)
+  const peopleRaw = iN + sN;
+  const taskRaw = dN + cN;
+  const peoplePercent = Math.max(
+    15,
+    Math.min(85, Math.round((peopleRaw / Math.max(1, peopleRaw + taskRaw)) * 100))
+  );
+  const taskPercent = 100 - peoplePercent;
+
+  // Sumbu Ritme Cepat/Proaktif (D + I) vs Terukur/Stabil (S + C)
+  const activeRaw = dN + iN;
+  const measuredRaw = sN + cN;
+  const activePacePercent = Math.max(
+    15,
+    Math.min(85, Math.round((activeRaw / Math.max(1, activeRaw + measuredRaw)) * 100))
+  );
+  const measuredPacePercent = 100 - activePacePercent;
+
+  const dominantOrientation: PeopleOrientationMetrics['dominantOrientation'] =
+    peoplePercent >= 56
+      ? 'Berorientasi People (Relasi & Tim)'
+      : peoplePercent <= 44
+      ? 'Berorientasi Tugas & Sistem'
+      : 'Seimbang (People & Tugas)';
+
+  const paceLabel: PeopleOrientationMetrics['paceLabel'] =
+    activePacePercent >= 56
+      ? 'Ritme Cepat & Proaktif'
+      : activePacePercent <= 44
+      ? 'Ritme Terukur & Stabil'
+      : 'Ritme Adaptif';
+
+  // Sorotan dinamis berbasis skor aktual D/I/S/C peserta (termasuk dinamika Mask G1 vs Core G2)
+  const dynamicPeopleHighlights: string[] = [];
+
+  if (iEff >= 1.5 && sEff >= 1.0) {
+    dynamicPeopleHighlights.push(
+      'Kombinasi Pengaruh (I) dan Kestabilan (S) yang kuat memberi keunggulan alami dalam membangun empati, kepercayaan jangka panjang, dan suasana tim yang hangat.'
+    );
+  } else if (iEff >= 1.8) {
+    dynamicPeopleHighlights.push(
+      'Skor Pengaruh (I) yang menonjol menjadi modal besar untuk mempersuasi pemangku kepentingan, mencairkan suasana rapat, dan memotivasi tim.'
+    );
+  } else if (sEff >= 1.8) {
+    dynamicPeopleHighlights.push(
+      'Skor Kestabilan (S) yang kuat menjadikannya pendengar sabar, penengah konflik yang tenang, dan tumpuan loyalitas bagi anggota tim.'
+    );
+  }
+
+  if (dEff >= 1.8) {
+    dynamicPeopleHighlights.push(
+      'Dorongan Dominansi (D) yang tegas membantu tim memiliki arah jelas, keputusan cepat di saat genting, serta standar akuntabilitas yang nyata.'
+    );
+  }
+
+  if (cEff >= 1.8) {
+    dynamicPeopleHighlights.push(
+      'Ketajaman Kepatuhan/Analitis (C) menghadirkan sikap objektif, adil berbasis fakta, dan kejelasan SOP yang melindungi tim dari risiko kesalahan.'
+    );
+  }
+
+  if (record.testFormat === 'MMI_FORM_A') {
+    if (metrics.graph1.I - metrics.graph2.I >= 2.2) {
+      dynamicPeopleHighlights.push(
+        'Di lingkungan kerja (Mask G1), peserta aktif menampilkan sisi komunikatif & ramah lebih tinggi dibanding kecenderungan alaminya demi mendukung koordinasi tim.'
+      );
+    } else if (metrics.graph1.D - metrics.graph2.D >= 2.2) {
+      dynamicPeopleHighlights.push(
+        'Di lingkungan kerja (Mask G1), peserta tampil lebih tegas dan mengambil peran kepemimpinan aktif sesuai tuntutan tanggung jawab saat ini.'
+      );
+    }
+  }
+
+  if (dynamicPeopleHighlights.length === 0) {
+    dynamicPeopleHighlights.push(
+      'Keseimbangan skor antar-dimensi membuat peserta fleksibel menyesuaikan gaya interaksi—mampu berkomunikasi hangat maupun berfokus objektif pada target sesuai kebutuhan lawan bicara.'
+    );
+  }
+
+  return {
+    peoplePercent,
+    taskPercent,
+    activePacePercent,
+    measuredPacePercent,
+    dominantOrientation,
+    paceLabel,
+    dynamicPeopleHighlights: dynamicPeopleHighlights.slice(0, 3),
+  };
 }
 
 export function evaluateEntrepreneurPotential(record: AssessmentRecord): EntrepreneurAssessment {
@@ -347,22 +604,36 @@ export function formatSignedNumber(val: number): string {
   return String(val);
 }
 
-// Bangun 24 jawaban M/L realistis untuk simulasi uji coba cepat
+// Bangun 24 jawaban M/L realistis dengan variasi wajar antara kecenderungan MOST (publik) dan LEAST (alami)
 function buildWeightedMmiAnswers(
-  weights: Record<DiscDimension, number>,
-  randomness = 0.55
+  mostWeights: Record<DiscDimension, number>,
+  randomness = 0.72,
+  leastWeights?: Record<DiscDimension, number>
 ): DiscAnswerMap {
   const answers: DiscAnswerMap = {};
+  const coreWeights = leastWeights ?? mostWeights;
 
   for (const block of DISC_BLOCKS) {
-    const scored = block.options.map((opt) => ({
-      index: opt.index,
-      val: weights[opt.dimension] + (Math.random() - 0.5) * randomness,
-    }));
-    scored.sort((a, b) => b.val - a.val);
+    const mostScored = block.options
+      .map((opt) => ({
+        index: opt.index,
+        val: mostWeights[opt.dimension] + (Math.random() - 0.5) * randomness,
+      }))
+      .sort((a, b) => b.val - a.val);
+
+    const chosenMost = mostScored[0].index;
+
+    const leastScored = block.options
+      .filter((opt) => opt.index !== chosenMost)
+      .map((opt) => ({
+        index: opt.index,
+        val: coreWeights[opt.dimension] + (Math.random() - 0.5) * randomness,
+      }))
+      .sort((a, b) => a.val - b.val);
+
     answers[block.id] = {
-      most: scored[0].index,
-      least: scored[scored.length - 1].index,
+      most: chosenMost,
+      least: leastScored[0].index,
     };
   }
 
@@ -370,18 +641,21 @@ function buildWeightedMmiAnswers(
 }
 
 export function generateSimulatedAnswers(): DiscAnswerMap {
-  const presets: Array<Record<DiscDimension, number>> = [
-    { D: 1.0, I: 0.72, S: 0.25, C: 0.35 }, // DI
-    { D: 0.35, I: 1.0, S: 0.65, C: 0.2 }, // IS
-    { D: 0.2, I: 0.3, S: 0.95, C: 0.8 }, // SC
-    { D: 0.85, I: 0.18, S: 0.3, C: 0.95 }, // CD
-    { D: 1.0, I: 0.35, S: 0.25, C: 0.4 }, // D
-    { D: 0.25, I: 0.8, S: 0.95, C: 0.35 }, // SI
-    { D: 0.3, I: 0.9, S: 0.22, C: 0.82 }, // IC
-    { D: 0.9, I: 0.25, S: 0.78, C: 0.32 }, // DS
+  const presets: Array<{
+    most: Record<DiscDimension, number>;
+    core: Record<DiscDimension, number>;
+  }> = [
+    { most: { D: 0.95, I: 0.78, S: 0.25, C: 0.35 }, core: { D: 0.85, I: 0.45, S: 0.28, C: 0.72 } },
+    { most: { D: 0.35, I: 0.96, S: 0.68, C: 0.25 }, core: { D: 0.28, I: 0.72, S: 0.92, C: 0.4 } },
+    { most: { D: 0.22, I: 0.32, S: 0.94, C: 0.78 }, core: { D: 0.25, I: 0.2, S: 0.72, C: 0.96 } },
+    { most: { D: 0.82, I: 0.25, S: 0.35, C: 0.92 }, core: { D: 0.94, I: 0.2, S: 0.3, C: 0.75 } },
+    { most: { D: 0.96, I: 0.45, S: 0.38, C: 0.42 }, core: { D: 0.55, I: 0.32, S: 0.88, C: 0.4 } },
+    { most: { D: 0.28, I: 0.78, S: 0.92, C: 0.38 }, core: { D: 0.22, I: 0.92, S: 0.7, C: 0.3 } },
+    { most: { D: 0.35, I: 0.9, S: 0.25, C: 0.82 }, core: { D: 0.45, I: 0.6, S: 0.32, C: 0.95 } },
+    { most: { D: 0.9, I: 0.3, S: 0.78, C: 0.35 }, core: { D: 0.65, I: 0.25, S: 0.92, C: 0.55 } },
   ];
   const chosen = presets[Math.floor(Math.random() * presets.length)];
-  return buildWeightedMmiAnswers(chosen, 0.5);
+  return buildWeightedMmiAnswers(chosen.most, 0.72, chosen.core);
 }
 
 export function createSampleRecords(): AssessmentRecord[] {
@@ -449,8 +723,9 @@ export function createSampleRecords(): AssessmentRecord[] {
     const m = String(dt.getMonth() + 1).padStart(2, '0');
     const d = String(dt.getDate()).padStart(2, '0');
 
-    const answers = buildWeightedMmiAnswers(spec.weights, 0.35);
+    const answers = buildWeightedMmiAnswers(spec.weights, 0.55);
     const metrics = calculateMmiScores(answers);
+    const profiles = resolveThreeGraphProfiles(metrics);
 
     return {
       id: spec.id,
@@ -464,9 +739,9 @@ export function createSampleRecords(): AssessmentRecord[] {
       leastScores: metrics.least,
       changeScores: metrics.change,
       scores: metrics.intensity,
-      profileType: determineProfileFromGraph(metrics.graph3),
-      publicProfileType: determineProfileFromGraph(metrics.graph1),
-      coreProfileType: determineProfileFromGraph(metrics.graph2),
+      profileType: profiles.profileType,
+      publicProfileType: profiles.publicProfileType,
+      coreProfileType: profiles.coreProfileType,
       answers,
     };
   });
@@ -486,9 +761,20 @@ export function loadStoredRecords(): AssessmentRecord[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return (parsed as AssessmentRecord[]).filter(
-          (r) => !SAMPLE_RECORD_IDS.has(r.id) && r.testFormat === 'MMI_FORM_A'
-        );
+        return (parsed as AssessmentRecord[])
+          .filter((r) => !SAMPLE_RECORD_IDS.has(r.id) && r.testFormat === 'MMI_FORM_A')
+          .map((r) => {
+            const metrics = computeGraphMetricsFromTotals(r.mostScores, r.leastScores);
+            const profiles = resolveThreeGraphProfiles(metrics);
+            return {
+              ...r,
+              changeScores: metrics.change,
+              scores: metrics.intensity,
+              profileType: profiles.profileType,
+              publicProfileType: profiles.publicProfileType,
+              coreProfileType: profiles.coreProfileType,
+            };
+          });
       }
     }
     return [];
@@ -534,6 +820,10 @@ export function buildTextSummary(record: AssessmentRecord): string {
   const insight = DISC_PROFILES[record.profileType];
   const publicInsight = DISC_PROFILES[record.publicProfileType];
   const coreInsight = DISC_PROFILES[record.coreProfileType];
+  const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
+  const peopleOrientation = evaluatePeopleOrientation(record);
+  const validity = evaluateProfileValidity(record);
+  const entrepreneur = evaluateEntrepreneurPotential(record);
   const metrics = getRecordMetrics(record);
 
   const lines = [
@@ -545,6 +835,7 @@ export function buildTextSummary(record: AssessmentRecord): string {
     `Jenis Kelamin   : ${record.gender || '-'}`,
     `Jabatan/Divisi  : ${record.roleDepartment || '-'}`,
     `Tanggal Asesmen : ${formatIndonesianDate(record.assessmentDate)}`,
+    `Validitas Profil: ${validity.status} (Kepercayaan ${validity.confidenceScore}% · Adaptasi ${validity.adaptationLevel})`,
     '',
     'TABEL TALLY SKOR (MOST / LEAST / CHANGE):',
     `  MOST (M)     : D=${metrics.most.D}, I=${metrics.most.I}, S=${metrics.most.S}, C=${metrics.most.C} (Total 24)`,
@@ -567,19 +858,31 @@ export function buildTextSummary(record: AssessmentRecord): string {
     `DESKRIPSI KEPRIBADIAN (${insight.classicalPattern} · ${insight.code}):`,
     insight.personalityDescription,
     '',
+    `KELEBIHAN TERHADAP PEOPLE (INTERPERSONAL, TIM & KEPEMIMPINAN):`,
+    `  Headline         : ${peopleProfile.headline}`,
+    `  Orientasi Kerja  : ${peopleOrientation.dominantOrientation} (People ${peopleOrientation.peoplePercent}% vs Tugas ${peopleOrientation.taskPercent}%)`,
+    `  Ritme Interaksi  : ${peopleOrientation.paceLabel} (Cepat ${peopleOrientation.activePacePercent}% vs Terukur ${peopleOrientation.measuredPacePercent}%)`,
+    `  Peran Tim Optimal: ${peopleProfile.teamRole}`,
+    `  Gaya Kepemimpinan: ${peopleProfile.leadershipStyle}`,
+    '  Kekuatan Utama terhadap People:',
+    ...peopleProfile.peopleStrengths.map((p) => `    • ${p}`),
+    '  Sorotan Dinamis Skor Peserta:',
+    ...peopleOrientation.dynamicPeopleHighlights.map((h) => `    • ${h}`),
+    `  Lingkungan Tim Ideal: ${peopleProfile.idealEnvironment}`,
+    '',
     'PROFESI YANG COCOK:',
     `  ${[
       ...insight.suitableProfessions,
-      ...(evaluateEntrepreneurPotential(record).hasPotential
-        ? [`Entrepreneur / Business Owner (${evaluateEntrepreneurPotential(record).styleLabel})`]
+      ...(entrepreneur.hasPotential
+        ? [`Entrepreneur / Business Owner (${entrepreneur.styleLabel})`]
         : []),
     ].join(', ')}.`,
     '',
-    ...(evaluateEntrepreneurPotential(record).hasPotential
+    ...(entrepreneur.hasPotential
       ? [
-          `POTENSI ENTREPRENEUR / WIRAUSAHA: ${evaluateEntrepreneurPotential(record).tier} (${evaluateEntrepreneurPotential(record).styleLabel})`,
-          `  Jalur: ${evaluateEntrepreneurPotential(record).suggestedTrack}`,
-          `  Catatan: ${evaluateEntrepreneurPotential(record).rationale}`,
+          `POTENSI ENTREPRENEUR / WIRAUSAHA: ${entrepreneur.tier} (${entrepreneur.styleLabel})`,
+          `  Jalur: ${entrepreneur.suggestedTrack}`,
+          `  Catatan: ${entrepreneur.rationale}`,
           '',
         ]
       : []),
@@ -651,11 +954,18 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     'Rekomendasi Profesi',
     'Rekomendasi Level Jabatan',
     'Potensi Entrepreneur',
+    'Validitas Profil',
+    'Orientasi People vs Tugas',
+    'Peran Tim & Gaya Kepemimpinan',
+    'Kelebihan terhadap People',
     ...blockHeaders,
   ];
 
   const rows = records.map((rec, index) => {
     const insight = DISC_PROFILES[rec.profileType];
+    const peopleProfile = PEOPLE_STRENGTH_PROFILES[rec.profileType];
+    const peopleOrientation = evaluatePeopleOrientation(rec);
+    const validity = evaluateProfileValidity(rec);
     const entrepreneur = evaluateEntrepreneurPotential(rec);
     const professionsList = entrepreneur.hasPotential
       ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
@@ -708,6 +1018,10 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
       professionsList.join(', '),
       jobLevelsText,
       entrepreneurText,
+      `${validity.status} (${validity.confidenceScore}%)`,
+      `People ${peopleOrientation.peoplePercent}% / Tugas ${peopleOrientation.taskPercent}% (${peopleOrientation.dominantOrientation})`,
+      `${peopleProfile.teamRole} | ${peopleProfile.leadershipStyle}`,
+      peopleProfile.peopleStrengths.join(' ; '),
       ...blockValues,
     ]
       .map(escapeCsvCell)
@@ -748,6 +1062,9 @@ export async function sendRecordToWebhook(
   }
 
   const insight = DISC_PROFILES[record.profileType];
+  const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
+  const peopleOrientation = evaluatePeopleOrientation(record);
+  const validity = evaluateProfileValidity(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const professionsList = entrepreneur.hasPotential
     ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
@@ -777,6 +1094,11 @@ export async function sendRecordToWebhook(
     entrepreneurPotential: entrepreneur.hasPotential
       ? `${entrepreneur.tier} (${entrepreneur.styleLabel})`
       : '-',
+    profileValidity: `${validity.status} (${validity.confidenceScore}%)`,
+    peopleOrientation: `People ${peopleOrientation.peoplePercent}% / Tugas ${peopleOrientation.taskPercent}% (${peopleOrientation.dominantOrientation})`,
+    teamRole: peopleProfile.teamRole,
+    leadershipStyle: peopleProfile.leadershipStyle,
+    peopleStrengths: peopleProfile.peopleStrengths.join(' ; '),
     answers: record.answers,
   };
 

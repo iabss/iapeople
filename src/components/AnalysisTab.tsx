@@ -1,4 +1,13 @@
-import { ArrowLeft, Check, ClipboardList, Copy, Printer } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  ClipboardList,
+  Copy,
+  Printer,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
   Bar,
@@ -19,10 +28,13 @@ import {
   YAxis,
 } from 'recharts';
 import { DIMENSION_META, DIMENSION_ORDER, DISC_PROFILES } from '../data/discData';
+import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type { AssessmentRecord, DiscScores, ProfileCode } from '../types/disc';
 import {
   buildTextSummary,
   evaluateEntrepreneurPotential,
+  evaluatePeopleOrientation,
+  evaluateProfileValidity,
   formatIndonesianDate,
   formatSignedNumber,
   formatTimestamp,
@@ -223,12 +235,24 @@ export function AnalysisTab({
   const insight = DISC_PROFILES[record.profileType];
   const publicInsight = DISC_PROFILES[record.publicProfileType];
   const coreInsight = DISC_PROFILES[record.coreProfileType];
+  const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
+  const peopleOrientation = evaluatePeopleOrientation(record);
+  const validity = evaluateProfileValidity(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const displayedProfessions = entrepreneur.hasPotential
     ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
     : insight.suitableProfessions;
 
   const isConsistentMaskCore = record.publicProfileType === record.coreProfileType;
+  const isConsistentMaskMirror = record.publicProfileType === record.profileType;
+  const isLegacyLikert = record.testFormat === 'LEGACY_LIKERT';
+
+  const validityColorClass =
+    validity.status === 'Valid & Konsisten'
+      ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+      : validity.status === 'Valid · Adaptasi Tinggi'
+      ? 'border-sky-200 bg-sky-50/70 text-sky-900'
+      : 'border-amber-200 bg-amber-50/80 text-amber-950';
 
   const changeBarData = DIMENSION_ORDER.map((dim) => {
     const meta = DIMENSION_META[dim];
@@ -395,6 +419,26 @@ export function AnalysisTab({
         </div>
       </div>
 
+      {/* Legacy Likert Notice Banner (when record was submitted before MMI Form A 24-block M/L conversion) */}
+      {isLegacyLikert && (
+        <div className="print-break-inside-avoid flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50/90 px-5 py-4 text-xs leading-relaxed text-amber-950">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div>
+            <p className="font-semibold text-amber-950">
+              Data Arsip Format Lama (Skala 1–4 · Sebelum Pembaruan MMI FORM A)
+            </p>
+            <p className="mt-1 text-amber-900">
+              Laporan atas nama <strong>{record.participantName}</strong> diisi menggunakan format
+              kuesioner lama (32 pernyataan skala 1–4) yang belum memisahkan pilihan{' '}
+              <strong>MOST (M)</strong> dan <strong>LEAST (L)</strong>. Karena itu, posisi Grafik 1
+              (Mask), Grafik 2 (Core), dan Grafik 3 (Mirror) otomatis bernilai identik. Untuk
+              memperoleh pemisahan Mask vs Core vs Mirror yang akurat, peserta perlu mengisi ulang
+              kuesioner <strong>MMI FORM A (24 Kotak M &amp; L)</strong>.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Official MMI Form A Tally Table (MOST / LEAST / CHANGE) */}
       <div className="print-break-inside-avoid overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-6 py-4">
@@ -402,8 +446,9 @@ export function AnalysisTab({
             Tabel Rekapitulasi Skor MMI FORM A (MOST · LEAST · CHANGE)
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Jumlah pilihan M (Most) = 24, jumlah pilihan L (Least) = 24, dan selisih CHANGE (M − L)
-            digunakan untuk memetakan ketiga grafik perilaku DISC.
+            {isLegacyLikert
+              ? 'Menampilkan konversi arsip dari skor kuesioner skala lama (8–32 per dimensi).'
+              : 'Jumlah pilihan M (Most) = 24, L (Least) = 24, dan CHANGE (M − L). Nilai dalam kurung menunjukkan titik konversi norma per dimensi pada skala grafik -8 s.d. +8 (garis tengah = 0).'}
           </p>
         </div>
 
@@ -429,22 +474,44 @@ export function AnalysisTab({
                   MOST (M) · Grafik 1 (Mask / Public)
                 </td>
                 {DIMENSION_ORDER.map((dim) => (
-                  <td key={dim} className="px-4 py-3 text-center font-bold text-slate-900">
-                    {metrics.most[dim]}
+                  <td key={dim} className="px-4 py-3 text-center">
+                    {isLegacyLikert ? (
+                      <span className="text-slate-400">—</span>
+                    ) : (
+                      <>
+                        <span className="font-bold text-slate-900">{metrics.most[dim]}</span>
+                        <span className="ml-1 text-[11px] font-medium text-emerald-700">
+                          ({formatSignedNumber(metrics.graph1[dim])})
+                        </span>
+                      </>
+                    )}
                   </td>
                 ))}
-                <td className="px-6 py-3 text-right font-semibold text-slate-600">{mostSum}</td>
+                <td className="px-6 py-3 text-right font-semibold text-slate-600">
+                  {isLegacyLikert ? '—' : mostSum}
+                </td>
               </tr>
               <tr>
                 <td className="px-6 py-3 font-sans text-xs font-semibold text-rose-800">
                   LEAST (L) · Grafik 2 (Core / Private)
                 </td>
                 {DIMENSION_ORDER.map((dim) => (
-                  <td key={dim} className="px-4 py-3 text-center font-bold text-slate-900">
-                    {metrics.least[dim]}
+                  <td key={dim} className="px-4 py-3 text-center">
+                    {isLegacyLikert ? (
+                      <span className="text-slate-400">—</span>
+                    ) : (
+                      <>
+                        <span className="font-bold text-slate-900">{metrics.least[dim]}</span>
+                        <span className="ml-1 text-[11px] font-medium text-rose-700">
+                          ({formatSignedNumber(metrics.graph2[dim])})
+                        </span>
+                      </>
+                    )}
                   </td>
                 ))}
-                <td className="px-6 py-3 text-right font-semibold text-slate-600">{leastSum}</td>
+                <td className="px-6 py-3 text-right font-semibold text-slate-600">
+                  {isLegacyLikert ? '—' : leastSum}
+                </td>
               </tr>
               <tr className="bg-slate-50/70">
                 <td className="px-6 py-3 font-sans text-xs font-bold text-slate-900">
@@ -464,11 +531,14 @@ export function AnalysisTab({
                       }`}
                     >
                       {formatSignedNumber(val)}
+                      <span className="ml-1 text-[11px] font-medium text-slate-500">
+                        ({formatSignedNumber(metrics.graph3[dim])})
+                      </span>
                     </td>
                   );
                 })}
                 <td className="px-6 py-3 text-right font-semibold text-slate-600">
-                  {formatSignedNumber(changeSum)}
+                  {isLegacyLikert ? '—' : formatSignedNumber(changeSum)}
                 </td>
               </tr>
               <tr>
@@ -532,6 +602,52 @@ export function AnalysisTab({
           rawPrefix="CHANGE"
           strokeColor="#0F172A"
         />
+      </div>
+
+      {/* Psychometric Validity & Accuracy Check Panel */}
+      <div className={`print-break-inside-avoid rounded-xl border p-5 ${validityColorClass}`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide">
+                Validitas &amp; Akurasi Profil: {validity.status}
+              </p>
+              <p className="mt-0.5 text-xs opacity-85">
+                Audit otomatis konsistensi 24 kotak M/L, diferensiasi grafik, dan energi adaptasi
+                Mask (G1) terhadap Core (G2).
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 font-mono text-xs tabular-nums">
+            <div>
+              <span className="opacity-75">Kepercayaan: </span>
+              <strong>{validity.confidenceScore}%</strong>
+            </div>
+            {!isLegacyLikert && (
+              <>
+                <div>
+                  <span className="opacity-75">Adaptasi G1↔G2: </span>
+                  <strong>
+                    {validity.adaptationIndex} ({validity.adaptationLevel})
+                  </strong>
+                </div>
+                <div>
+                  <span className="opacity-75">Rentang Profil: </span>
+                  <strong>{validity.profileSpread}</strong>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        <ul className="mt-3 space-y-1 border-t border-current/10 pt-3 text-xs leading-relaxed">
+          {validity.notes.map((note, idx) => (
+            <li key={idx} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Gambaran Kepribadian (3-Perspective Classical MMI Breakdown) */}
@@ -692,6 +808,142 @@ export function AnalysisTab({
                   </ul>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Kelebihan terhadap People (Kekuatan Interpersonal, Tim & Kepemimpinan) */}
+      <div className="print-break-inside-avoid overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 bg-slate-900 px-6 py-4 text-white">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <Users className="h-4 w-4 shrink-0 text-emerald-400" />
+              <div>
+                <h2 className="text-sm font-bold tracking-wide sm:text-base">
+                  Kelebihan terhadap People (Interpersonal, Tim &amp; Kepemimpinan)
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-300">
+                  {peopleProfile.headline}
+                </p>
+              </div>
+            </div>
+            <span className="font-mono text-xs font-semibold text-emerald-300">
+              {peopleOrientation.dominantOrientation}
+            </span>
+          </div>
+        </div>
+
+        {/* Quantitative People vs Task & Pace Bars */}
+        <div className="grid grid-cols-1 gap-5 border-b border-slate-100 bg-slate-50/70 px-6 py-5 md:grid-cols-2">
+          <div>
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="font-semibold text-emerald-800">
+                Orientasi People (Relasi &amp; Tim) · {peopleOrientation.peoplePercent}%
+              </span>
+              <span className="font-semibold text-indigo-800">
+                Tugas &amp; Sistem · {peopleOrientation.taskPercent}%
+              </span>
+            </div>
+            <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-200">
+              <div
+                className="bg-emerald-600 transition-all"
+                style={{ width: `${peopleOrientation.peoplePercent}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Dihitung dari keseimbangan sumbu (I + S) terhadap (D + C) pada Grafik 3 &amp; Grafik 2.
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="font-semibold text-amber-800">
+                Ritme Cepat &amp; Proaktif · {peopleOrientation.activePacePercent}%
+              </span>
+              <span className="font-semibold text-slate-700">
+                Ritme Terukur &amp; Stabil · {peopleOrientation.measuredPacePercent}%
+              </span>
+            </div>
+            <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="bg-amber-500 transition-all"
+                style={{ width: `${peopleOrientation.activePacePercent}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Kecenderungan kecepatan interaksi sosial: <strong>{peopleOrientation.paceLabel}</strong>.
+            </p>
+          </div>
+        </div>
+
+        {/* Key People Metadata Strip */}
+        <div className="grid grid-cols-1 divide-y divide-slate-100 border-b border-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Peran Optimal dalam Tim
+            </p>
+            <p className="mt-1 text-sm font-bold text-slate-900">{peopleProfile.teamRole}</p>
+          </div>
+          <div className="p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Gaya Memimpin Orang Lain
+            </p>
+            <p className="mt-1 text-sm font-bold text-slate-900">{peopleProfile.leadershipStyle}</p>
+          </div>
+          <div className="p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Lingkungan Tim Ideal
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              {peopleProfile.idealEnvironment}
+            </p>
+          </div>
+        </div>
+
+        {/* Detailed People Strengths & Dynamic Score Highlights */}
+        <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <div className="p-6 lg:col-span-7">
+            <h3 className="text-sm font-semibold text-slate-900">
+              Kelebihan Utama dalam Mengelola &amp; Bekerja Sama dengan People
+            </h3>
+            <ul className="mt-3.5 space-y-2.5 text-sm leading-relaxed text-slate-700">
+              {peopleProfile.peopleStrengths.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="space-y-5 bg-slate-50/40 p-6 lg:col-span-5">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Sorotan Khusus dari Skor Aktual Peserta
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700">
+                {peopleOrientation.dynamicPeopleHighlights.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-600" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="border-t border-slate-200/80 pt-4">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                Pemicu Motivasi dalam Kerja Tim
+              </h3>
+              <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-slate-700">
+                {peopleProfile.motivationDrivers.map((driver, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                    <span>{driver}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
@@ -892,16 +1144,17 @@ export function AnalysisTab({
             {insight.overview}
           </p>
 
-          {/* Mask vs Core Shift Observation */}
+          {/* Mask vs Core vs Mirror Shift Observation */}
           <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50/80 p-4 text-xs leading-relaxed text-slate-700">
             <strong className="font-semibold text-slate-900">
-              Dinamika Mask (G1: {publicInsight.code}) vs Core (G2: {coreInsight.code}):{' '}
+              Dinamika 3 Grafik — Mask (G1: {publicInsight.code}) · Core (G2: {coreInsight.code}) ·
+              Mirror (G3: {insight.code}):{' '}
             </strong>
             {isConsistentMaskCore ? (
               <span>
-                Profil publik dan profil alami peserta selaras (<strong>{insight.code}</strong>).
-                Peserta menampilkan perilaku kerja yang autentik tanpa memerlukan energi adaptasi
-                berlebih terhadap lingkungan saat ini.
+                Profil publik (Mask) dan profil alami (Core) peserta selaras (
+                <strong>{insight.code}</strong>). Peserta menampilkan perilaku kerja yang autentik
+                tanpa memerlukan energi adaptasi berlebih terhadap lingkungan saat ini.
               </span>
             ) : (
               <span>
@@ -913,8 +1166,14 @@ export function AnalysisTab({
                 <strong>
                   {publicInsight.code} ({publicInsight.archetype})
                 </strong>
-                . Hal ini menunjukkan peserta sedang aktif beradaptasi dengan tuntutan jabatan atau
-                lingkungan kerja saat ini.
+                , dengan persepsi diri keseluruhan (Mirror){' '}
+                <strong>
+                  {insight.code} ({insight.archetype})
+                </strong>
+                .{' '}
+                {isConsistentMaskMirror
+                  ? 'Kesamaan antara Mask dan Mirror menunjukkan citra diri peserta saat ini sangat dipengaruhi oleh peran kerja aktif yang sedang dijalani.'
+                  : 'Perbedaan antara Mask dan Mirror menegaskan adanya keseimbangan antara tuntutan peran kerja dengan dorongan karakter asli peserta.'}
               </span>
             )}
           </div>

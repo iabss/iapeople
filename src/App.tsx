@@ -25,11 +25,11 @@ import {
   calculateMmiScores,
   countCompletedBlocks,
   createSampleRecords,
-  determineProfileFromGraph,
   generateRecordId,
   generateSimulatedAnswers,
   getTodayIsoDate,
   loadStoredRecords,
+  resolveThreeGraphProfiles,
   saveStoredRecords,
   sendRecordToWebhook,
 } from './utils/discEngine';
@@ -579,9 +579,7 @@ export default function App() {
     }
 
     const metrics = calculateMmiScores(answers);
-    const profileType = determineProfileFromGraph(metrics.graph3);
-    const publicProfileType = determineProfileFromGraph(metrics.graph1);
-    const coreProfileType = determineProfileFromGraph(metrics.graph2);
+    const { profileType, publicProfileType, coreProfileType } = resolveThreeGraphProfiles(metrics);
 
     const newRecord: AssessmentRecord = {
       id: generateRecordId(),

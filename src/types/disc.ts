@@ -100,6 +100,42 @@ export interface EntrepreneurAssessment {
   rationale: string;
 }
 
+export interface ProfileValidityAssessment {
+  status:
+    | 'Valid & Konsisten'
+    | 'Valid · Adaptasi Tinggi'
+    | 'Perlu Verifikasi Wawancara'
+    | 'Arsip Format Lama';
+  confidenceScore: number;
+  adaptationIndex: number;
+  adaptationLevel: 'Rendah (Autentik)' | 'Sedang (Adaptasi Sehat)' | 'Tinggi (Tekanan Peran)';
+  profileSpread: number;
+  ambivalentDimensions: DiscDimension[];
+  notes: string[];
+}
+
+export interface PeopleOrientationMetrics {
+  peoplePercent: number;
+  taskPercent: number;
+  activePacePercent: number;
+  measuredPacePercent: number;
+  dominantOrientation:
+    | 'Berorientasi People (Relasi & Tim)'
+    | 'Berorientasi Tugas & Sistem'
+    | 'Seimbang (People & Tugas)';
+  paceLabel: 'Ritme Cepat & Proaktif' | 'Ritme Terukur & Stabil' | 'Ritme Adaptif';
+  dynamicPeopleHighlights: string[];
+}
+
+export interface PeopleStrengthProfile {
+  headline: string;
+  teamRole: string;
+  leadershipStyle: string;
+  peopleStrengths: string[];
+  idealEnvironment: string;
+  motivationDrivers: string[];
+}
+
 export interface DiscProfileInsight {
   code: ProfileCode;
   classicalPattern: string;

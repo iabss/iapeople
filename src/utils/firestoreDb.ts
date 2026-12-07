@@ -23,7 +23,12 @@ import type {
   GenderOption,
   ProfileCode,
 } from '../types/disc';
-import { computeGraphMetricsFromTotals, determineProfileFromGraph } from './discEngine';
+import {
+  calculateMmiScores,
+  computeGraphMetricsFromTotals,
+  countCompletedBlocks,
+  resolveThreeGraphProfiles,
+} from './discEngine';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'renny.antikawati@gmail.com';
 const ASSESSMENTS_COLLECTION = 'assessments';
@@ -179,22 +184,32 @@ function sanitizeDocumentId(rawId: string): string {
 
 function docToAssessmentRecord(docId: string, data: DocumentData): AssessmentRecord {
   const isMmi = data.testFormat === 'MMI_FORM_A' || data.mostD !== undefined;
-  const profileType = sanitizeProfile(data.profileType, 'D');
+  const fallbackProfile = sanitizeProfile(data.profileType, 'D');
 
   if (isMmi) {
-    const mostScores = {
-      D: clampTally(data.mostD),
-      I: clampTally(data.mostI),
-      S: clampTally(data.mostS),
-      C: clampTally(data.mostC),
-    };
-    const leastScores = {
-      D: clampTally(data.leastD),
-      I: clampTally(data.leastI),
-      S: clampTally(data.leastS),
-      C: clampTally(data.leastC),
-    };
-    const metrics = computeGraphMetricsFromTotals(mostScores, leastScores);
+    const parsedAnswers = answersListToMap(data.answers);
+    const hasCompleteAnswers = countCompletedBlocks(parsedAnswers) === 24;
+
+    const metrics = hasCompleteAnswers
+      ? calculateMmiScores(parsedAnswers)
+      : computeGraphMetricsFromTotals(
+          {
+            D: clampTally(data.mostD),
+            I: clampTally(data.mostI),
+            S: clampTally(data.mostS),
+            C: clampTally(data.mostC),
+          },
+          {
+            D: clampTally(data.leastD),
+            I: clampTally(data.leastI),
+            S: clampTally(data.leastS),
+            C: clampTally(data.leastC),
+          }
+        );
+
+    // Hitung ulang profil Grafik 1 (Mask), Grafik 2 (Core), dan Grafik 3 (Mirror) secara dinamis
+    // dari 24 jawaban M/L (atau skor mentah MOST & LEAST) agar data yang sudah tersubmit selalu akurat.
+    const profiles = resolveThreeGraphProfiles(metrics);
 
     return {
       id: typeof data.id === 'string' && data.id ? data.id : docId,
@@ -207,29 +222,24 @@ function docToAssessmentRecord(docId: string, data: DocumentData): AssessmentRec
           ? data.assessmentDate
           : new Date().toISOString().slice(0, 10),
       testFormat: 'MMI_FORM_A',
-      mostScores,
-      leastScores,
+      mostScores: metrics.most,
+      leastScores: metrics.least,
       changeScores: metrics.change,
       scores: {
-        D: data.scoreD !== undefined ? clampIntensity(data.scoreD) : metrics.intensity.D,
-        I: data.scoreI !== undefined ? clampIntensity(data.scoreI) : metrics.intensity.I,
-        S: data.scoreS !== undefined ? clampIntensity(data.scoreS) : metrics.intensity.S,
-        C: data.scoreC !== undefined ? clampIntensity(data.scoreC) : metrics.intensity.C,
+        D: clampIntensity(metrics.intensity.D),
+        I: clampIntensity(metrics.intensity.I),
+        S: clampIntensity(metrics.intensity.S),
+        C: clampIntensity(metrics.intensity.C),
       },
-      profileType,
-      publicProfileType: sanitizeProfile(
-        data.publicProfileType,
-        determineProfileFromGraph(metrics.graph1)
-      ),
-      coreProfileType: sanitizeProfile(
-        data.coreProfileType,
-        determineProfileFromGraph(metrics.graph2)
-      ),
-      answers: answersListToMap(data.answers),
+      profileType: profiles.profileType,
+      publicProfileType: profiles.publicProfileType,
+      coreProfileType: profiles.coreProfileType,
+      answers: parsedAnswers,
     };
   }
 
   // Backward-compatible reader for older Likert records already stored in Firestore
+  const profileType = fallbackProfile;
   const legacyD = Math.max(8, Math.min(32, Math.round(Number(data.scoreD ?? 20))));
   const legacyI = Math.max(8, Math.min(32, Math.round(Number(data.scoreI ?? 20))));
   const legacyS = Math.max(8, Math.min(32, Math.round(Number(data.scoreS ?? 20))));
@@ -287,6 +297,7 @@ function buildValidatedAssessmentPayload(record: AssessmentRecord, user: User) {
     { D: mostD, I: mostI, S: mostS, C: mostC },
     { D: leastD, I: leastI, S: leastS, C: leastC }
   );
+  const profiles = resolveThreeGraphProfiles(metrics);
 
   return {
     id: safeId,
@@ -314,15 +325,9 @@ function buildValidatedAssessmentPayload(record: AssessmentRecord, user: User) {
     scoreI: clampIntensity(metrics.intensity.I),
     scoreS: clampIntensity(metrics.intensity.S),
     scoreC: clampIntensity(metrics.intensity.C),
-    profileType: sanitizeProfile(record.profileType, determineProfileFromGraph(metrics.graph3)),
-    publicProfileType: sanitizeProfile(
-      record.publicProfileType,
-      determineProfileFromGraph(metrics.graph1)
-    ),
-    coreProfileType: sanitizeProfile(
-      record.coreProfileType,
-      determineProfileFromGraph(metrics.graph2)
-    ),
+    profileType: profiles.profileType,
+    publicProfileType: profiles.publicProfileType,
+    coreProfileType: profiles.coreProfileType,
     answers: answersMapToList(record.answers),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
