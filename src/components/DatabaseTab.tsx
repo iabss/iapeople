@@ -1,0 +1,816 @@
+import {
+  Check,
+  Code2,
+  Copy,
+  Database,
+  Download,
+  Eye,
+  Link2,
+  RotateCcw,
+  Search,
+  Send,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  ALL_PROFILE_CODES,
+  DIMENSION_META,
+  DISC_PROFILES,
+  GOOGLE_APPS_SCRIPT_CODE,
+} from '../data/discData';
+import type { AssessmentRecord, ProfileCode } from '../types/disc';
+import {
+  exportRecordsToCSV,
+  formatIndonesianDate,
+  formatTimestamp,
+  isValidWebhookUrl,
+  testWebhookConnection,
+} from '../utils/discEngine';
+import { ConfirmDialog } from './ConfirmDialog';
+
+interface DatabaseTabProps {
+  records: AssessmentRecord[];
+  webhookUrl: string;
+  onSaveWebhookUrl: (url: string) => void;
+  onViewDetail: (id: string) => void;
+  onDeleteSingle: (id: string) => void;
+  onDeleteBulk: (ids: string[]) => void;
+  onResetAll: () => void;
+  onLoadSampleData: () => void;
+  onStartNewAssessment: () => void;
+  onNotify: (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
+}
+
+type ConfirmAction =
+  | { type: 'single'; id: string; name: string }
+  | { type: 'bulk'; ids: string[] }
+  | { type: 'resetAll' }
+  | null;
+
+export function DatabaseTab({
+  records,
+  webhookUrl,
+  onSaveWebhookUrl,
+  onViewDetail,
+  onDeleteSingle,
+  onDeleteBulk,
+  onResetAll,
+  onLoadSampleData,
+  onStartNewAssessment,
+  onNotify,
+}: DatabaseTabProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [profileFilter, setProfileFilter] = useState<string>('ALL');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
+
+  // Webhook local form state
+  const [urlInput, setUrlInput] = useState(webhookUrl);
+  const [isTestingWebhook, setIsTestingWebhook] = useState(false);
+  const [showScriptCode, setShowScriptCode] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
+
+  // Filtered rows
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return records.filter((rec) => {
+      const matchesProfile = profileFilter === 'ALL' || rec.profileType === profileFilter;
+      if (!matchesProfile) return false;
+      if (!q) return true;
+      return (
+        rec.participantName.toLowerCase().includes(q) ||
+        rec.roleDepartment.toLowerCase().includes(q) ||
+        rec.id.toLowerCase().includes(q)
+      );
+    });
+  }, [records, searchQuery, profileFilter]);
+
+  // Aggregate statistics across all stored records
+  const aggregateStats = useMemo(() => {
+    const total = records.length;
+    if (total === 0) {
+      return {
+        total: 0,
+        avgD: 0,
+        avgI: 0,
+        avgS: 0,
+        avgC: 0,
+        topProfile: null as { code: ProfileCode; count: number; archetype: string } | null,
+        distribution: [] as Array<{
+          code: ProfileCode;
+          count: number;
+          archetype: string;
+          fill: string;
+        }>,
+      };
+    }
+
+    let sumD = 0;
+    let sumI = 0;
+    let sumS = 0;
+    let sumC = 0;
+    const freqMap: Partial<Record<ProfileCode, number>> = {};
+
+    for (const r of records) {
+      sumD += r.scores.D;
+      sumI += r.scores.I;
+      sumS += r.scores.S;
+      sumC += r.scores.C;
+      freqMap[r.profileType] = (freqMap[r.profileType] || 0) + 1;
+    }
+
+    const distribution = (Object.entries(freqMap) as Array<[ProfileCode, number]>)
+      .map(([code, count]) => {
+        const insight = DISC_PROFILES[code];
+        return {
+          code,
+          count,
+          archetype: insight.archetype,
+          fill: DIMENSION_META[insight.primary].hex,
+        };
+      })
+      .sort((a, b) => b.count - a.count);
+
+    return {
+      total,
+      avgD: Number((sumD / total).toFixed(1)),
+      avgI: Number((sumI / total).toFixed(1)),
+      avgS: Number((sumS / total).toFixed(1)),
+      avgC: Number((sumC / total).toFixed(1)),
+      topProfile: distribution[0] ?? null,
+      distribution,
+    };
+  }, [records]);
+
+  const allVisibleSelected =
+    filteredRecords.length > 0 && filteredRecords.every((r) => selectedIds.has(r.id));
+
+  const toggleSelectAllVisible = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        filteredRecords.forEach((r) => next.delete(r.id));
+      } else {
+        filteredRecords.forEach((r) => next.add(r.id));
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  // Prune any selected IDs that no longer exist in records
+  const activeSelectedIds = useMemo(
+    () => Array.from(selectedIds).filter((id) => records.some((r) => r.id === id)),
+    [selectedIds, records]
+  );
+
+  const handleConfirmProceed = () => {
+    if (!confirmAction) return;
+    if (confirmAction.type === 'single') {
+      onDeleteSingle(confirmAction.id);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(confirmAction.id);
+        return next;
+      });
+    } else if (confirmAction.type === 'bulk') {
+      onDeleteBulk(confirmAction.ids);
+      setSelectedIds(new Set());
+    } else if (confirmAction.type === 'resetAll') {
+      onResetAll();
+      setSelectedIds(new Set());
+    }
+    setConfirmAction(null);
+  };
+
+  const handleExportCSV = () => {
+    if (records.length === 0) {
+      onNotify('info', 'Belum ada data untuk diekspor', 'Tambahkan minimal satu asesmen peserta terlebih dahulu.');
+      return;
+    }
+    exportRecordsToCSV(records);
+    onNotify(
+      'success',
+      'File CSV berhasil diunduh',
+      `${records.length} data peserta beserta rincian Q1–Q32 diekspor dalam format UTF-8 BOM.`
+    );
+  };
+
+  const handleSaveWebhook = () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed) {
+      onSaveWebhookUrl('');
+      onNotify('info', 'Webhook dinonaktifkan', 'Data asesmen tetap tersimpan permanen di penyimpanan lokal browser.');
+      return;
+    }
+    if (!isValidWebhookUrl(trimmed)) {
+      onNotify(
+        'error',
+        'Format URL tidak valid',
+        'Pastikan URL Google Apps Script Web App diawali https://.'
+      );
+      return;
+    }
+    onSaveWebhookUrl(trimmed);
+    onNotify(
+      'success',
+      'URL Webhook tersimpan',
+      'Setiap pengisian kuesioner baru akan otomatis dikirimkan ke Google Sheets.'
+    );
+  };
+
+  const handleClearWebhook = () => {
+    setUrlInput('');
+    onSaveWebhookUrl('');
+    onNotify('info', 'URL Webhook dihapus', 'Pengiriman otomatis ke Google Sheets dimatikan.');
+  };
+
+  const handleTestWebhook = async () => {
+    const targetUrl = urlInput.trim() || webhookUrl.trim();
+    if (!targetUrl) {
+      onNotify('error', 'URL Webhook masih kosong', 'Tempel URL Web App Google Apps Script terlebih dahulu.');
+      return;
+    }
+    setIsTestingWebhook(true);
+    const result = await testWebhookConnection(targetUrl);
+    setIsTestingWebhook(false);
+    onNotify(result.ok ? 'success' : 'error', result.ok ? 'Uji Koneksi Terkirim' : 'Uji Koneksi Gagal', result.message);
+  };
+
+  const handleCopyScript = async () => {
+    try {
+      await navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_CODE);
+      setCopiedScript(true);
+      onNotify('success', 'Kode Apps Script disalin', 'Tempelkan pada menu Ekstensi → Apps Script di Google Sheets Anda.');
+      setTimeout(() => setCopiedScript(false), 2000);
+    } catch {
+      onNotify('error', 'Gagal menyalin kode', 'Silakan blok dan salin kode secara manual.');
+    }
+  };
+
+  const confirmDialogConfig = useMemo(() => {
+    if (!confirmAction) return { title: '', message: '', confirmLabel: 'Hapus' };
+    if (confirmAction.type === 'single') {
+      return {
+        title: 'Hapus Laporan Peserta',
+        message: `Apakah Anda yakin ingin menghapus data peserta ${confirmAction.name}? Data yang dihapus tidak dapat dipulihkan dari penyimpanan lokal.`,
+        confirmLabel: 'Ya, Hapus Data',
+      };
+    }
+    if (confirmAction.type === 'bulk') {
+      return {
+        title: `Hapus ${confirmAction.ids.length} Laporan Terpilih`,
+        message: `Apakah Anda yakin ingin menghapus secara permanen ${confirmAction.ids.length} laporan peserta yang dipilih? Statistik dashboard akan diperbarui otomatis.`,
+        confirmLabel: `Hapus ${confirmAction.ids.length} Laporan`,
+      };
+    }
+    return {
+      title: 'Reset Seluruh Database Laporan',
+      message:
+        'Tindakan ini akan menghapus seluruh data asesmen peserta yang tersimpan permanen di browser ini. Disarankan untuk melakukan Export CSV terlebih dahulu sebelum melanjutkan.',
+      confirmLabel: 'Reset Semua Data',
+    };
+  }, [confirmAction]);
+
+  return (
+    <div className="space-y-6">
+      {/* Page Heading & Global Export */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-medium text-slate-500">
+            Penyimpanan Permanen Browser (localStorage) · Pembaruan Real-Time
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+            Rekap Permanen &amp; Database Laporan
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={records.length === 0}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export ke CSV / Excel</span>
+          </button>
+
+          {records.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setConfirmAction({ type: 'resetAll' })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-50 whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Semua Data</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Aggregate Stats & Profile Distribution Chart */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Summary Metrics Column */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white lg:col-span-5 divide-y divide-slate-100">
+          <div className="p-6">
+            <p className="text-xs font-medium text-slate-500">Total Peserta Tersimpan</p>
+            <div className="mt-2 flex items-baseline gap-2.5">
+              <span className="font-mono text-4xl font-bold tabular-nums text-slate-900">
+                {aggregateStats.total}
+              </span>
+              <span className="text-sm text-slate-500">laporan asesmen</span>
+            </div>
+          </div>
+
+          <div className="p-6">
+            <p className="text-xs font-medium text-slate-500">Profil DISC Terbanyak</p>
+            {aggregateStats.topProfile ? (
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-2">
+                  <span
+                    className="font-mono text-2xl font-bold"
+                    style={{
+                      color: DIMENSION_META[DISC_PROFILES[aggregateStats.topProfile.code].primary]
+                        .hex,
+                    }}
+                  >
+                    {aggregateStats.topProfile.code}
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {aggregateStats.topProfile.archetype}
+                  </span>
+                </div>
+                <span className="font-mono text-xs tabular-nums text-slate-500">
+                  {aggregateStats.topProfile.count} peserta
+                </span>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-400">Belum ada data profil</p>
+            )}
+          </div>
+
+          <div className="p-6">
+            <p className="text-xs font-medium text-slate-500">
+              Rata-rata Skor Dimensi (Skala 8–32)
+            </p>
+            <div className="mt-3 grid grid-cols-4 gap-3">
+              {(['D', 'I', 'S', 'C'] as const).map((dim) => {
+                const avg =
+                  dim === 'D'
+                    ? aggregateStats.avgD
+                    : dim === 'I'
+                    ? aggregateStats.avgI
+                    : dim === 'S'
+                    ? aggregateStats.avgS
+                    : aggregateStats.avgC;
+                return (
+                  <div key={dim}>
+                    <span
+                      className="font-mono text-xs font-semibold"
+                      style={{ color: DIMENSION_META[dim].hex }}
+                    >
+                      {dim}
+                    </span>
+                    <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-slate-900">
+                      {aggregateStats.total > 0 ? avg.toFixed(1) : '—'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Distribution Bar Chart */}
+        <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7">
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                Distribusi Tipe Profil DISC
+              </h2>
+              <p className="text-xs text-slate-500">
+                Frekuensi kemunculan tipe profil perilaku dari seluruh peserta yang tersimpan.
+              </p>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-slate-500">
+              {aggregateStats.distribution.length} tipe unik
+            </span>
+          </div>
+
+          {aggregateStats.distribution.length === 0 ? (
+            <div className="flex h-60 flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-center">
+              <Database className="h-7 w-7 text-slate-300" />
+              <p className="mt-2 text-sm font-medium text-slate-600">
+                Grafik distribusi akan muncul saat data tersedia
+              </p>
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={aggregateStats.distribution}
+                  margin={{ top: 10, right: 12, left: -18, bottom: 2 }}
+                  barCategoryGap="24%"
+                >
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis
+                    dataKey="code"
+                    tick={{ fill: '#334155', fontSize: 12, fontWeight: 600, fontFamily: 'IBM Plex Mono' }}
+                    axisLine={{ stroke: '#CBD5E1' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: '#64748B', fontSize: 12, fontFamily: 'IBM Plex Mono' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: '#F8FAFC' }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const item = payload[0].payload as (typeof aggregateStats.distribution)[number];
+                      const share = Math.round((item.count / aggregateStats.total) * 100);
+                      return (
+                        <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 shadow-md">
+                          <p className="text-xs font-semibold text-slate-900">
+                            Profil {item.code} · {item.archetype}
+                          </p>
+                          <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-900">
+                            {item.count} peserta ({share}%)
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="count" radius={[5, 5, 0, 0]} maxBarSize={44}>
+                    {aggregateStats.distribution.map((entry) => (
+                      <Cell key={entry.code} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Table Section */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {/* Table Filter & Bulk Action Toolbar */}
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama peserta atau jabatan..."
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:w-52">
+              <label htmlFor="profile-filter" className="sr-only">
+                Filter Tipe Profil DISC
+              </label>
+              <select
+                id="profile-filter"
+                value={profileFilter}
+                onChange={(e) => setProfileFilter(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 transition-colors focus:border-slate-900 focus:outline-none"
+              >
+                <option value="ALL">Semua Tipe Profil ({records.length})</option>
+                {ALL_PROFILE_CODES.map((code) => {
+                  const count = records.filter((r) => r.profileType === code).length;
+                  return (
+                    <option key={code} value={code}>
+                      Profil {code} — {DISC_PROFILES[code].archetype} ({count})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {activeSelectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirmAction({ type: 'bulk', ids: activeSelectedIds })}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700 whitespace-nowrap shrink-0"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Hapus Terpilih ({activeSelectedIds.length})</span>
+              </button>
+            )}
+            <span className="font-mono text-xs tabular-nums text-slate-500">
+              Menampilkan {filteredRecords.length} dari {records.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Table Content / Empty States */}
+        {records.length === 0 ? (
+          <div className="px-6 py-16 text-center">
+            <Database className="mx-auto h-9 w-9 text-slate-300" />
+            <h3 className="mt-3 text-base font-semibold text-slate-900">
+              Database Laporan Masih Kosong
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+              Belum ada hasil asesmen yang tersimpan. Mulai asesmen baru atau muat data contoh
+              untuk melihat simulasi analitik.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onStartNewAssessment}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+              >
+                Mulai Asesmen Baru
+              </button>
+              <button
+                type="button"
+                onClick={onLoadSampleData}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                Muat Data Contoh
+              </button>
+            </div>
+          </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="text-sm font-medium text-slate-800">
+              Tidak ada laporan yang cocok dengan pencarian atau filter Anda.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setProfileFilter('ALL');
+              }}
+              className="mt-3 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Reset Pencarian &amp; Filter
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                  <th className="w-11 py-3 pl-5 pr-2">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectAllVisible}
+                      aria-label="Pilih semua baris yang ditampilkan"
+                      className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                    />
+                  </th>
+                  <th className="w-12 py-3 px-2">No</th>
+                  <th className="py-3 px-3">Tanggal / Waktu</th>
+                  <th className="py-3 px-3">Nama Peserta</th>
+                  <th className="py-3 px-3">Jabatan / Divisi</th>
+                  <th className="py-3 px-3">Skor D-I-S-C</th>
+                  <th className="py-3 px-3">Tipe Profil</th>
+                  <th className="py-3 pl-3 pr-5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {filteredRecords.map((rec, index) => {
+                  const isSelected = selectedIds.has(rec.id);
+                  const insight = DISC_PROFILES[rec.profileType];
+                  const primaryHex = DIMENSION_META[insight.primary].hex;
+
+                  return (
+                    <tr
+                      key={rec.id}
+                      className={`transition-colors ${
+                        isSelected ? 'bg-slate-50' : 'hover:bg-slate-50/70'
+                      }`}
+                    >
+                      <td className="py-3.5 pl-5 pr-2">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(rec.id)}
+                          aria-label={`Pilih laporan ${rec.participantName}`}
+                          className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                        />
+                      </td>
+                      <td className="py-3.5 px-2 font-mono text-xs tabular-nums text-slate-500">
+                        {index + 1}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <p className="font-mono text-xs font-medium tabular-nums text-slate-800">
+                          {formatIndonesianDate(rec.assessmentDate)}
+                        </p>
+                        <p className="font-mono text-[11px] tabular-nums text-slate-400">
+                          {formatTimestamp(rec.timestamp)}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <button
+                          type="button"
+                          onClick={() => onViewDetail(rec.id)}
+                          className="text-left font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
+                        >
+                          {rec.participantName}
+                        </button>
+                        <p className="font-mono text-[11px] text-slate-400">{rec.id}</p>
+                      </td>
+                      <td className="max-w-[200px] truncate py-3.5 px-3 text-slate-600">
+                        {rec.roleDepartment || '—'}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                          <span className="font-semibold text-rose-700">D:{rec.scores.D}</span>
+                          <span className="text-slate-300">·</span>
+                          <span className="font-semibold text-amber-700">I:{rec.scores.I}</span>
+                          <span className="text-slate-300">·</span>
+                          <span className="font-semibold text-emerald-700">S:{rec.scores.S}</span>
+                          <span className="text-slate-300">·</span>
+                          <span className="font-semibold text-indigo-700">C:{rec.scores.C}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <div className="flex items-baseline gap-2">
+                          <span
+                            className="font-mono text-sm font-bold"
+                            style={{ color: primaryHex }}
+                          >
+                            {rec.profileType}
+                          </span>
+                          <span className="text-xs text-slate-600">{insight.archetype}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onViewDetail(rec.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>Lihat Detail</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmAction({
+                                type: 'single',
+                                id: rec.id,
+                                name: rec.participantName,
+                              })
+                            }
+                            title={`Hapus data ${rec.participantName}`}
+                            aria-label={`Hapus data ${rec.participantName}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Optional Google Apps Script Webhook Integration Panel */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-slate-700" />
+              <h2 className="text-base font-semibold text-slate-900">
+                Integrasi Google Sheets (Webhook Google Apps Script · Opsional)
+              </h2>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Tempel URL Web App Google Apps Script Anda agar setiap hasil asesmen baru otomatis
+              terkirim ke spreadsheet secara real-time selain tersimpan permanen di browser ini.
+            </p>
+          </div>
+
+          <span
+            className={`text-xs font-medium whitespace-nowrap shrink-0 ${
+              webhookUrl ? 'text-emerald-700' : 'text-slate-500'
+            }`}
+          >
+            {webhookUrl ? 'Webhook aktif tersimpan' : 'Belum dikonfigurasi'}
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+          <input
+            type="url"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveWebhook}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0"
+            >
+              Simpan URL
+            </button>
+            <button
+              type="button"
+              onClick={handleTestWebhook}
+              disabled={isTestingWebhook}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>{isTestingWebhook ? 'Menguji...' : 'Tes Koneksi'}</span>
+            </button>
+            {webhookUrl && (
+              <button
+                type="button"
+                onClick={handleClearWebhook}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-rose-600 whitespace-nowrap shrink-0"
+              >
+                Putuskan
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={() => setShowScriptCode((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
+          >
+            <Code2 className="h-4 w-4" />
+            <span>
+              {showScriptCode
+                ? 'Sembunyikan Kode Google Apps Script'
+                : 'Lihat Kode Google Apps Script Siap Pakai'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyScript}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            {copiedScript ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-slate-500" />
+            )}
+            <span>{copiedScript ? 'Kode Disalin' : 'Salin Kode Apps Script'}</span>
+          </button>
+        </div>
+
+        {showScriptCode && (
+          <pre className="mt-3 max-h-80 overflow-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
+            <code>{GOOGLE_APPS_SCRIPT_CODE}</code>
+          </pre>
+        )}
+      </div>
+
+      {/* Confirmation Dialog for Single Delete, Bulk Delete, and Reset All */}
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmDialogConfig.title}
+        message={confirmDialogConfig.message}
+        confirmLabel={confirmDialogConfig.confirmLabel}
+        variant="danger"
+        onConfirm={handleConfirmProceed}
+        onCancel={() => setConfirmAction(null)}
+      />
+    </div>
+  );
+}

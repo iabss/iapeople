@@ -1,0 +1,6 @@
+{
+  "name": "DISC Behavioral Assessment & Analytics Dashboard",
+  "description": "Aplikasi asesmen perilaku kerja DISC berbasis 32 pernyataan Likert 1–4 lengkap dengan analisis 16 tipe profil, visualisasi interaktif, penyimpanan permanen, ekspor CSV/Excel, dan integrasi Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
