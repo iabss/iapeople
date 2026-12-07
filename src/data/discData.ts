@@ -1766,7 +1766,7 @@ function doPost(e) {
         'LEAST D', 'LEAST I', 'LEAST S', 'LEAST C',
         'CHANGE D', 'CHANGE I', 'CHANGE S', 'CHANGE C',
         'Profil Mask (G1)', 'Profil Core (G2)', 'Profil Mirror (G3)', 'Pola Klasik', 'Arketipe',
-        'Rekomendasi Profesi', 'Rekomendasi Level Jabatan'
+        'Rekomendasi Profesi', 'Rekomendasi Level Jabatan', 'Potensi Entrepreneur'
       ];
       for (var b = 1; b <= 24; b++) {
         headers.push('No' + b + '_M');
@@ -1803,7 +1803,8 @@ function doPost(e) {
       data.classicalPattern || '',
       data.archetype || '',
       data.suitableProfessions || '',
-      data.recommendedJobLevels || ''
+      data.recommendedJobLevels || '',
+      data.entrepreneurPotential || ''
     ];
 
     for (var i = 1; i <= 24; i++) {

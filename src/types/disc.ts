@@ -91,6 +91,15 @@ export interface RecommendedJobLevel {
   titles: string[];
 }
 
+export interface EntrepreneurAssessment {
+  hasPotential: boolean;
+  tier: 'Sangat Potensial' | 'Potensial' | 'Berkembang';
+  indexScore: number;
+  styleLabel: string;
+  suggestedTrack: string;
+  rationale: string;
+}
+
 export interface DiscProfileInsight {
   code: ProfileCode;
   classicalPattern: string;

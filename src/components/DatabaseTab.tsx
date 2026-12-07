@@ -39,6 +39,7 @@ import {
 } from '../data/discData';
 import type { AssessmentRecord, ProfileCode } from '../types/disc';
 import {
+  evaluateEntrepreneurPotential,
   exportRecordsToCSV,
   formatIndonesianDate,
   formatSignedNumber,
@@ -166,17 +167,22 @@ export function DatabaseTab({
       if (!matchesProfile) return false;
       if (!q) return true;
       const insight = DISC_PROFILES[rec.profileType];
+      const entrepreneur = evaluateEntrepreneurPotential(rec);
       const professionText = insight.suitableProfessions.join(' ').toLowerCase();
       const jobTitleText = insight.recommendedJobLevels
         .map((t) => `${t.level} ${t.titles.join(' ')}`)
         .join(' ')
         .toLowerCase();
+      const entrepreneurText = entrepreneur.hasPotential
+        ? `entrepreneur enterpreneur wirausaha founder business owner ${entrepreneur.tier} ${entrepreneur.styleLabel}`.toLowerCase()
+        : '';
       return (
         rec.participantName.toLowerCase().includes(q) ||
         rec.roleDepartment.toLowerCase().includes(q) ||
         rec.id.toLowerCase().includes(q) ||
         professionText.includes(q) ||
-        jobTitleText.includes(q)
+        jobTitleText.includes(q) ||
+        entrepreneurText.includes(q)
       );
     });
   }, [records, searchQuery, profileFilter]);
@@ -1181,6 +1187,7 @@ export function DatabaseTab({
                 {filteredRecords.map((rec, index) => {
                   const isSelected = selectedIds.has(rec.id);
                   const insight = DISC_PROFILES[rec.profileType];
+                  const entrepreneur = evaluateEntrepreneurPotential(rec);
                   const primaryHex = DIMENSION_META[insight.primary].hex;
                   const topProfessions = insight.suitableProfessions.slice(0, 3).join(', ');
                   const levelRange = insight.recommendedJobLevels.map((l) => l.level).join(' · ');
@@ -1272,10 +1279,14 @@ export function DatabaseTab({
                           </p>
                         )}
                       </td>
-                      <td className="max-w-[230px] py-3.5 px-3">
+                      <td className="max-w-[240px] py-3.5 px-3">
                         <p
                           className="truncate text-xs font-medium text-slate-800"
-                          title={insight.suitableProfessions.join(', ')}
+                          title={
+                            entrepreneur.hasPotential
+                              ? `${insight.suitableProfessions.join(', ')}, Entrepreneur / Business Owner`
+                              : insight.suitableProfessions.join(', ')
+                          }
                         >
                           {topProfessions}
                         </p>
@@ -1285,6 +1296,11 @@ export function DatabaseTab({
                         >
                           {levelRange}
                         </p>
+                        {entrepreneur.hasPotential && (
+                          <p className="mt-0.5 truncate text-[11px] font-semibold text-amber-700">
+                            Potensi Entrepreneur ({entrepreneur.tier})
+                          </p>
+                        )}
                       </td>
                       <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">

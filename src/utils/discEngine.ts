@@ -5,6 +5,7 @@ import type {
   DiscDimension,
   DiscGraphMetrics,
   DiscScores,
+  EntrepreneurAssessment,
   GenderOption,
   ProfileCode,
   ScoreCategory,
@@ -243,6 +244,86 @@ export function determineProfileFromGraph(graph: DiscScores): ProfileCode {
   }
 
   return `${first.dim}${second.dim}` as ProfileCode;
+}
+
+export function evaluateEntrepreneurPotential(record: AssessmentRecord): EntrepreneurAssessment {
+  const metrics = getRecordMetrics(record);
+  const dEff = metrics.graph3.D * 0.65 + metrics.graph2.D * 0.35;
+  const iEff = metrics.graph3.I * 0.65 + metrics.graph2.I * 0.35;
+  const sEff = metrics.graph3.S * 0.65 + metrics.graph2.S * 0.35;
+  const cEff = metrics.graph3.C * 0.65 + metrics.graph2.C * 0.35;
+
+  const dPct = ((Math.max(-8, Math.min(8, dEff)) + 8) / 16) * 100;
+  const iPct = ((Math.max(-8, Math.min(8, iEff)) + 8) / 16) * 100;
+  const balanceBonus = Math.max(0, 100 - Math.abs(cEff) * 5);
+  const indexScore = Math.max(
+    0,
+    Math.min(100, Math.round(dPct * 0.58 + iPct * 0.32 + balanceBonus * 0.1))
+  );
+
+  const isVeryHigh =
+    (dEff >= 2.5 && iEff >= 1.0) ||
+    dEff >= 4.0 ||
+    ((record.profileType === 'DI' || record.profileType === 'ID' || record.profileType === 'D') &&
+      dEff >= 1.5);
+
+  const isPotential =
+    isVeryHigh ||
+    dEff >= 1.5 ||
+    (iEff >= 3.0 && dEff >= 0) ||
+    ((record.profileType === 'DC' ||
+      record.profileType === 'DS' ||
+      record.profileType === 'IC' ||
+      record.profileType === 'CD') &&
+      (dEff >= 0.8 || iEff >= 2.0));
+
+  if (!isPotential) {
+    return {
+      hasPotential: false,
+      tier: 'Berkembang',
+      indexScore,
+      styleLabel: 'Profesional Spesialis / Korporasi',
+      suggestedTrack: 'Peran Profesional & Ahli Fungsional',
+      rationale:
+        'Profil saat ini lebih optimal bertumbuh pada peran fungsional/korporasi terstruktur dibanding pengambilan risiko wirausaha mandiri.',
+    };
+  }
+
+  let styleLabel = 'Independent Results-Driven Entrepreneur';
+  let suggestedTrack = 'Founder / Business Owner / Intrapreneur Unit Bisnis';
+  let rationale =
+    'Skor Dominansi (D) yang menonjol menunjukkan kemandirian kuat, keberanian mengambil risiko terukur, serta fokus tinggi pada pencapaian hasil dan profit.';
+
+  if (dEff >= 2.0 && iEff >= 1.5) {
+    styleLabel = 'Visionary & Growth Entrepreneur';
+    suggestedTrack = 'Founder / Business Owner / Intrapreneur Ekspansi Bisnis';
+    rationale =
+      'Kombinasi Dominansi (D) dan Pengaruh (I) yang kuat mencerminkan keberanian mengambil keputusan cepat sekaligus kemampuan menjual visi, membangun jejaring, dan menggerakkan pasar.';
+  } else if (dEff >= 1.5 && cEff >= 0.5) {
+    styleLabel = 'Strategic & System Entrepreneur';
+    suggestedTrack = 'Founder Berbasis Solusi / Business Owner / Head of New Venture';
+    rationale =
+      'Perpaduan ketegasan hasil (D) dan ketajaman analitis (C) sangat ideal untuk merintis bisnis berbasis sistem, perhitungan risiko matang, dan efisiensi biaya.';
+  } else if (dEff >= 1.5 && sEff >= 0.5) {
+    styleLabel = 'Operational & Execution Entrepreneur';
+    suggestedTrack = 'Business Owner Operasional / Pemilik Bisnis Distribusi & Franchise';
+    rationale =
+      'Kombinasi dorongan target (D) dan ketekunan eksekusi (S) mendukung pembangunan usaha yang tangguh, terkelola konsisten, dan bertahan jangka panjang.';
+  } else if (iEff >= 2.0) {
+    styleLabel = 'Commercial & Creative Entrepreneur';
+    suggestedTrack = 'Agency / Brand Founder / Business Partner / Konsultan Independen';
+    rationale =
+      'Kekuatan persuasi dan jejaring sosial (I) yang tinggi disertai inisiatif bisnis memberikan modal besar untuk membangun usaha berbasis layanan, brand, dan kemitraan.';
+  }
+
+  return {
+    hasPotential: true,
+    tier: isVeryHigh ? 'Sangat Potensial' : 'Potensial',
+    indexScore,
+    styleLabel,
+    suggestedTrack,
+    rationale,
+  };
 }
 
 export function countCompletedBlocks(answers: DiscAnswerMap): number {
@@ -487,8 +568,21 @@ export function buildTextSummary(record: AssessmentRecord): string {
     insight.personalityDescription,
     '',
     'PROFESI YANG COCOK:',
-    `  ${insight.suitableProfessions.join(', ')}.`,
+    `  ${[
+      ...insight.suitableProfessions,
+      ...(evaluateEntrepreneurPotential(record).hasPotential
+        ? [`Entrepreneur / Business Owner (${evaluateEntrepreneurPotential(record).styleLabel})`]
+        : []),
+    ].join(', ')}.`,
     '',
+    ...(evaluateEntrepreneurPotential(record).hasPotential
+      ? [
+          `POTENSI ENTREPRENEUR / WIRAUSAHA: ${evaluateEntrepreneurPotential(record).tier} (${evaluateEntrepreneurPotential(record).styleLabel})`,
+          `  Jalur: ${evaluateEntrepreneurPotential(record).suggestedTrack}`,
+          `  Catatan: ${evaluateEntrepreneurPotential(record).rationale}`,
+          '',
+        ]
+      : []),
     'REKOMENDASI LEVEL & JOB TITLE:',
     ...insight.recommendedJobLevels.map(
       (tier) => `  • ${tier.level}: ${tier.titles.join(', ')}`
@@ -556,14 +650,22 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     'Arketipe Profil',
     'Rekomendasi Profesi',
     'Rekomendasi Level Jabatan',
+    'Potensi Entrepreneur',
     ...blockHeaders,
   ];
 
   const rows = records.map((rec, index) => {
     const insight = DISC_PROFILES[rec.profileType];
+    const entrepreneur = evaluateEntrepreneurPotential(rec);
+    const professionsList = entrepreneur.hasPotential
+      ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
+      : insight.suitableProfessions;
     const jobLevelsText = insight.recommendedJobLevels
       .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
       .join(' | ');
+    const entrepreneurText = entrepreneur.hasPotential
+      ? `${entrepreneur.tier} (${entrepreneur.styleLabel})`
+      : '-';
     const blockValues: Array<string | number> = [];
     for (let b = 1; b <= 24; b++) {
       const ans = rec.answers[b];
@@ -603,8 +705,9 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
       rec.profileType,
       insight.classicalPattern,
       insight.archetype,
-      insight.suitableProfessions.join(', '),
+      professionsList.join(', '),
       jobLevelsText,
+      entrepreneurText,
       ...blockValues,
     ]
       .map(escapeCsvCell)
@@ -645,6 +748,10 @@ export async function sendRecordToWebhook(
   }
 
   const insight = DISC_PROFILES[record.profileType];
+  const entrepreneur = evaluateEntrepreneurPotential(record);
+  const professionsList = entrepreneur.hasPotential
+    ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
+    : insight.suitableProfessions;
   const payload = {
     type: 'ASSESSMENT_SUBMISSION',
     id: record.id,
@@ -663,10 +770,13 @@ export async function sendRecordToWebhook(
     profileType: record.profileType,
     classicalPattern: insight.classicalPattern,
     archetype: insight.archetype,
-    suitableProfessions: insight.suitableProfessions.join(', '),
+    suitableProfessions: professionsList.join(', '),
     recommendedJobLevels: insight.recommendedJobLevels
       .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
       .join(' | '),
+    entrepreneurPotential: entrepreneur.hasPotential
+      ? `${entrepreneur.tier} (${entrepreneur.styleLabel})`
+      : '-',
     answers: record.answers,
   };
 
