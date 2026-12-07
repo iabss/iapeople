@@ -20,7 +20,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -40,8 +40,10 @@ import {
 import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type { AssessmentRecord, ProfileCode } from '../types/disc';
 import {
+  evaluateBehavioralIndicators,
   evaluateEntrepreneurPotential,
   evaluatePeopleOrientation,
+  evaluateThreeGraphConclusion,
   exportRecordsToCSV,
   formatIndonesianDate,
   formatSignedNumber,
@@ -147,6 +149,7 @@ export function DatabaseTab({
   const [profileFilter, setProfileFilter] = useState<string>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
+  const [showConclusions, setShowConclusions] = useState(true);
 
   // Admin access management local form state
   const [showAdminPanel, setShowAdminPanel] = useState(false);
@@ -172,6 +175,7 @@ export function DatabaseTab({
       const insight = DISC_PROFILES[rec.profileType];
       const peopleProfile = PEOPLE_STRENGTH_PROFILES[rec.profileType];
       const entrepreneur = evaluateEntrepreneurPotential(rec);
+      const behavioralIndicators = evaluateBehavioralIndicators(rec);
       const effectiveJobLevels = getEffectiveRecommendedJobLevels(rec);
       const professionText = [
         ...insight.suitableProfessions,
@@ -183,7 +187,7 @@ export function DatabaseTab({
         .map((t) => `${t.level} ${t.titles.join(' ')}`)
         .join(' ')
         .toLowerCase();
-      const peopleText = `${peopleProfile.headline} ${peopleProfile.teamRole} ${peopleProfile.leadershipStyle}`.toLowerCase();
+      const peopleText = `${peopleProfile.headline} ${peopleProfile.teamRole} ${peopleProfile.leadershipStyle} ${behavioralIndicators.socialEnergy} ${behavioralIndicators.roleScope}`.toLowerCase();
       return (
         rec.participantName.toLowerCase().includes(q) ||
         rec.roleDepartment.toLowerCase().includes(q) ||
@@ -1140,7 +1144,18 @@ export function DatabaseTab({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {records.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowConclusions((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                <span>
+                  {showConclusions ? 'Ringkas Tabel' : 'Tampilkan Kesimpulan Baca'}
+                </span>
+              </button>
+            )}
             {activeSelectedIds.length > 0 && (
               <button
                 type="button"
@@ -1230,149 +1245,220 @@ export function DatabaseTab({
                   const isSelected = selectedIds.has(rec.id);
                   const insight = DISC_PROFILES[rec.profileType];
                   const peopleOrientation = evaluatePeopleOrientation(rec);
+                  const behavioralIndicators = evaluateBehavioralIndicators(rec);
+                  const threeGraphConclusion = evaluateThreeGraphConclusion(rec);
                   const entrepreneur = evaluateEntrepreneurPotential(rec);
                   const primaryHex = DIMENSION_META[insight.primary].hex;
                   const topProfessions = insight.suitableProfessions.slice(0, 3).join(', ');
                   const levelRange = insight.recommendedJobLevels.map((l) => l.level).join(' · ');
 
                   return (
-                    <tr
-                      key={rec.id}
-                      className={`transition-colors ${
-                        isSelected ? 'bg-slate-50' : 'hover:bg-slate-50/70'
-                      }`}
-                    >
-                      <td className="py-3.5 pl-5 pr-2">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelectOne(rec.id)}
-                          aria-label={`Pilih laporan ${rec.participantName}`}
-                          className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                        />
-                      </td>
-                      <td className="py-3.5 px-2 font-mono text-xs tabular-nums text-slate-500">
-                        {index + 1}
-                      </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <p className="font-mono text-xs font-medium tabular-nums text-slate-800">
-                          {formatIndonesianDate(rec.assessmentDate)}
-                        </p>
-                        <p className="font-mono text-[11px] tabular-nums text-slate-400">
-                          {formatTimestamp(rec.timestamp)}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-3">
-                        <button
-                          type="button"
-                          onClick={() => onViewDetail(rec.id)}
-                          className="text-left font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
-                        >
-                          {rec.participantName}
-                        </button>
-                        <p className="font-mono text-[11px] text-slate-400">
-                          {rec.id}
-                          {rec.gender ? ` · ${rec.gender}` : ''}
-                        </p>
-                      </td>
-                      <td className="max-w-[180px] truncate py-3.5 px-3 text-slate-600">
-                        {rec.roleDepartment || '—'}
-                      </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                          <span className="font-semibold text-rose-700">
-                            D:{formatSignedNumber(rec.changeScores.D)}
-                          </span>
-                          <span className="text-slate-300">·</span>
-                          <span className="font-semibold text-amber-700">
-                            I:{formatSignedNumber(rec.changeScores.I)}
-                          </span>
-                          <span className="text-slate-300">·</span>
-                          <span className="font-semibold text-emerald-700">
-                            S:{formatSignedNumber(rec.changeScores.S)}
-                          </span>
-                          <span className="text-slate-300">·</span>
-                          <span className="font-semibold text-indigo-700">
-                            C:{formatSignedNumber(rec.changeScores.C)}
-                          </span>
-                        </div>
-                        {rec.testFormat === 'MMI_FORM_A' && (
-                          <p className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">
-                            M:{rec.mostScores.D}/{rec.mostScores.I}/{rec.mostScores.S}/
-                            {rec.mostScores.C} · L:{rec.leastScores.D}/{rec.leastScores.I}/
-                            {rec.leastScores.S}/{rec.leastScores.C}
+                    <Fragment key={rec.id}>
+                      <tr
+                        className={`transition-colors ${
+                          isSelected ? 'bg-slate-50' : 'hover:bg-slate-50/70'
+                        }`}
+                      >
+                        <td className="py-3.5 pl-5 pr-2">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectOne(rec.id)}
+                            aria-label={`Pilih laporan ${rec.participantName}`}
+                            className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                          />
+                        </td>
+                        <td className="py-3.5 px-2 font-mono text-xs tabular-nums text-slate-500">
+                          {index + 1}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <p className="font-mono text-xs font-medium tabular-nums text-slate-800">
+                            {formatIndonesianDate(rec.assessmentDate)}
                           </p>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <div className="flex items-baseline gap-2">
-                          <span
-                            className="font-mono text-sm font-bold"
-                            style={{ color: primaryHex }}
-                          >
-                            {rec.profileType}
-                          </span>
-                          <span className="text-xs font-medium text-slate-700">
-                            {insight.classicalPattern}
-                          </span>
-                        </div>
-                        {rec.testFormat === 'MMI_FORM_A' ? (
-                          <p className="mt-0.5 font-mono text-[10px] text-slate-400">
-                            Mask:{rec.publicProfileType} · Core:{rec.coreProfileType} · People:
-                            {peopleOrientation.peoplePercent}%
+                          <p className="font-mono text-[11px] tabular-nums text-slate-400">
+                            {formatTimestamp(rec.timestamp)}
                           </p>
-                        ) : (
-                          <p className="mt-0.5 font-mono text-[10px] font-medium text-amber-700">
-                            Format Lama · People:{peopleOrientation.peoplePercent}%
-                          </p>
-                        )}
-                      </td>
-                      <td className="max-w-[240px] py-3.5 px-3">
-                        <p
-                          className="truncate text-xs font-medium text-slate-800"
-                          title={
-                            entrepreneur.hasPotential
-                              ? `${insight.suitableProfessions.join(', ')}, Entrepreneur / Business Owner`
-                              : insight.suitableProfessions.join(', ')
-                          }
-                        >
-                          {topProfessions}
-                        </p>
-                        <p
-                          className="mt-0.5 truncate text-[11px] text-slate-500"
-                          title={levelRange}
-                        >
-                          {levelRange}
-                        </p>
-                      </td>
-                      <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                        </td>
+                        <td className="py-3.5 px-3">
                           <button
                             type="button"
                             onClick={() => onViewDetail(rec.id)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
+                            className="text-left font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
                           >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>Lihat Detail</span>
+                            {rec.participantName}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setConfirmAction({
-                                type: 'single',
-                                id: rec.id,
-                                name: rec.participantName,
-                              })
+                          <p className="font-mono text-[11px] text-slate-400">
+                            {rec.id}
+                            {rec.gender ? ` · ${rec.gender}` : ''}
+                          </p>
+                        </td>
+                        <td className="max-w-[180px] truncate py-3.5 px-3 text-slate-600">
+                          {rec.roleDepartment || '—'}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                            <span className="font-semibold text-rose-700">
+                              D:{formatSignedNumber(rec.changeScores.D)}
+                            </span>
+                            <span className="text-slate-300">·</span>
+                            <span className="font-semibold text-amber-700">
+                              I:{formatSignedNumber(rec.changeScores.I)}
+                            </span>
+                            <span className="text-slate-300">·</span>
+                            <span className="font-semibold text-emerald-700">
+                              S:{formatSignedNumber(rec.changeScores.S)}
+                            </span>
+                            <span className="text-slate-300">·</span>
+                            <span className="font-semibold text-indigo-700">
+                              C:{formatSignedNumber(rec.changeScores.C)}
+                            </span>
+                          </div>
+                          {rec.testFormat === 'MMI_FORM_A' && (
+                            <p className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">
+                              M:{rec.mostScores.D}/{rec.mostScores.I}/{rec.mostScores.S}/
+                              {rec.mostScores.C} · L:{rec.leastScores.D}/{rec.leastScores.I}/
+                              {rec.leastScores.S}/{rec.leastScores.C}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="flex items-baseline gap-2">
+                            <span
+                              className="font-mono text-sm font-bold"
+                              style={{ color: primaryHex }}
+                            >
+                              {rec.profileType}
+                            </span>
+                            <span className="text-xs font-medium text-slate-700">
+                              {insight.classicalPattern}
+                            </span>
+                          </div>
+                          {rec.testFormat === 'MMI_FORM_A' ? (
+                            <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                              Mask:{rec.publicProfileType} · Core:{rec.coreProfileType} ·{' '}
+                              {behavioralIndicators.socialEnergy} · {behavioralIndicators.roleScope}
+                            </p>
+                          ) : (
+                            <p className="mt-0.5 font-mono text-[10px] font-medium text-amber-700">
+                              Format Lama · {behavioralIndicators.socialEnergy} ·{' '}
+                              {behavioralIndicators.roleScope}
+                            </p>
+                          )}
+                        </td>
+                        <td className="max-w-[240px] py-3.5 px-3">
+                          <p
+                            className="truncate text-xs font-medium text-slate-800"
+                            title={
+                              entrepreneur.hasPotential
+                                ? `${insight.suitableProfessions.join(', ')}, Entrepreneur / Business Owner`
+                                : insight.suitableProfessions.join(', ')
                             }
-                            title={`Hapus data ${rec.participantName}`}
-                            aria-label={`Hapus data ${rec.participantName}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                            {topProfessions}
+                          </p>
+                          <p
+                            className="mt-0.5 truncate text-[11px] text-slate-500"
+                            title={levelRange}
+                          >
+                            {levelRange}
+                          </p>
+                        </td>
+                        <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onViewDetail(rec.id)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>Lihat Detail</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmAction({
+                                  type: 'single',
+                                  id: rec.id,
+                                  name: rec.participantName,
+                                })
+                              }
+                              title={`Hapus data ${rec.participantName}`}
+                              aria-label={`Hapus data ${rec.participantName}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {showConclusions && (
+                        <tr className="bg-slate-50/70">
+                          <td colSpan={9} className="border-b border-slate-200 px-5 pb-4 pt-2.5">
+                            <div className="rounded-lg border border-slate-200/90 bg-white p-3.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                                  Kesimpulan Hasil Baca · {rec.participantName}
+                                </span>
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-slate-600">
+                                  <span className="font-semibold text-slate-900">
+                                    {behavioralIndicators.socialEnergy} (In:{behavioralIndicators.introvertPercent}% / Ex:{behavioralIndicators.extrovertPercent}%)
+                                  </span>
+                                  <span className="text-slate-300">·</span>
+                                  <span className="font-semibold text-emerald-700">
+                                    {behavioralIndicators.roleScope} (Sp:{behavioralIndicators.spesialisPercent}% / Gn:{behavioralIndicators.generalisPercent}%)
+                                  </span>
+                                  <span className="text-slate-300">·</span>
+                                  <span>
+                                    People {peopleOrientation.peoplePercent}% / Tugas{' '}
+                                    {peopleOrientation.taskPercent}%
+                                  </span>
+                                  <span className="text-slate-300">·</span>
+                                  <span className="font-sans font-medium text-slate-700">
+                                    {threeGraphConclusion.alignmentLabel}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="mt-2.5 grid grid-cols-1 gap-3 lg:grid-cols-3">
+                                <div className="rounded-md border border-emerald-200/70 bg-emerald-50/40 px-3 py-2">
+                                  <p className="text-[11px] font-bold text-emerald-800">
+                                    1. Mask ({threeGraphConclusion.mask.profileCode} ·{' '}
+                                    {threeGraphConclusion.mask.classicalPattern})
+                                  </p>
+                                  <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
+                                    {threeGraphConclusion.mask.takeawayText}
+                                  </p>
+                                </div>
+                                <div className="rounded-md border border-rose-200/70 bg-rose-50/40 px-3 py-2">
+                                  <p className="text-[11px] font-bold text-rose-800">
+                                    2. Core ({threeGraphConclusion.core.profileCode} ·{' '}
+                                    {threeGraphConclusion.core.classicalPattern})
+                                  </p>
+                                  <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
+                                    {threeGraphConclusion.core.takeawayText}
+                                  </p>
+                                </div>
+                                <div className="rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2">
+                                  <p className="text-[11px] font-bold text-slate-900">
+                                    3. Mirror ({threeGraphConclusion.mirror.profileCode} ·{' '}
+                                    {threeGraphConclusion.mirror.classicalPattern})
+                                  </p>
+                                  <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
+                                    {threeGraphConclusion.mirror.takeawayText}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
+                                <strong className="text-slate-800">Sintesis:</strong>{' '}
+                                {threeGraphConclusion.synthesisSummary}
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>

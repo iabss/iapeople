@@ -32,9 +32,11 @@ import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type { AssessmentRecord, DiscScores, ProfileCode } from '../types/disc';
 import {
   buildTextSummary,
+  evaluateBehavioralIndicators,
   evaluateEntrepreneurPotential,
   evaluatePeopleOrientation,
   evaluateProfileValidity,
+  evaluateThreeGraphConclusion,
   formatIndonesianDate,
   formatSignedNumber,
   formatTimestamp,
@@ -239,6 +241,8 @@ export function AnalysisTab({
   const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
   const peopleOrientation = evaluatePeopleOrientation(record);
   const validity = evaluateProfileValidity(record);
+  const threeGraphConclusion = evaluateThreeGraphConclusion(record);
+  const behavioralIndicators = evaluateBehavioralIndicators(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const displayedProfessions = entrepreneur.hasPotential
@@ -604,6 +608,246 @@ export function AnalysisTab({
           rawPrefix="CHANGE"
           strokeColor="#0F172A"
         />
+      </div>
+
+      {/* Kesimpulan Hasil Baca 3 Grafik: 1. Mask, 2. Core, 3. Mirror */}
+      <div className="print-break-inside-avoid overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50/80 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
+              Kesimpulan Hasil Baca (1. Mask · 2. Core · 3. Mirror)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Interpretasi menyeluruh dinamika perilaku adaptif, sifat alami di bawah tekanan, dan
+              profil aktual peserta.
+            </p>
+          </div>
+          <span className="font-mono text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0">
+            {threeGraphConclusion.alignmentLabel}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          {[
+            {
+              item: threeGraphConclusion.mask,
+              accentBar: 'bg-emerald-600',
+              accentText: 'text-emerald-700',
+              accentSoft: 'bg-emerald-50/60 border-emerald-200/80',
+            },
+            {
+              item: threeGraphConclusion.core,
+              accentBar: 'bg-rose-600',
+              accentText: 'text-rose-700',
+              accentSoft: 'bg-rose-50/60 border-rose-200/80',
+            },
+            {
+              item: threeGraphConclusion.mirror,
+              accentBar: 'bg-slate-900',
+              accentText: 'text-slate-900',
+              accentSoft: 'bg-slate-50 border-slate-200',
+            },
+          ].map(({ item, accentBar, accentText, accentSoft }) => (
+            <div key={item.key} className="flex flex-col justify-between p-5 sm:p-6">
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded font-mono text-xs font-bold text-white ${accentBar}`}
+                      >
+                        {item.number}
+                      </span>
+                      <h3 className="text-sm font-bold text-slate-900">{item.label}</h3>
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium text-slate-500">
+                      {item.sourceLabel} · Di atas garis tengah:{' '}
+                      <span className="font-mono font-semibold text-slate-700">
+                        {item.aboveMidlineText}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className={`font-mono text-base font-bold ${accentText}`}>
+                      {item.profileCode}
+                    </span>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      {item.classicalPattern}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+                  {item.summary}
+                </p>
+              </div>
+
+              <div className={`mt-4 rounded-lg border px-3.5 py-2.5 ${accentSoft}`}>
+                <p className={`text-[11px] font-bold uppercase tracking-wide ${accentText}`}>
+                  {item.takeawayLabel}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
+                  {item.takeawayText}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="border-t border-slate-200 bg-slate-50/70 px-6 py-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-800">
+            Sintesis Keselarasan 1. Mask → 2. Core → 3. Mirror
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+            {threeGraphConclusion.synthesisSummary}
+          </p>
+          {threeGraphConclusion.shiftHighlights.length > 0 && (
+            <ul className="mt-2.5 space-y-1 border-t border-slate-200/80 pt-2.5 text-xs leading-relaxed text-slate-600">
+              {threeGraphConclusion.shiftHighlights.map((shift, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-700" />
+                  <span>{shift}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Indikator Energi Sosial (Introvert/Extrovert/Ambivert) & Kecenderungan Peran (Spesialis/Generalis) */}
+      <div className="print-break-inside-avoid overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-4">
+          <h2 className="text-base font-bold tracking-tight text-slate-900">
+            Indikator Energi Sosial &amp; Kecenderungan Peran Kerja
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Pemetaan orientasi energi sosial (Introvert · Extrovert · Ambivert) dan kecenderungan
+            cakupan peran kerja (Spesialis · Generalis) dari profil DISC peserta.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          {/* Indicator 1: Introvert / Extrovert / Ambivert */}
+          <div className="p-6">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Orientasi Energi Sosial
+              </p>
+              <span className="font-mono text-sm font-bold text-slate-900">
+                {behavioralIndicators.socialEnergy}
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {(
+                [
+                  { num: '1', label: 'Introvert' as const },
+                  { num: '2', label: 'Extrovert' as const },
+                  { num: '3', label: 'Ambivert' as const },
+                ] as const
+              ).map((opt) => {
+                const active = behavioralIndicators.socialEnergy === opt.label;
+                return (
+                  <div
+                    key={opt.label}
+                    className={`rounded-lg border px-3 py-2 text-center transition-colors ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-slate-50/60 text-slate-400'
+                    }`}
+                  >
+                    <span className="block font-mono text-[10px] opacity-75">{opt.num}</span>
+                    <span className="text-xs font-bold">{opt.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4">
+              <div className="flex items-baseline justify-between font-mono text-[11px] tabular-nums">
+                <span className="font-semibold text-indigo-700">
+                  Introvert · {behavioralIndicators.introvertPercent}%
+                </span>
+                <span className="font-semibold text-amber-700">
+                  Extrovert · {behavioralIndicators.extrovertPercent}%
+                </span>
+              </div>
+              <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-amber-200">
+                <div
+                  className="bg-indigo-600 transition-all"
+                  style={{ width: `${behavioralIndicators.introvertPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <p className="mt-3 text-xs font-semibold text-slate-800">
+              {behavioralIndicators.socialEnergyHeadline}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {behavioralIndicators.socialEnergyDescription}
+            </p>
+          </div>
+
+          {/* Indicator 2: Spesialis / Generalis */}
+          <div className="p-6">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Kecenderungan Peran Kerja
+              </p>
+              <span className="font-mono text-sm font-bold text-slate-900">
+                {behavioralIndicators.roleScope}
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  { num: '1', label: 'Spesialis' as const },
+                  { num: '2', label: 'Generalis' as const },
+                ] as const
+              ).map((opt) => {
+                const active = behavioralIndicators.roleScope === opt.label;
+                return (
+                  <div
+                    key={opt.label}
+                    className={`rounded-lg border px-3 py-2 text-center transition-colors ${
+                      active
+                        ? 'border-emerald-700 bg-emerald-700 text-white'
+                        : 'border-slate-200 bg-slate-50/60 text-slate-400'
+                    }`}
+                  >
+                    <span className="block font-mono text-[10px] opacity-75">{opt.num}</span>
+                    <span className="text-xs font-bold">{opt.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4">
+              <div className="flex items-baseline justify-between font-mono text-[11px] tabular-nums">
+                <span className="font-semibold text-emerald-700">
+                  Spesialis · {behavioralIndicators.spesialisPercent}%
+                </span>
+                <span className="font-semibold text-sky-700">
+                  Generalis · {behavioralIndicators.generalisPercent}%
+                </span>
+              </div>
+              <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-sky-200">
+                <div
+                  className="bg-emerald-600 transition-all"
+                  style={{ width: `${behavioralIndicators.spesialisPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <p className="mt-3 text-xs font-semibold text-slate-800">
+              {behavioralIndicators.roleScopeHeadline}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {behavioralIndicators.roleScopeDescription}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Psychometric Validity & Accuracy Check Panel */}

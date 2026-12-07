@@ -127,6 +127,45 @@ export interface PeopleOrientationMetrics {
   dynamicPeopleHighlights: string[];
 }
 
+export interface ThreeGraphReadingItem {
+  number: '1' | '2' | '3';
+  key: 'mask' | 'core' | 'mirror';
+  label: string;
+  sourceLabel: string;
+  profileCode: ProfileCode;
+  classicalPattern: string;
+  archetype: string;
+  aboveMidlineText: string;
+  summary: string;
+  takeawayLabel: string;
+  takeawayText: string;
+}
+
+export interface ThreeGraphReadingConclusion {
+  mask: ThreeGraphReadingItem;
+  core: ThreeGraphReadingItem;
+  mirror: ThreeGraphReadingItem;
+  alignmentLabel: string;
+  shiftHighlights: string[];
+  synthesisSummary: string;
+}
+
+export type SocialEnergyType = 'Introvert' | 'Extrovert' | 'Ambivert';
+export type RoleScopeType = 'Spesialis' | 'Generalis';
+
+export interface BehavioralIndicators {
+  socialEnergy: SocialEnergyType;
+  introvertPercent: number;
+  extrovertPercent: number;
+  socialEnergyHeadline: string;
+  socialEnergyDescription: string;
+  roleScope: RoleScopeType;
+  spesialisPercent: number;
+  generalisPercent: number;
+  roleScopeHeadline: string;
+  roleScopeDescription: string;
+}
+
 export interface PeopleStrengthProfile {
   headline: string;
   teamRole: string;

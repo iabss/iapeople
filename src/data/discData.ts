@@ -526,6 +526,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Asset Management',
       'Administration & Operations Support',
       'Human Resources (HR / People Partner)',
+      'People and System Development',
       'Customer & Vendor Support',
     ],
     recommendedJobLevels: [
@@ -536,6 +537,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
           'Staff Logistik',
           'Asset Administration Staff',
           'HR & General Affairs Officer',
+          'People and System Development Staff',
         ],
       },
       {
@@ -544,6 +546,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
           'Senior Document Controller',
           'Logistics Operations Supervisor',
           'People Partner Specialist',
+          'People and System Development Specialist',
         ],
       },
       {
@@ -551,6 +554,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'Operations Support Manager',
           'HR Services Manager',
+          'People and System Development Manager',
           'Administration & GA Manager',
         ],
       },
@@ -625,8 +629,9 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Staff / System Engineer',
           'Junior IT Auditor',
+          'Internal Audit Operasional Staff',
+          'Internal Audit Manajemen Sistem Staff',
           'Accounting Staff',
-          'Junior Internal Auditor',
           'Data Center Engineer / Operator',
           'Cost Control Analyst',
           'Document Control Staff',
@@ -637,8 +642,10 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'Senior IT Engineer / System Analyst',
           'Senior IT Auditor',
+          'Senior Internal Audit Operasional',
+          'Internal Audit Investigatif Analyst',
+          'Internal Audit Manajemen Sistem Specialist',
           'Senior Accountant',
-          'Senior Internal Auditor',
           'Data Center Specialist',
           'Risk & Compliance Analyst',
           'Cost Controller',
@@ -649,8 +656,9 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Manager',
           'IT Audit Manager',
+          'Internal Audit Operasional Manager',
+          'Internal Audit Manajemen Sistem Manager',
           'Accounting Manager',
-          'Internal Audit Manager',
           'Data Center Operations Manager',
           'Cost Control & Budgeting Manager',
         ],
@@ -714,6 +722,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Commercial Strategy',
       'Strategic Partnerships',
       'Sales & Expansion Leadership',
+      'People and System Development',
       'Change Management',
     ],
     recommendedJobLevels: [
@@ -731,6 +740,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
           'Business Development Manager',
           'Corporate Planning & Strategy Manager',
           'Commercial & Sales Manager',
+          'People and System Development Manager',
         ],
       },
       {
@@ -739,6 +749,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
           'VP Business Development',
           'Chief Commercial Officer (CCO)',
           'Corporate Planning Director',
+          'Head of People and System Development',
         ],
       },
     ],
@@ -898,6 +909,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Solutions Architect / Tech Lead',
           'IT Audit Specialist',
+          'Internal Audit Investigatif Specialist',
           'Corporate Planning Specialist',
           'Risk Management Specialist',
           'Senior Financial Analyst',
@@ -909,6 +921,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Manager / Head of IT',
           'IT Audit Manager',
+          'Internal Audit Investigatif Manager',
           'Corporate Planning Manager',
           'Risk Management Manager',
           'Finance & Cost Control Manager',
@@ -920,6 +933,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'Chief Information Officer (CIO) / CTO',
           'Head of IT Audit & Risk',
+          'Head of Internal Audit Investigatif',
           'Chief Financial Officer (CFO)',
           'VP Corporate Planning & Strategy',
           'Head of Enterprise Risk',
@@ -996,7 +1010,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Auditor',
           'IT Security / Systems Officer',
-          'Internal Auditor',
+          'Internal Audit Investigatif Officer',
+          'Internal Audit Manajemen Sistem Officer',
           'Legal Officer',
           'Risk & Compliance Officer',
           'Financial & Cost Analyst',
@@ -1007,7 +1022,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'Senior IT Auditor',
           'IT Governance & Security Specialist',
-          'Senior Internal Auditor',
+          'Senior Internal Audit Investigatif',
+          'Internal Audit Manajemen Sistem Specialist',
           'Senior Legal Counsel',
           'Cost Controller',
           'Enterprise Risk Specialist',
@@ -1018,7 +1034,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Audit Manager',
           'IT Governance & Security Manager',
-          'Internal Audit Manager',
+          'Internal Audit Investigatif Manager',
+          'Internal Audit Manajemen Sistem Manager',
           'Legal & Compliance Manager',
           'Financial Controller',
           'Risk Management Head',
@@ -1078,6 +1095,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menunda Percakapan Tidak Nyaman',
     ],
     suitableProfessions: [
+      'People and System Development',
       'Human Resources (HRBP)',
       'Customer & Client Relations',
       'Training & Learning Development',
@@ -1089,6 +1107,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Staff / Officer',
         titles: [
+          'People and System Development Officer',
           'HR Officer',
           'Client Relations Officer',
           'Junior Financial Planner',
@@ -1098,6 +1117,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Supervisor / Senior Specialist',
         titles: [
+          'People and System Development Specialist',
           'HR Business Partner',
           'Client Advisory Specialist',
           'Training & Development Lead',
@@ -1106,6 +1126,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Manager / Dept. Head',
         titles: [
+          'People and System Development Manager',
           'People & Culture Manager',
           'Customer Success Manager',
           'Employee Relations Manager',
@@ -1165,6 +1186,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menarik Diri saat Suasana Panas',
     ],
     suitableProfessions: [
+      'People and System Development',
       'Logistik',
       'Supply Management',
       'Vendor Coordination',
@@ -1176,6 +1198,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Staff / Officer',
         titles: [
+          'People and System Development Staff',
           'Staff Logistik & Distribusi',
           'Supply Coordination Officer',
           'Vendor Support Staff',
@@ -1185,6 +1208,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Supervisor / Senior Specialist',
         titles: [
+          'People and System Development Coordinator',
           'Logistics Coordinator',
           'Supply Chain Coordinator',
           'Client Support Supervisor',
@@ -1193,6 +1217,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Manager / Dept. Head',
         titles: [
+          'People and System Development Manager',
           'Vendor & Partner Operations Manager',
           'HR Operations Manager',
           'Client Services Manager',
@@ -1254,6 +1279,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
     suitableProfessions: [
       'IT',
       'IT Audit',
+      'Internal Auditor',
       'Document Control',
       'Accounting',
       'Treasury',
@@ -1269,6 +1295,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Support / Infrastructure Staff',
           'IT Compliance & Audit Staff',
+          'Internal Audit Operasional Staff',
+          'Internal Audit Manajemen Sistem Staff',
           'Document Control Staff',
           'Accounting & AP/AR Staff',
           'Staff Penagihan Vendor (Billing & Collection)',
@@ -1281,6 +1309,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Operations Supervisor',
           'IT Audit & Compliance Officer',
+          'Internal Audit Operasional Supervisor',
+          'Internal Audit Manajemen Sistem Officer',
           'Senior Document Controller',
           'Accounting Supervisor',
           'Treasury Officer',
@@ -1291,6 +1321,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Manager / Dept. Head',
         titles: [
           'IT Operations & Support Manager',
+          'Internal Audit Operasional Manager',
+          'Internal Audit Manajemen Sistem Manager',
           'Document & Quality Control Manager',
           'Treasury Operations Manager',
           'Asset Management Manager',
@@ -1368,6 +1400,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT System Administrator / QA Staff',
           'Junior IT Auditor',
+          'Internal Audit Operasional Staff',
+          'Internal Audit Manajemen Sistem Staff',
           'Accounting Staff',
           'Finance & Treasury Officer',
           'Staff Penagihan Vendor (AR/AP & Reconcile)',
@@ -1380,6 +1414,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'Senior IT Specialist / Database Admin',
           'IT Auditor',
+          'Senior Internal Audit Operasional',
+          'Internal Audit Manajemen Sistem Specialist',
           'Senior Accountant',
           'Treasury & Cashflow Specialist',
           'Compliance Specialist',
@@ -1390,6 +1426,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Manager / Dept. Head',
         titles: [
           'IT Infrastructure & Audit Manager',
+          'Internal Audit Operasional Manager',
+          'Internal Audit Manajemen Sistem Manager',
           'Finance & Accounting Manager',
           'Treasury Manager',
           'Compliance & Governance Manager',
@@ -1451,6 +1489,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
     ],
     suitableProfessions: [
       'IT (Operations & Infrastructure)',
+      'Internal Audit Operasional',
       'Logistik',
       'Supply Management',
       'Asset Management',
@@ -1463,6 +1502,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Staff / Officer',
         titles: [
           'IT Infrastructure / Field Engineer',
+          'Internal Audit Operasional Staff',
           'Staff Logistik & Warehouse',
           'Staff Penagihan Vendor (Collection)',
           'Procurement / Supply Officer',
@@ -1473,6 +1513,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Supervisor / Senior Specialist',
         titles: [
           'IT Project / Infrastructure Supervisor',
+          'Internal Audit Operasional Supervisor',
           'Logistics & Warehouse Supervisor',
           'Supply Management Supervisor',
           'Collection & Vendor Billing Lead',
@@ -1483,6 +1524,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Manager / Dept. Head',
         titles: [
           'IT Operations Manager',
+          'Internal Audit Operasional Manager',
           'Supply Chain & Logistics Manager',
           'Operations / Plant Manager',
           'Asset & Facility Manager',
@@ -1542,6 +1584,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Cenderung Bekerja Sendiri',
     ],
     suitableProfessions: [
+      'Internal Audit Operasional & Investigatif',
       'Supply Management',
       'Logistik',
       'Asset Management',
@@ -1553,6 +1596,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Staff / Officer',
         titles: [
+          'Internal Audit Operasional Staff',
           'Staff Logistik',
           'Supply & Procurement Staff',
           'Staff Penagihan Vendor',
@@ -1562,6 +1606,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Supervisor / Senior Specialist',
         titles: [
+          'Internal Audit Operasional Supervisor',
+          'Internal Audit Investigatif Specialist',
           'Supply Management Coordinator',
           'Warehouse & Distribution Supervisor',
           'Asset Control Supervisor',
@@ -1571,6 +1617,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       {
         level: 'Manager / Dept. Head',
         titles: [
+          'Internal Audit Investigatif Manager',
           'Logistics & Distribution Manager',
           'Procurement & Supply Manager',
           'Operations Coordinator Head',
@@ -1631,6 +1678,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
     ],
     suitableProfessions: [
       'IT (Product & Solutions)',
+      'People and System Development',
       'Business Development',
       'Financial Planner',
       'Corporate Planning',
@@ -1643,6 +1691,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Staff / Officer',
         titles: [
           'IT Business Analyst / UI-UX Specialist',
+          'People and System Development Officer',
           'Business Development Analyst',
           'Financial Planner',
           'Corporate Communications Officer',
@@ -1653,6 +1702,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Supervisor / Senior Specialist',
         titles: [
           'IT Solution Specialist / Product Owner',
+          'People and System Development Specialist',
           'Senior Financial Planner',
           'Corporate Planning Analyst',
           'Brand & Product Strategist',
@@ -1662,6 +1712,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Manager / Dept. Head',
         titles: [
           'IT Product Manager',
+          'People and System Development Manager',
           'Strategic Marketing Manager',
           'Product Planning Manager',
           'Advisory & Wealth Manager',
@@ -1723,6 +1774,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
     suitableProfessions: [
       'IT',
       'IT Audit',
+      'People and System Development',
       'Financial Planner',
       'Finance',
       'Corporate Planning',
@@ -1737,10 +1789,10 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'IT Business Analyst / IT Consultant',
           'IT Auditor',
+          'Internal Audit Manajemen Sistem Officer',
           'Financial Planner',
           'Finance Analyst',
           'Legal & Compliance Analyst',
-          'Internal Auditor',
         ],
       },
       {
@@ -1748,6 +1800,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         titles: [
           'Senior IT Business Analyst',
           'IT Audit & Advisory Specialist',
+          'Internal Audit Manajemen Sistem Specialist',
+          'People and System Development Specialist',
           'Senior Financial Planner',
           'Senior Corporate Planning Specialist',
           'Legal & Regulatory Advisor',
@@ -1757,6 +1811,8 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
         level: 'Manager / Dept. Head',
         titles: [
           'IT Advisory & Audit Manager',
+          'Internal Audit Manajemen Sistem Manager',
+          'People and System Development Manager',
           'Corporate Planning Manager',
           'Financial Advisory Manager',
           'Legal & Compliance Head',

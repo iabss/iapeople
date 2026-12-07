@@ -2,6 +2,7 @@ import { DIMENSION_ORDER, DISC_BLOCKS, DISC_PROFILES } from '../data/discData';
 import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type {
   AssessmentRecord,
+  BehavioralIndicators,
   DiscAnswerMap,
   DiscDimension,
   DiscGraphMetrics,
@@ -12,7 +13,10 @@ import type {
   ProfileCode,
   ProfileValidityAssessment,
   RecommendedJobLevel,
+  RoleScopeType,
   ScoreCategory,
+  SocialEnergyType,
+  ThreeGraphReadingConclusion,
 } from '../types/disc';
 
 export const STORAGE_KEYS = {
@@ -504,6 +508,280 @@ export function evaluatePeopleOrientation(record: AssessmentRecord): PeopleOrien
   };
 }
 
+const DIM_ROLE_LABEL: Record<DiscDimension, string> = {
+  D: 'Dominance (ketegasan & hasil)',
+  I: 'Influence (komunikasi & persuasi)',
+  S: 'Steadiness (kestabilan & kerja sama)',
+  C: 'Compliance (ketelitian & sistem)',
+};
+
+function formatAboveMidlineDimensions(graph: DiscScores): string {
+  const ranked = DIMENSION_ORDER.map((dim) => ({ dim, value: graph[dim] }))
+    .filter((entry) => entry.value > 0)
+    .sort((a, b) => b.value - a.value);
+
+  if (ranked.length === 0) {
+    const highest = DIMENSION_ORDER.map((dim) => ({ dim, value: graph[dim] })).sort(
+      (a, b) => b.value - a.value
+    )[0];
+    return `${highest.dim} (${formatSignedNumber(highest.value)}) — mendekati garis tengah`;
+  }
+
+  return ranked.map((entry) => `${entry.dim} (${formatSignedNumber(entry.value)})`).join(' · ');
+}
+
+export function evaluateThreeGraphConclusion(
+  record: AssessmentRecord
+): ThreeGraphReadingConclusion {
+  const metrics = getRecordMetrics(record);
+  const validity = evaluateProfileValidity(record);
+  const publicInsight = DISC_PROFILES[record.publicProfileType];
+  const coreInsight = DISC_PROFILES[record.coreProfileType];
+  const mirrorInsight = DISC_PROFILES[record.profileType];
+
+  const isLegacy = record.testFormat === 'LEGACY_LIKERT';
+
+  // Identify meaningful directional shifts from Core (G2) -> Mask (G1)
+  const shiftHighlights: string[] = [];
+  if (!isLegacy) {
+    const dShift = Number((metrics.graph1.D - metrics.graph2.D).toFixed(1));
+    const iShift = Number((metrics.graph1.I - metrics.graph2.I).toFixed(1));
+    const sShift = Number((metrics.graph1.S - metrics.graph2.S).toFixed(1));
+    const cShift = Number((metrics.graph1.C - metrics.graph2.C).toFixed(1));
+
+    if (dShift >= 2.0) {
+      shiftHighlights.push(
+        `Peningkatan D (${formatSignedNumber(dShift)}): di lingkungan kerja peserta berusaha tampil lebih tegas, cepat mengambil keputusan, dan berani memegang kendali dibanding sifat alaminya.`
+      );
+    } else if (dShift <= -2.0) {
+      shiftHighlights.push(
+        `Penurunan D (${formatSignedNumber(dShift)}): peserta cenderung menahan sisi dominan/ketegasannya agar tampil lebih akomodatif dan tidak terkesan memaksakan kehendak.`
+      );
+    }
+
+    if (iShift >= 2.0) {
+      shiftHighlights.push(
+        `Peningkatan I (${formatSignedNumber(iShift)}): peserta secara sadar berupaya tampil lebih ekspresif, komunikatif, dan persuasif dalam berinteraksi dengan rekan maupun pemangku kepentingan.`
+      );
+    } else if (iShift <= -2.0) {
+      shiftHighlights.push(
+        `Penurunan I (${formatSignedNumber(iShift)}): peserta mengurangi gaya ekspresif alaminya agar terlihat lebih formal, objektif, dan terukur saat bekerja.`
+      );
+    }
+
+    if (sShift >= 2.0) {
+      shiftHighlights.push(
+        `Peningkatan S (${formatSignedNumber(sShift)}): peserta sedang menyesuaikan diri untuk tampil lebih sabar, suportif, dan menjaga kestabilan ritme tim.`
+      );
+    } else if (sShift <= -2.0) {
+      shiftHighlights.push(
+        `Penurunan S (${formatSignedNumber(sShift)}): peserta merasa tuntutan peran saat ini mendorongnya bergerak lebih cepat, dinamis, dan siap menghadapi perubahan dibanding zona nyaman alaminya.`
+      );
+    }
+
+    if (cShift >= 2.0) {
+      shiftHighlights.push(
+        `Peningkatan C (${formatSignedNumber(cShift)}): peserta sedang menaikkan standar ketelitian, kepatuhan prosedur, serta kehati-hatian analitis untuk memenuhi ekspektasi pekerjaan.`
+      );
+    } else if (cShift <= -2.0) {
+      shiftHighlights.push(
+        `Penurunan C (${formatSignedNumber(cShift)}): peserta berupaya tampil lebih luwes dan cepat mengeksekusi dibanding kecenderungan perfeksionis/detail alaminya.`
+      );
+    }
+  }
+
+  const maskTopTraits = publicInsight.traits.slice(0, 3).join(', ').toLowerCase();
+  const corePressureTraits = coreInsight.underPressureTraits.slice(0, 3).join(', ').toLowerCase();
+  const mirrorTopTraits = mirrorInsight.traits.slice(0, 3).join(', ').toLowerCase();
+
+  const sameMaskCore = record.publicProfileType === record.coreProfileType;
+  const sameMaskMirror = record.publicProfileType === record.profileType;
+
+  // 1. MASK (Grafik 1 · MOST)
+  const maskSummary = isLegacy
+    ? `Pada data arsip format lama, gaya tampilan publik peserta terbaca pada pola ${publicInsight.classicalPattern} (${publicInsight.code} · ${publicInsight.archetype}), yang menonjolkan karakter ${maskTopTraits}. Untuk membaca dinamika adaptasi Mask secara presisi, disarankan pengisian ulang 24 kotak MMI Form A.`
+    : sameMaskCore
+    ? `Di lingkungan kerja maupun saat merasa diamati, peserta menampilkan profil ${publicInsight.classicalPattern} (${publicInsight.code} · ${publicInsight.archetype}) dengan dimensi utama ${DIM_ROLE_LABEL[publicInsight.primary]}. Gaya yang ditampilkan sehari-hari (${maskTopTraits}) selaras dengan sifat alaminya, sehingga peserta tidak perlu banyak "memakai topeng" saat menjalankan peran.`
+    : `Di lingkungan kerja maupun saat merasa diamati, peserta menyesuaikan tampilan perilakunya ke pola ${publicInsight.classicalPattern} (${publicInsight.code} · ${publicInsight.archetype}) yang menonjolkan sisi ${maskTopTraits}. Pergeseran dari sifat asli Core (${coreInsight.code}) ke Mask (${publicInsight.code}) menunjukkan adanya upaya adaptasi sadar terhadap ekspektasi peran, atasan, atau lingkungan kerja saat ini.`;
+
+  const maskTakeaway = isLegacy
+    ? `Menampilkan gaya ${publicInsight.archetype} (${publicInsight.code}) dalam interaksi profesional.`
+    : shiftHighlights[0]
+    ? shiftHighlights[0]
+    : `Tampilan publik ${publicInsight.code} (${publicInsight.classicalPattern}) berjalan selaras dan stabil dengan karakter dasar tanpa ketegangan peran berarti.`;
+
+  // 2. CORE (Grafik 2 · LEAST)
+  const coreSummary = isLegacy
+    ? `Sifat dasar pada arsip format lama mengarah pada pola ${coreInsight.classicalPattern} (${coreInsight.code} · ${coreInsight.archetype}). Saat menghadapi tekanan tinggi, peserta perlu mewaspadai kecenderungan ${corePressureTraits}.`
+    : `Di balik adaptasi peran sehari-hari, jati diri alami dan dorongan instingtif peserta berada pada pola ${coreInsight.classicalPattern} (${coreInsight.code} · ${coreInsight.archetype}) dengan poros ${DIM_ROLE_LABEL[coreInsight.primary]}. Ketika berada dalam situasi nyaman peserta bekerja paling optimal sesuai ritme ${coreInsight.archetype.toLowerCase()}, namun saat stres atau tertekan berat respons spontan yang rentan muncul adalah ${corePressureTraits}.`;
+
+  const coreTakeaway = `Zona nyaman alami berada pada peran berbasis ${DIM_ROLE_LABEL[coreInsight.primary]}; kelola pemicu stres agar tidak muncul pola ${coreInsight.underPressureTraits.slice(0, 2).join(' & ').toLowerCase()}.`;
+
+  // 3. MIRROR (Grafik 3 · CHANGE)
+  const mirrorSummary = `Sebagai hasil integrasi antara dorongan adaptif (MOST) dan sifat alami (LEAST), gambaran diri utuh peserta terbaca pada pola ${mirrorInsight.classicalPattern} (${mirrorInsight.code} · ${mirrorInsight.archetype}). Dalam keseharian kerja nyata, peserta konsisten memproyeksikan kekuatan ${mirrorTopTraits}, sehingga profil ${mirrorInsight.code} menjadi acuan utama yang paling akurat untuk pemetaan jabatan, komposisi tim, dan pengembangan karier.`;
+
+  const mirrorTakeaway = sameMaskMirror && sameMaskCore
+    ? `Profil utama ${mirrorInsight.code} (${mirrorInsight.classicalPattern}) sangat konsisten di ketiga grafik—menunjukkan kestabilan perilaku tinggi antara tuntutan peran dan jati diri asli.`
+    : `Profil acuan utama ${mirrorInsight.code} (${mirrorInsight.classicalPattern}) memadukan adaptasi publik (${publicInsight.code}) dengan naluri dasar (${coreInsight.code}) menjadi gaya kerja aktual sehari-hari.`;
+
+  // Overall Synthesis (1. Mask -> 2. Core -> 3. Mirror)
+  let alignmentLabel = 'Selaras & Natural';
+  let synthesisSummary = '';
+
+  if (isLegacy) {
+    alignmentLabel = 'Arsip Format Lama';
+    synthesisSummary =
+      'Laporan ini berasal dari format kuesioner lama sehingga ketiga grafik menampilkan profil yang sama. Untuk memperoleh pembacaan terpisah antara Mask (G1), Core (G2), dan Mirror (G3), peserta dapat mengisi ulang instrumen 24 kotak MMI Form A.';
+  } else if (validity.adaptationLevel === 'Rendah (Autentik)') {
+    alignmentLabel = 'Selaras & Autentik (Energi Adaptasi Rendah)';
+    synthesisSummary = `Keseluruhan hasil baca 1. Mask (${publicInsight.code}), 2. Core (${coreInsight.code}), dan 3. Mirror (${mirrorInsight.code}) menunjukkan keselarasan tinggi (indeks adaptasi ${validity.adaptationIndex}). Peserta dapat menjadi dirinya sendiri di lingkungan kerja dengan risiko kelelahan emosional yang rendah, sehingga potensi utamanya sebagai ${mirrorInsight.archetype} dapat berkembang secara maksimal dan berkelanjutan.`;
+  } else if (validity.adaptationLevel === 'Sedang (Adaptasi Sehat)') {
+    alignmentLabel = 'Adaptasi Sehat & Fleksibel';
+    synthesisSummary = `Hasil baca memperlihatkan dinamika adaptasi yang sehat antara 1. Mask (${publicInsight.code}) dan 2. Core (${coreInsight.code}) dengan profil aktual 3. Mirror (${mirrorInsight.code}) (indeks adaptasi ${validity.adaptationIndex}). Peserta cukup luwes menyesuaikan gaya kerja sesuai tuntutan situasi tanpa kehilangan jati diri alaminya, selama tetap diberi ruang kerja yang menghargai kebutuhan dasar ${coreInsight.archetype}.`;
+  } else {
+    alignmentLabel = 'Adaptasi Tinggi (Perlu Pengelolaan Energi)';
+    synthesisSummary = `Terdapat pergeseran perilaku yang cukup besar antara tuntutan peran pada 1. Mask (${publicInsight.code}) dengan sifat alami pada 2. Core (${coreInsight.code}) (indeks adaptasi ${validity.adaptationIndex}), yang bermuara pada 3. Mirror (${mirrorInsight.code}). Bila penyesuaian ini berlangsung terus-menerus dalam jangka panjang, peserta rentan mengalami kelelahan psikologis; disarankan menyelaraskan porsi tugas agar lebih dekat dengan kekuatan alami ${coreInsight.archetype} atau menyediakan dukungan pendampingan peran.`;
+  }
+
+  return {
+    mask: {
+      number: '1',
+      key: 'mask',
+      label: 'Mask / Public Self',
+      sourceLabel: 'Grafik 1 · MOST',
+      profileCode: record.publicProfileType,
+      classicalPattern: publicInsight.classicalPattern,
+      archetype: publicInsight.archetype,
+      aboveMidlineText: formatAboveMidlineDimensions(metrics.graph1),
+      summary: maskSummary,
+      takeawayLabel: 'Fokus Adaptasi Publik',
+      takeawayText: maskTakeaway,
+    },
+    core: {
+      number: '2',
+      key: 'core',
+      label: 'Core / Private Self',
+      sourceLabel: 'Grafik 2 · LEAST',
+      profileCode: record.coreProfileType,
+      classicalPattern: coreInsight.classicalPattern,
+      archetype: coreInsight.archetype,
+      aboveMidlineText: formatAboveMidlineDimensions(metrics.graph2),
+      summary: coreSummary,
+      takeawayLabel: 'Respons Alami & Tekanan',
+      takeawayText: coreTakeaway,
+    },
+    mirror: {
+      number: '3',
+      key: 'mirror',
+      label: 'Mirror / Perceived Self',
+      sourceLabel: 'Grafik 3 · CHANGE',
+      profileCode: record.profileType,
+      classicalPattern: mirrorInsight.classicalPattern,
+      archetype: mirrorInsight.archetype,
+      aboveMidlineText: formatAboveMidlineDimensions(metrics.graph3),
+      summary: mirrorSummary,
+      takeawayLabel: 'Acuan Profil Utama',
+      takeawayText: mirrorTakeaway,
+    },
+    alignmentLabel,
+    shiftHighlights: shiftHighlights.slice(0, 3),
+    synthesisSummary,
+  };
+}
+
+export function evaluateBehavioralIndicators(record: AssessmentRecord): BehavioralIndicators {
+  const metrics = getRecordMetrics(record);
+  const dEff = metrics.graph3.D * 0.65 + metrics.graph2.D * 0.35;
+  const iEff = metrics.graph3.I * 0.65 + metrics.graph2.I * 0.35;
+  const sEff = metrics.graph3.S * 0.65 + metrics.graph2.S * 0.35;
+  const cEff = metrics.graph3.C * 0.65 + metrics.graph2.C * 0.35;
+
+  // 1. Orientasi Energi Sosial: Introvert / Extrovert / Ambivert
+  // Sumbu aktif-ekspresif (I dominan + D) terhadap sumbu reflektif-tenang (C dominan + S)
+  const extroRaw = iEff * 0.62 + dEff * 0.38 - (cEff * 0.56 + sEff * 0.44);
+  const extrovertPercent = Math.max(10, Math.min(90, Math.round(50 + extroRaw * 4.5)));
+  const introvertPercent = 100 - extrovertPercent;
+
+  let socialEnergy: SocialEnergyType = 'Ambivert';
+  let socialEnergyHeadline = 'Fleksibel antara interaksi sosial aktif dan fokus reflektif';
+  let socialEnergyDescription =
+    'Keseimbangan sumbu aktif (D/I) dan reflektif (S/C) membuat peserta nyaman bekerja baik dalam kolaborasi tim intensif maupun pekerjaan analitis mandiri. Ia dapat menyesuaikan tingkat keterbukaan sosial sesuai tuntutan situasi dan audiens.';
+
+  if (extrovertPercent >= 58) {
+    socialEnergy = 'Extrovert';
+    socialEnergyHeadline = 'Mendapat energi dari interaksi aktif, diskusi, dan dinamika tim';
+    socialEnergyDescription =
+      'Dominasi sumbu aktif dan ekspresif (I/D) menunjukkan peserta cepat beradaptasi dalam forum terbuka, percaya diri membangun relasi baru, dan antusias menggerakkan komunikasi lintas pihak. Ia cenderung lebih produktif saat terhubung aktif dengan tim daripada bekerja terisolasi terlalu lama.';
+  } else if (extrovertPercent <= 42) {
+    socialEnergy = 'Introvert';
+    socialEnergyHeadline = 'Mendapat energi dari fokus mendalam, observasi tenang, dan refleksi';
+    socialEnergyDescription =
+      'Dominasi sumbu reflektif dan terukur (C/S) menunjukkan peserta berpikir matang sebelum berbicara, unggul dalam kerja mendalam (deep work), serta menyukai diskusi terstruktur dalam kelompok kecil. Ia tampil paling optimal saat diberi ruang konsentrasi tanpa interupsi sosial berlebihan.';
+  }
+
+  // 2. Kecenderungan Peran Kerja: Spesialis vs Generalis
+  // Spesialis kuat pada kedalaman C/S + konsentrasi puncak profil;
+  // Generalis kuat pada jangkauan D/I + keluasan keseimbangan multi-dimensi.
+  const effValues = [dEff, iEff, sEff, cEff];
+  const spread = Math.max(...effValues) - Math.min(...effValues);
+  const topDim = DIMENSION_ORDER.map((dim) => ({
+    dim,
+    val: dim === 'D' ? dEff : dim === 'I' ? iEff : dim === 'S' ? sEff : cEff,
+  })).sort((a, b) => b.val - a.val)[0].dim;
+
+  let concentrationAdjustment = 0;
+  if ((topDim === 'C' || topDim === 'S') && spread >= 5.5) {
+    concentrationAdjustment += 1.2;
+  } else if (topDim === 'D' || topDim === 'I') {
+    concentrationAdjustment -= 1.0;
+  }
+  if (spread <= 4.5) {
+    concentrationAdjustment -= 1.4;
+  }
+
+  const specialistAxis = cEff * 0.58 + sEff * 0.42 - (dEff * 0.52 + iEff * 0.48);
+  const spesialisPercent = Math.max(
+    12,
+    Math.min(88, Math.round(50 + (specialistAxis + concentrationAdjustment) * 4.2))
+  );
+  const generalisPercent = 100 - spesialisPercent;
+
+  const roleScope: RoleScopeType = spesialisPercent >= 50 ? 'Spesialis' : 'Generalis';
+  const isBorderline = Math.abs(spesialisPercent - 50) <= 6;
+
+  let roleScopeHeadline = '';
+  let roleScopeDescription = '';
+
+  if (roleScope === 'Spesialis') {
+    roleScopeHeadline = isBorderline
+      ? 'Spesialis Fungsional dengan fleksibilitas koordinasi lintas unit'
+      : 'Spesialis Mendalam yang unggul pada presisi, standar, dan keahlian teknis';
+    roleScopeDescription = isBorderline
+      ? 'Peserta memiliki fondasi kuat untuk mendalami bidang keahlian spesifik secara teliti, sekaligus tetap cukup luwes menjembatani komunikasi dengan unit lain saat dibutuhkan dalam proyek kolaboratif.'
+      : 'Kombinasi ketelitian, ketekunan, dan fokus mendalam menjadikan peserta sangat kuat sebagai ahli fungsional (subject-matter expert) pada bidang teknis, audit, sistem, keuangan, atau kualitas yang menuntut akurasi tinggi dan konsistensi jangka panjang.';
+  } else {
+    roleScopeHeadline = isBorderline
+      ? 'Generalis Adaptif dengan fondasi teknis/prosedural yang solid'
+      : 'Generalis Strategis yang luwes memimpin lintas fungsi dan gambaran besar';
+    roleScopeDescription = isBorderline
+      ? 'Peserta nyaman melihat gambaran besar dan menghubungkan berbagai fungsi kerja, sambil tetap menjaga ketertiban analisis serta kejelasan target operasional pada bidang yang ditanganinya.'
+      : 'Orientasi gambaran besar, kecepatan adaptasi, dan keluwesan komunikasi menjadikan peserta ideal pada peran lintas fungsi, manajemen umum, pengembangan bisnis, perencanaan strategis, maupun koordinasi tim multidisiplin.';
+  }
+
+  return {
+    socialEnergy,
+    introvertPercent,
+    extrovertPercent,
+    socialEnergyHeadline,
+    socialEnergyDescription,
+    roleScope,
+    spesialisPercent,
+    generalisPercent,
+    roleScopeHeadline,
+    roleScopeDescription,
+  };
+}
+
 export function evaluateEntrepreneurPotential(record: AssessmentRecord): EntrepreneurAssessment {
   const metrics = getRecordMetrics(record);
   const dEff = metrics.graph3.D * 0.65 + metrics.graph2.D * 0.35;
@@ -878,6 +1156,8 @@ export function buildTextSummary(record: AssessmentRecord): string {
   const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
   const peopleOrientation = evaluatePeopleOrientation(record);
   const validity = evaluateProfileValidity(record);
+  const threeGraphConclusion = evaluateThreeGraphConclusion(record);
+  const behavioralIndicators = evaluateBehavioralIndicators(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const metrics = getRecordMetrics(record);
@@ -899,9 +1179,28 @@ export function buildTextSummary(record: AssessmentRecord): string {
     `  CHANGE (M-L) : D=${formatSignedNumber(metrics.change.D)}, I=${formatSignedNumber(metrics.change.I)}, S=${formatSignedNumber(metrics.change.S)}, C=${formatSignedNumber(metrics.change.C)}`,
     '',
     'RINGKASAN 3 GRAFIK KLASIK DISC (Garis Tengah = 0, Skala -8 s.d. +8):',
-    `  Grafik 1 · Mask / Public Self (MOST)       : ${publicInsight.code} — ${publicInsight.classicalPattern} (${publicInsight.archetype})`,
-    `  Grafik 2 · Core / Private Self (LEAST)     : ${coreInsight.code} — ${coreInsight.classicalPattern} (${coreInsight.archetype})`,
-    `  Grafik 3 · Mirror / Perceived Self (CHANGE): ${insight.code} — ${insight.classicalPattern} (${insight.archetype})`,
+    `  1. Mask / Public Self (MOST)       : ${publicInsight.code} — ${publicInsight.classicalPattern} (${publicInsight.archetype})`,
+    `  2. Core / Private Self (LEAST)     : ${coreInsight.code} — ${coreInsight.classicalPattern} (${coreInsight.archetype})`,
+    `  3. Mirror / Perceived Self (CHANGE): ${insight.code} — ${insight.classicalPattern} (${insight.archetype})`,
+    '',
+    'KESIMPULAN HASIL BACA (1. MASK · 2. CORE · 3. MIRROR):',
+    `  1. MASK / PUBLIC SELF (${threeGraphConclusion.mask.profileCode} · ${threeGraphConclusion.mask.classicalPattern}):`,
+    `     ${threeGraphConclusion.mask.summary}`,
+    `     -> ${threeGraphConclusion.mask.takeawayLabel}: ${threeGraphConclusion.mask.takeawayText}`,
+    `  2. CORE / PRIVATE SELF (${threeGraphConclusion.core.profileCode} · ${threeGraphConclusion.core.classicalPattern}):`,
+    `     ${threeGraphConclusion.core.summary}`,
+    `     -> ${threeGraphConclusion.core.takeawayLabel}: ${threeGraphConclusion.core.takeawayText}`,
+    `  3. MIRROR / PERCEIVED SELF (${threeGraphConclusion.mirror.profileCode} · ${threeGraphConclusion.mirror.classicalPattern}):`,
+    `     ${threeGraphConclusion.mirror.summary}`,
+    `     -> ${threeGraphConclusion.mirror.takeawayLabel}: ${threeGraphConclusion.mirror.takeawayText}`,
+    `  SINTESIS KESELARASAN (${threeGraphConclusion.alignmentLabel}):`,
+    `     ${threeGraphConclusion.synthesisSummary}`,
+    '',
+    'INDIKATOR ENERGI SOSIAL & PERAN KERJA:',
+    `  1. Energi Sosial (Introvert / Extrovert / Ambivert): ${behavioralIndicators.socialEnergy} (Introvert ${behavioralIndicators.introvertPercent}% · Extrovert ${behavioralIndicators.extrovertPercent}%)`,
+    `     ${behavioralIndicators.socialEnergyDescription}`,
+    `  2. Kecenderungan Peran (Spesialis / Generalis)     : ${behavioralIndicators.roleScope} (Spesialis ${behavioralIndicators.spesialisPercent}% · Generalis ${behavioralIndicators.generalisPercent}%)`,
+    `     ${behavioralIndicators.roleScopeDescription}`,
     '',
     'GAMBARAN KEPRIBADIAN:',
     `  1. Kepribadian yang biasa ditunjukan (${publicInsight.classicalPattern} · G1):`,
@@ -999,6 +1298,12 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     'Arketipe Profil',
     'Rekomendasi Profesi',
     'Rekomendasi Level Jabatan',
+    'Energi Sosial',
+    'Peran Kerja (Spesialis/Generalis)',
+    'Kesimpulan 1. Mask',
+    'Kesimpulan 2. Core',
+    'Kesimpulan 3. Mirror',
+    'Sintesis Hasil Baca',
     'Validitas Profil',
     'Orientasi People vs Tugas',
     'Peran Tim & Gaya Kepemimpinan',
@@ -1011,6 +1316,8 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     const peopleProfile = PEOPLE_STRENGTH_PROFILES[rec.profileType];
     const peopleOrientation = evaluatePeopleOrientation(rec);
     const validity = evaluateProfileValidity(rec);
+    const threeGraphConclusion = evaluateThreeGraphConclusion(rec);
+    const behavioralIndicators = evaluateBehavioralIndicators(rec);
     const entrepreneur = evaluateEntrepreneurPotential(rec);
     const professionsList = entrepreneur.hasPotential
       ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
@@ -1059,6 +1366,12 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
       insight.archetype,
       professionsList.join(', '),
       jobLevelsText,
+      `${behavioralIndicators.socialEnergy} (Introvert ${behavioralIndicators.introvertPercent}% / Extrovert ${behavioralIndicators.extrovertPercent}%)`,
+      `${behavioralIndicators.roleScope} (Spesialis ${behavioralIndicators.spesialisPercent}% / Generalis ${behavioralIndicators.generalisPercent}%)`,
+      `[${threeGraphConclusion.mask.profileCode} · ${threeGraphConclusion.mask.classicalPattern}] ${threeGraphConclusion.mask.takeawayText}`,
+      `[${threeGraphConclusion.core.profileCode} · ${threeGraphConclusion.core.classicalPattern}] ${threeGraphConclusion.core.takeawayText}`,
+      `[${threeGraphConclusion.mirror.profileCode} · ${threeGraphConclusion.mirror.classicalPattern}] ${threeGraphConclusion.mirror.takeawayText}`,
+      `${threeGraphConclusion.alignmentLabel}: ${threeGraphConclusion.synthesisSummary}`,
       `${validity.status} (${validity.confidenceScore}%)`,
       `People ${peopleOrientation.peoplePercent}% / Tugas ${peopleOrientation.taskPercent}% (${peopleOrientation.dominantOrientation})`,
       `${peopleProfile.teamRole} | ${peopleProfile.leadershipStyle}`,
@@ -1106,6 +1419,8 @@ export async function sendRecordToWebhook(
   const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
   const peopleOrientation = evaluatePeopleOrientation(record);
   const validity = evaluateProfileValidity(record);
+  const threeGraphConclusion = evaluateThreeGraphConclusion(record);
+  const behavioralIndicators = evaluateBehavioralIndicators(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const professionsList = entrepreneur.hasPotential
     ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
@@ -1132,6 +1447,12 @@ export async function sendRecordToWebhook(
     recommendedJobLevels: getEffectiveRecommendedJobLevels(record)
       .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
       .join(' | '),
+    socialEnergy: `${behavioralIndicators.socialEnergy} (Introvert ${behavioralIndicators.introvertPercent}% / Extrovert ${behavioralIndicators.extrovertPercent}%)`,
+    roleScope: `${behavioralIndicators.roleScope} (Spesialis ${behavioralIndicators.spesialisPercent}% / Generalis ${behavioralIndicators.generalisPercent}%)`,
+    maskConclusion: `[${threeGraphConclusion.mask.profileCode} · ${threeGraphConclusion.mask.classicalPattern}] ${threeGraphConclusion.mask.takeawayText}`,
+    coreConclusion: `[${threeGraphConclusion.core.profileCode} · ${threeGraphConclusion.core.classicalPattern}] ${threeGraphConclusion.core.takeawayText}`,
+    mirrorConclusion: `[${threeGraphConclusion.mirror.profileCode} · ${threeGraphConclusion.mirror.classicalPattern}] ${threeGraphConclusion.mirror.takeawayText}`,
+    readingSynthesis: `${threeGraphConclusion.alignmentLabel}: ${threeGraphConclusion.synthesisSummary}`,
     profileValidity: `${validity.status} (${validity.confidenceScore}%)`,
     peopleOrientation: `People ${peopleOrientation.peoplePercent}% / Tugas ${peopleOrientation.taskPercent}% (${peopleOrientation.dominantOrientation})`,
     teamRole: peopleProfile.teamRole,
