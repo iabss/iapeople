@@ -11,6 +11,7 @@ import type {
   PeopleOrientationMetrics,
   ProfileCode,
   ProfileValidityAssessment,
+  RecommendedJobLevel,
   ScoreCategory,
 } from '../types/disc';
 
@@ -583,6 +584,60 @@ export function evaluateEntrepreneurPotential(record: AssessmentRecord): Entrepr
   };
 }
 
+export function getEffectiveRecommendedJobLevels(
+  record: AssessmentRecord
+): RecommendedJobLevel[] {
+  const insight = DISC_PROFILES[record.profileType];
+  const entrepreneur = evaluateEntrepreneurPotential(record);
+  const tiers: RecommendedJobLevel[] = insight.recommendedJobLevels.map((tier) => ({
+    level: tier.level,
+    titles: [...tier.titles],
+  }));
+
+  if (!entrepreneur.hasPotential || tiers.length === 0) {
+    return tiers;
+  }
+
+  let midTierTitles: string[] = ['Intrapreneur Unit Bisnis'];
+  let topTierTitles: string[] = ['Founder / Business Owner', 'Entrepreneur'];
+
+  switch (entrepreneur.styleLabel) {
+    case 'Visionary & Growth Entrepreneur':
+      midTierTitles = ['Intrapreneur Ekspansi Bisnis'];
+      topTierTitles = ['Founder / Co-Founder', 'Business Owner'];
+      break;
+    case 'Strategic & System Entrepreneur':
+      midTierTitles = ['New Venture & Business Builder'];
+      topTierTitles = ['Founder / Business Owner', 'Head of New Venture'];
+      break;
+    case 'Operational & Execution Entrepreneur':
+      midTierTitles = ['Intrapreneur Operasional / Unit Usaha'];
+      topTierTitles = ['Business Owner (Operasional / Distribusi)', 'Franchise Owner'];
+      break;
+    case 'Commercial & Creative Entrepreneur':
+      midTierTitles = ['Konsultan Independen / Business Partner'];
+      topTierTitles = ['Agency / Brand Founder', 'Managing Partner / Business Owner'];
+      break;
+    default:
+      break;
+  }
+
+  const appendUnique = (target: RecommendedJobLevel, additions: string[]) => {
+    for (const title of additions) {
+      if (!target.titles.includes(title)) {
+        target.titles.push(title);
+      }
+    }
+  };
+
+  if (tiers.length >= 2) {
+    appendUnique(tiers[tiers.length - 2], midTierTitles);
+  }
+  appendUnique(tiers[tiers.length - 1], topTierTitles);
+
+  return tiers;
+}
+
 export function countCompletedBlocks(answers: DiscAnswerMap): number {
   let count = 0;
   for (const block of DISC_BLOCKS) {
@@ -824,6 +879,7 @@ export function buildTextSummary(record: AssessmentRecord): string {
   const peopleOrientation = evaluatePeopleOrientation(record);
   const validity = evaluateProfileValidity(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
+  const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const metrics = getRecordMetrics(record);
 
   const lines = [
@@ -873,21 +929,11 @@ export function buildTextSummary(record: AssessmentRecord): string {
     'PROFESI YANG COCOK:',
     `  ${[
       ...insight.suitableProfessions,
-      ...(entrepreneur.hasPotential
-        ? [`Entrepreneur / Business Owner (${entrepreneur.styleLabel})`]
-        : []),
+      ...(entrepreneur.hasPotential ? ['Entrepreneur / Business Owner'] : []),
     ].join(', ')}.`,
     '',
-    ...(entrepreneur.hasPotential
-      ? [
-          `POTENSI ENTREPRENEUR / WIRAUSAHA: ${entrepreneur.tier} (${entrepreneur.styleLabel})`,
-          `  Jalur: ${entrepreneur.suggestedTrack}`,
-          `  Catatan: ${entrepreneur.rationale}`,
-          '',
-        ]
-      : []),
     'REKOMENDASI LEVEL & JOB TITLE:',
-    ...insight.recommendedJobLevels.map(
+    ...effectiveJobLevels.map(
       (tier) => `  • ${tier.level}: ${tier.titles.join(', ')}`
     ),
     '',
@@ -953,7 +999,6 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     'Arketipe Profil',
     'Rekomendasi Profesi',
     'Rekomendasi Level Jabatan',
-    'Potensi Entrepreneur',
     'Validitas Profil',
     'Orientasi People vs Tugas',
     'Peran Tim & Gaya Kepemimpinan',
@@ -970,12 +1015,9 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     const professionsList = entrepreneur.hasPotential
       ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
       : insight.suitableProfessions;
-    const jobLevelsText = insight.recommendedJobLevels
+    const jobLevelsText = getEffectiveRecommendedJobLevels(rec)
       .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
       .join(' | ');
-    const entrepreneurText = entrepreneur.hasPotential
-      ? `${entrepreneur.tier} (${entrepreneur.styleLabel})`
-      : '-';
     const blockValues: Array<string | number> = [];
     for (let b = 1; b <= 24; b++) {
       const ans = rec.answers[b];
@@ -1017,7 +1059,6 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
       insight.archetype,
       professionsList.join(', '),
       jobLevelsText,
-      entrepreneurText,
       `${validity.status} (${validity.confidenceScore}%)`,
       `People ${peopleOrientation.peoplePercent}% / Tugas ${peopleOrientation.taskPercent}% (${peopleOrientation.dominantOrientation})`,
       `${peopleProfile.teamRole} | ${peopleProfile.leadershipStyle}`,
@@ -1088,12 +1129,9 @@ export async function sendRecordToWebhook(
     classicalPattern: insight.classicalPattern,
     archetype: insight.archetype,
     suitableProfessions: professionsList.join(', '),
-    recommendedJobLevels: insight.recommendedJobLevels
+    recommendedJobLevels: getEffectiveRecommendedJobLevels(record)
       .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
       .join(' | '),
-    entrepreneurPotential: entrepreneur.hasPotential
-      ? `${entrepreneur.tier} (${entrepreneur.styleLabel})`
-      : '-',
     profileValidity: `${validity.status} (${validity.confidenceScore}%)`,
     peopleOrientation: `People ${peopleOrientation.peoplePercent}% / Tugas ${peopleOrientation.taskPercent}% (${peopleOrientation.dominantOrientation})`,
     teamRole: peopleProfile.teamRole,

@@ -46,6 +46,7 @@ import {
   formatIndonesianDate,
   formatSignedNumber,
   formatTimestamp,
+  getEffectiveRecommendedJobLevels,
   isValidWebhookUrl,
   testWebhookConnection,
 } from '../utils/discEngine';
@@ -171,23 +172,25 @@ export function DatabaseTab({
       const insight = DISC_PROFILES[rec.profileType];
       const peopleProfile = PEOPLE_STRENGTH_PROFILES[rec.profileType];
       const entrepreneur = evaluateEntrepreneurPotential(rec);
-      const professionText = insight.suitableProfessions.join(' ').toLowerCase();
-      const jobTitleText = insight.recommendedJobLevels
+      const effectiveJobLevels = getEffectiveRecommendedJobLevels(rec);
+      const professionText = [
+        ...insight.suitableProfessions,
+        ...(entrepreneur.hasPotential ? ['Entrepreneur / Business Owner', 'enterpreneur', 'wirausaha'] : []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      const jobTitleText = effectiveJobLevels
         .map((t) => `${t.level} ${t.titles.join(' ')}`)
         .join(' ')
         .toLowerCase();
       const peopleText = `${peopleProfile.headline} ${peopleProfile.teamRole} ${peopleProfile.leadershipStyle}`.toLowerCase();
-      const entrepreneurText = entrepreneur.hasPotential
-        ? `entrepreneur enterpreneur wirausaha founder business owner ${entrepreneur.tier} ${entrepreneur.styleLabel}`.toLowerCase()
-        : '';
       return (
         rec.participantName.toLowerCase().includes(q) ||
         rec.roleDepartment.toLowerCase().includes(q) ||
         rec.id.toLowerCase().includes(q) ||
         professionText.includes(q) ||
         jobTitleText.includes(q) ||
-        peopleText.includes(q) ||
-        entrepreneurText.includes(q)
+        peopleText.includes(q)
       );
     });
   }, [records, searchQuery, profileFilter]);
@@ -319,6 +322,7 @@ export function DatabaseTab({
   };
 
   const handleSaveWebhook = () => {
+    if (!cloudStatus.isAdmin) return;
     const trimmed = urlInput.trim();
     if (!trimmed) {
       onSaveWebhookUrl('');
@@ -342,12 +346,14 @@ export function DatabaseTab({
   };
 
   const handleClearWebhook = () => {
+    if (!cloudStatus.isAdmin) return;
     setUrlInput('');
     onSaveWebhookUrl('');
     onNotify('info', 'URL Webhook dihapus', 'Pengiriman otomatis ke Google Sheets dimatikan.');
   };
 
   const handleTestWebhook = async () => {
+    if (!cloudStatus.isAdmin) return;
     const targetUrl = urlInput.trim() || webhookUrl.trim();
     if (!targetUrl) {
       onNotify('error', 'URL Webhook masih kosong', 'Tempel URL Web App Google Apps Script terlebih dahulu.');
@@ -360,6 +366,7 @@ export function DatabaseTab({
   };
 
   const handleCopyScript = async () => {
+    if (!cloudStatus.isAdmin) return;
     try {
       await navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_CODE);
       setCopiedScript(true);
@@ -1307,11 +1314,6 @@ export function DatabaseTab({
                         >
                           {levelRange}
                         </p>
-                        {entrepreneur.hasPotential && (
-                          <p className="mt-0.5 truncate text-[11px] font-semibold text-amber-700">
-                            Potensi Entrepreneur ({entrepreneur.tier})
-                          </p>
-                        )}
                       </td>
                       <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -1349,102 +1351,105 @@ export function DatabaseTab({
         )}
       </div>
 
-      {/* Optional Google Apps Script Webhook Integration Panel */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <Link2 className="h-4 w-4 text-slate-700" />
-              <h2 className="text-base font-semibold text-slate-900">
-                Integrasi Google Sheets (Webhook Google Apps Script · Opsional)
-              </h2>
+      {/* Optional Google Apps Script Webhook Integration Panel (Admin Only) */}
+      {cloudStatus.isAdmin && (
+        <div className="rounded-xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link2 className="h-4 w-4 text-slate-700" />
+                <h2 className="text-base font-semibold text-slate-900">
+                  Integrasi Google Sheets (Webhook Google Apps Script · Opsional)
+                </h2>
+                <span className="text-xs font-medium text-indigo-700">· Khusus Admin</span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Tempel URL Web App Google Apps Script Anda agar setiap hasil asesmen baru otomatis
+                terkirim ke spreadsheet secara real-time selain tersimpan permanen di browser ini.
+              </p>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Tempel URL Web App Google Apps Script Anda agar setiap hasil asesmen baru otomatis
-              terkirim ke spreadsheet secara real-time selain tersimpan permanen di browser ini.
-            </p>
+
+            <span
+              className={`text-xs font-medium whitespace-nowrap shrink-0 ${
+                webhookUrl ? 'text-emerald-700' : 'text-slate-500'
+              }`}
+            >
+              {webhookUrl ? 'Webhook aktif tersimpan' : 'Belum dikonfigurasi'}
+            </span>
           </div>
 
-          <span
-            className={`text-xs font-medium whitespace-nowrap shrink-0 ${
-              webhookUrl ? 'text-emerald-700' : 'text-slate-500'
-            }`}
-          >
-            {webhookUrl ? 'Webhook aktif tersimpan' : 'Belum dikonfigurasi'}
-          </span>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
-          <input
-            type="url"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-            className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleSaveWebhook}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0"
-            >
-              Simpan URL
-            </button>
-            <button
-              type="button"
-              onClick={handleTestWebhook}
-              disabled={isTestingWebhook}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
-            >
-              <Send className="h-3.5 w-3.5" />
-              <span>{isTestingWebhook ? 'Menguji...' : 'Tes Koneksi'}</span>
-            </button>
-            {webhookUrl && (
+          <div className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+            <input
+              type="url"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+              className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+            />
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleClearWebhook}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-rose-600 whitespace-nowrap shrink-0"
+                onClick={handleSaveWebhook}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0"
               >
-                Putuskan
+                Simpan URL
               </button>
-            )}
+              <button
+                type="button"
+                onClick={handleTestWebhook}
+                disabled={isTestingWebhook}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{isTestingWebhook ? 'Menguji...' : 'Tes Koneksi'}</span>
+              </button>
+              {webhookUrl && (
+                <button
+                  type="button"
+                  onClick={handleClearWebhook}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-rose-600 whitespace-nowrap shrink-0"
+                >
+                  Putuskan
+                </button>
+              )}
+            </div>
           </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={() => setShowScriptCode((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
+            >
+              <Code2 className="h-4 w-4" />
+              <span>
+                {showScriptCode
+                  ? 'Sembunyikan Kode Google Apps Script'
+                  : 'Lihat Kode Google Apps Script Siap Pakai'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyScript}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+            >
+              {copiedScript ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-slate-500" />
+              )}
+              <span>{copiedScript ? 'Kode Disalin' : 'Salin Kode Apps Script'}</span>
+            </button>
+          </div>
+
+          {showScriptCode && (
+            <pre className="mt-3 max-h-80 overflow-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
+              <code>{GOOGLE_APPS_SCRIPT_CODE}</code>
+            </pre>
+          )}
         </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-          <button
-            type="button"
-            onClick={() => setShowScriptCode((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
-          >
-            <Code2 className="h-4 w-4" />
-            <span>
-              {showScriptCode
-                ? 'Sembunyikan Kode Google Apps Script'
-                : 'Lihat Kode Google Apps Script Siap Pakai'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyScript}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
-          >
-            {copiedScript ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-            ) : (
-              <Copy className="h-3.5 w-3.5 text-slate-500" />
-            )}
-            <span>{copiedScript ? 'Kode Disalin' : 'Salin Kode Apps Script'}</span>
-          </button>
-        </div>
-
-        {showScriptCode && (
-          <pre className="mt-3 max-h-80 overflow-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
-            <code>{GOOGLE_APPS_SCRIPT_CODE}</code>
-          </pre>
-        )}
-      </div>
+      )}
 
       {/* Confirmation Dialog for Single Delete, Bulk Delete, Reset All, and Google Drive Writes */}
       <ConfirmDialog

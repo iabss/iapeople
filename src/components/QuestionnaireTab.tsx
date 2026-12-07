@@ -150,6 +150,7 @@ export function QuestionnaireTab({
               <button
                 type="button"
                 onClick={onQuickSimulate}
+                title="Fitur khusus Administrator (tersembunyi untuk pengguna lain)"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap shrink-0"
               >
                 <Sparkles className="h-3.5 w-3.5 text-indigo-600" />

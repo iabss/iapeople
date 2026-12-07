@@ -168,10 +168,14 @@ export default function App() {
   const authUid = authUser?.uid ?? null;
   const authEmail = authUser?.email ?? null;
   useEffect(() => {
-    if (!authReady || !authUser || !authUid) return;
+    if (!authReady || !authUser || !authUid) {
+      setIsAdmin(false);
+      return;
+    }
 
     let cancelled = false;
     let unsubscribeSnapshot: (() => void) | null = null;
+    setIsAdmin(false);
 
     const startLiveSync = async () => {
       const adminFlag = await checkIsAdminUser(authUser);
@@ -492,7 +496,7 @@ export default function App() {
   );
 
   const handleQuickSimulate = useCallback(() => {
-    if (!isAdmin) return;
+    if (!authUser || !isAdmin) return;
     const simulated = generateSimulatedAnswers();
     setAnswers(simulated);
     if (!draft.participantName.trim()) {
@@ -516,7 +520,7 @@ export default function App() {
       'Simulasi 24 kotak M & L terisi',
       'Seluruh 24 kotak MMI Form A telah diisi otomatis. Klik Selesai & Simpan untuk melihat 3 grafik DISC.'
     );
-  }, [draft.participantName, isAdmin, pushToast]);
+  }, [authUser, draft.participantName, isAdmin, pushToast]);
 
   const handleClearAnswers = useCallback(() => {
     setAnswers({});
@@ -764,18 +768,22 @@ export default function App() {
     );
   }, [authUser, isAdmin, pushToast, switchTab]);
 
-  const handleSaveWebhookUrl = useCallback((url: string) => {
-    setWebhookUrl(url);
-    try {
-      if (url) {
-        localStorage.setItem(STORAGE_KEYS.WEBHOOK_URL, url);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.WEBHOOK_URL);
+  const handleSaveWebhookUrl = useCallback(
+    (url: string) => {
+      if (!authUser || !isAdmin) return;
+      setWebhookUrl(url);
+      try {
+        if (url) {
+          localStorage.setItem(STORAGE_KEYS.WEBHOOK_URL, url);
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.WEBHOOK_URL);
+        }
+      } catch {
+        // ignore storage error
       }
-    } catch {
-      // ignore storage error
-    }
-  }, []);
+    },
+    [authUser, isAdmin]
+  );
 
   const handleAddAdmin = useCallback(
     async (uid: string, email: string) => {
@@ -818,10 +826,12 @@ export default function App() {
     [authUser, isAdmin, pushToast]
   );
 
+  const verifiedAdmin = Boolean(authUser && isAdmin);
+
   const cloudStatus: CloudStatusInfo = useMemo(
     () => ({
       signedIn: Boolean(authUser),
-      isAdmin,
+      isAdmin: verifiedAdmin,
       userUid: authUser?.uid || null,
       userName: authUser?.displayName || null,
       userEmail: authUser?.email || null,
@@ -835,7 +845,7 @@ export default function App() {
       authReady,
       authUser,
       cloudLoaded,
-      isAdmin,
+      verifiedAdmin,
       isLoggingInCloud,
       isMigratingLocal,
       unauthorizedDomain,
@@ -1044,7 +1054,7 @@ export default function App() {
           <QuestionnaireTab
             draft={draft}
             answers={answers}
-            isAdmin={isAdmin}
+            isAdmin={verifiedAdmin}
             onSelectChoice={handleSelectChoice}
             onQuickSimulate={handleQuickSimulate}
             onClearAnswers={handleClearAnswers}

@@ -38,6 +38,7 @@ import {
   formatIndonesianDate,
   formatSignedNumber,
   formatTimestamp,
+  getEffectiveRecommendedJobLevels,
   getGraphPointCategory,
   getRecordMetrics,
   graphPointToIntensity,
@@ -239,6 +240,7 @@ export function AnalysisTab({
   const peopleOrientation = evaluatePeopleOrientation(record);
   const validity = evaluateProfileValidity(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
+  const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const displayedProfessions = entrepreneur.hasPotential
     ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
     : insight.suitableProfessions;
@@ -772,28 +774,9 @@ export function AnalysisTab({
             {displayedProfessions.join(' · ')}
           </p>
 
-          {entrepreneur.hasPotential && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-amber-950">
-                  Potensi Entrepreneur / Wirausaha: {entrepreneur.tier} · {entrepreneur.styleLabel}
-                </p>
-                <span className="font-mono text-xs font-semibold tabular-nums text-amber-800">
-                  Indeks Kewirausahaan: {entrepreneur.indexScore}/100
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-semibold text-slate-800">
-                Jalur Relevan: {entrepreneur.suggestedTrack}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700">
-                {entrepreneur.rationale}
-              </p>
-            </div>
-          )}
-
           <div className="mt-5 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60">
             <div className="grid grid-cols-1 divide-y divide-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0">
-              {insight.recommendedJobLevels.map((tier) => (
+              {effectiveJobLevels.map((tier) => (
                 <div key={tier.level} className="p-4">
                   <p className="border-b border-slate-200 pb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
                     {tier.level}
