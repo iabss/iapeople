@@ -717,6 +717,7 @@ export default function App() {
   );
 
   const handleResetAll = useCallback(async () => {
+    if (!authUser || !isAdmin) return;
     if (authUser) {
       try {
         const allIds = cloudRecords.map((r) => r.id);
@@ -744,7 +745,7 @@ export default function App() {
     setLocalRecords([]);
     setActiveRecordId(null);
     pushToast('success', 'Database lokal direset', 'Semua data lokal telah dihapus.');
-  }, [authUser, cloudRecords, isDriveConnected, pushToast, writeRecordsToDrive]);
+  }, [authUser, cloudRecords, isAdmin, isDriveConnected, pushToast, writeRecordsToDrive]);
 
   const handleLoadSampleData = useCallback(() => {
     if (authUser) {
@@ -975,18 +976,22 @@ export default function App() {
                     ·
                   </span>
                   <span className="text-slate-600">{authUser.email}</span>
-                  <span aria-hidden="true" className="text-slate-300">
-                    ·
-                  </span>
-                  <a
-                    href={DEFAULT_DRIVE_FOLDER_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"
-                  >
-                    <span>Folder Drive</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                  {verifiedAdmin && (
+                    <>
+                      <span aria-hidden="true" className="text-slate-300">
+                        ·
+                      </span>
+                      <a
+                        href={DEFAULT_DRIVE_FOLDER_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"
+                      >
+                        <span>Folder Drive</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </>
+                  )}
                 </>
               ) : (
                 <>
@@ -1035,6 +1040,15 @@ export default function App() {
                   >
                     Lihat Rekap ({records.length}) →
                   </button>
+                  {!verifiedAdmin && (
+                    <button
+                      type="button"
+                      onClick={handleSignOutAll}
+                      className="text-left text-xs font-medium text-slate-500 hover:text-rose-600 hover:underline whitespace-nowrap shrink-0"
+                    >
+                      Keluar
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1047,6 +1061,7 @@ export default function App() {
             onChangeDraft={setDraft}
             onStartTest={() => switchTab('questionnaire')}
             completedBlockCount={completedBlockCount}
+            isAdmin={verifiedAdmin}
           />
         )}
 

@@ -12,6 +12,7 @@ interface IdentityTabProps {
   onChangeDraft: (next: ParticipantDraft) => void;
   onStartTest: () => void;
   completedBlockCount: number;
+  isAdmin: boolean;
 }
 
 export function IdentityTab({
@@ -19,6 +20,7 @@ export function IdentityTab({
   onChangeDraft,
   onStartTest,
   completedBlockCount,
+  isAdmin,
 }: IdentityTabProps) {
   const [nameError, setNameError] = useState(false);
 
@@ -38,21 +40,23 @@ export function IdentityTab({
 
   return (
     <div className="space-y-8">
-      {/* Section Heading */}
-      <div className="max-w-3xl space-y-2">
-        <p className="text-xs font-medium text-slate-500">
-          Tahap 1 dari 3 · MMI FORM A (Person Analysis Response)
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Asesmen Profil Perilaku Kerja DISC
-        </h1>
-        <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-          Instrumen <strong>MMI Form A</strong> terdiri dari 24 kelompok pernyataan (masing-masing 4
-          pernyataan) dengan metode pilihan paksa <strong>Most (M)</strong> dan{' '}
-          <strong>Least (L)</strong> untuk memetakan profil perilaku Mask (Public Self), Core
-          (Private Self), dan Mirror (Perceived Self).
-        </p>
-      </div>
+      {/* Section Heading (Admin Only) */}
+      {isAdmin && (
+        <div className="max-w-3xl space-y-2">
+          <p className="text-xs font-medium text-slate-500">
+            Tahap 1 dari 3 · MMI FORM A (Person Analysis Response)
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Asesmen Profil Perilaku Kerja DISC
+          </h1>
+          <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+            Instrumen <strong>MMI Form A</strong> terdiri dari 24 kelompok pernyataan (masing-masing 4
+            pernyataan) dengan metode pilihan paksa <strong>Most (M)</strong> dan{' '}
+            <strong>Least (L)</strong> untuk memetakan profil perilaku Mask (Public Self), Core
+            (Private Self), dan Mirror (Perceived Self).
+          </p>
+        </div>
+      )}
 
       {/* Main 2-Column Split: Form + MMI Form A Guide */}
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
