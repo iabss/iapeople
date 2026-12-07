@@ -1,6 +1,5 @@
-import { DISC_PROFILES } from '../data/discData';
 import type { AssessmentRecord } from '../types/disc';
-import { getScoreCategory, getTodayIsoDate } from './discEngine';
+import { buildCsvContent, getTodayIsoDate } from './discEngine';
 
 export const DEFAULT_DRIVE_FOLDER_ID = '1G6Wk0qCRXxQEi7mcpb458GenATM5dkJO';
 export const DEFAULT_DRIVE_FOLDER_URL =
@@ -246,72 +245,13 @@ export async function saveRecordsToDrive(
   };
 }
 
-function escapeCsvCell(value: string | number): string {
-  const str = String(value ?? '');
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function buildCsvString(records: AssessmentRecord[]): string {
-  const questionHeaders = Array.from({ length: 32 }, (_, i) => `Q${i + 1}`);
-  const headers = [
-    'No',
-    'ID',
-    'Timestamp',
-    'Nama Lengkap',
-    'Jabatan/Divisi/Instansi',
-    'Tanggal Asesmen',
-    'Skor D',
-    'Skor I',
-    'Skor S',
-    'Skor C',
-    'Kategori D',
-    'Kategori I',
-    'Kategori S',
-    'Kategori C',
-    'Tipe Profil',
-    'Arketipe Profil',
-    ...questionHeaders,
-  ];
-
-  const rows = records.map((rec, index) => {
-    const insight = DISC_PROFILES[rec.profileType];
-    const qValues = Array.from({ length: 32 }, (_, i) => rec.answers[i + 1] ?? '');
-    return [
-      index + 1,
-      rec.id,
-      rec.timestamp,
-      rec.participantName,
-      rec.roleDepartment || '',
-      rec.assessmentDate,
-      rec.scores.D,
-      rec.scores.I,
-      rec.scores.S,
-      rec.scores.C,
-      getScoreCategory(rec.scores.D),
-      getScoreCategory(rec.scores.I),
-      getScoreCategory(rec.scores.S),
-      getScoreCategory(rec.scores.C),
-      rec.profileType,
-      insight.archetype,
-      ...qValues,
-    ]
-      .map(escapeCsvCell)
-      .join(',');
-  });
-
-  return '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
-}
-
 export async function uploadCsvSnapshotToDrive(
   accessToken: string,
   records: AssessmentRecord[],
   folderId: string = DEFAULT_DRIVE_FOLDER_ID
 ): Promise<DriveSaveResult> {
-  const fileName = `Rekap_Asesmen_DISC_${getTodayIsoDate()}.csv`;
-  const csvContent = buildCsvString(records);
+  const fileName = `Rekap_Asesmen_DISC_MMI_${getTodayIsoDate()}.csv`;
+  const csvContent = buildCsvContent(records);
   const existing = await findFileInFolder(accessToken, folderId, fileName);
   const updatedAt = new Date().toISOString();
 

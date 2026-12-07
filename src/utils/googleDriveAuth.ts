@@ -57,3 +57,64 @@ export async function signOutAccount(): Promise<void> {
   await auth.signOut();
   cachedAccessToken = null;
 }
+
+export interface ParsedAuthError {
+  code: string;
+  isUnauthorizedDomain: boolean;
+  title: string;
+  message: string;
+}
+
+export function parseFirebaseAuthError(err: unknown, fallbackTitle = 'Login Google gagal'): ParsedAuthError {
+  const rawCode =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const rawMessage = err instanceof Error ? err.message : String(err || '');
+  const combined = `${rawCode} ${rawMessage}`.toLowerCase();
+
+  if (combined.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'domain ini';
+    return {
+      code: 'auth/unauthorized-domain',
+      isUnauthorizedDomain: true,
+      title: 'Domain belum didaftarkan di Firebase',
+      message: `Domain "${host}" belum masuk daftar Authorized Domains di Firebase Console. Tambahkan domain ini di Authentication → Settings → Authorized domains.`,
+    };
+  }
+
+  if (combined.includes('auth/popup-closed-by-user') || combined.includes('auth/cancelled-popup-request')) {
+    return {
+      code: 'auth/popup-closed-by-user',
+      isUnauthorizedDomain: false,
+      title: 'Login Google dibatalkan',
+      message: 'Jendela login Google ditutup sebelum selesai. Silakan klik tombol masuk kembali.',
+    };
+  }
+
+  if (combined.includes('auth/popup-blocked')) {
+    return {
+      code: 'auth/popup-blocked',
+      isUnauthorizedDomain: false,
+      title: 'Pop-up login diblokir browser',
+      message: 'Browser memblokir jendela login Google. Izinkan pop-up untuk situs ini lalu coba kembali.',
+    };
+  }
+
+  if (combined.includes('auth/network-request-failed')) {
+    return {
+      code: 'auth/network-request-failed',
+      isUnauthorizedDomain: false,
+      title: 'Koneksi jaringan terganggu',
+      message: 'Tidak dapat menghubungi layanan login Google. Periksa koneksi internet Anda lalu coba lagi.',
+    };
+  }
+
+  return {
+    code: rawCode || 'auth/unknown',
+    isUnauthorizedDomain: false,
+    title: fallbackTitle,
+    message: rawMessage || 'Gagal masuk dengan akun Google. Silakan coba lagi.',
+  };
+}
+

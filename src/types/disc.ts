@@ -1,5 +1,7 @@
 export type DiscDimension = 'D' | 'I' | 'S' | 'C';
 
+export type GenderOption = 'Pria' | 'Wanita' | '';
+
 export type ProfileCode =
   | 'D'
   | 'I'
@@ -22,11 +24,25 @@ export type ScoreCategory = 'Tinggi' | 'Sedang' | 'Rendah';
 
 export type ActiveTab = 'identity' | 'questionnaire' | 'analysis' | 'database';
 
-export interface DiscQuestion {
-  id: number; // 1..32
+export type TestFormat = 'MMI_FORM_A' | 'LEGACY_LIKERT';
+
+export interface DiscBlockOption {
+  index: number; // 0..3
   dimension: DiscDimension;
-  statement: string;
+  text: string;
 }
+
+export interface DiscQuestionBlock {
+  id: number; // 1..24
+  options: [DiscBlockOption, DiscBlockOption, DiscBlockOption, DiscBlockOption];
+}
+
+export interface BlockAnswer {
+  most: number | null; // 0..3
+  least: number | null; // 0..3 (never equal to most)
+}
+
+export type DiscAnswerMap = Record<number, BlockAnswer>; // 1..24
 
 export interface DiscScores {
   D: number;
@@ -35,8 +51,19 @@ export interface DiscScores {
   C: number;
 }
 
+export interface DiscGraphMetrics {
+  most: DiscScores; // Raw M tally (0..24, sum = 24)
+  least: DiscScores; // Raw L tally (0..24, sum = 24)
+  change: DiscScores; // M - L (-24..+24, sum = 0)
+  graph1: DiscScores; // Graph 1: Mask / Public Self (-8..+8, from MOST)
+  graph2: DiscScores; // Graph 2: Core / Private Self (-8..+8, from LEAST inverted)
+  graph3: DiscScores; // Graph 3: Mirror / Perceived Self (-8..+8, from CHANGE)
+  intensity: DiscScores; // Normalized 0..100 index from Graph 3
+}
+
 export interface ParticipantDraft {
   participantName: string;
+  gender: GenderOption;
   roleDepartment: string;
   assessmentDate: string;
 }
@@ -45,20 +72,32 @@ export interface AssessmentRecord {
   id: string;
   timestamp: string;
   participantName: string;
+  gender: GenderOption;
   roleDepartment: string;
   assessmentDate: string;
-  scores: DiscScores;
-  profileType: ProfileCode;
-  answers: Record<number, number>; // Q1..Q32 -> 1..4
+  testFormat: TestFormat;
+  mostScores: DiscScores; // 0..24
+  leastScores: DiscScores; // 0..24
+  changeScores: DiscScores; // -24..+24
+  scores: DiscScores; // Summary intensity 0..100 (or legacy mapped index)
+  profileType: ProfileCode; // Graph 3 (Mirror / Overall)
+  publicProfileType: ProfileCode; // Graph 1 (Mask / Public Self)
+  coreProfileType: ProfileCode; // Graph 2 (Core / Private Self)
+  answers: DiscAnswerMap; // Block 1..24 -> { most, least }
 }
 
 export interface DiscProfileInsight {
   code: ProfileCode;
+  classicalPattern: string;
   archetype: string;
   tagline: string;
   primary: DiscDimension;
   secondary?: DiscDimension;
   overview: string;
+  personalityDescription: string;
+  traits: string[];
+  underPressureTraits: string[];
+  suitableProfessions: string[];
   strengths: string[];
   communication: string[];
   blindSpots: string[];

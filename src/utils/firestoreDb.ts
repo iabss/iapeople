@@ -17,7 +17,13 @@ import {
 } from 'firebase/firestore';
 import { ALL_PROFILE_CODES } from '../data/discData';
 import { auth, db } from '../firebase';
-import type { AssessmentRecord, ProfileCode } from '../types/disc';
+import type {
+  AssessmentRecord,
+  DiscAnswerMap,
+  GenderOption,
+  ProfileCode,
+} from '../types/disc';
+import { computeGraphMetricsFromTotals, determineProfileFromGraph } from './discEngine';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'renny.antikawati@gmail.com';
 const ASSESSMENTS_COLLECTION = 'assessments';
@@ -76,12 +82,27 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+export function formatUserFriendlyFirestoreError(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : String(error || '');
+  const lower = raw.toLowerCase();
+  if (lower.includes('missing or insufficient permissions') || lower.includes('permission-denied')) {
+    return 'Izin akses ditolak. Silakan keluar lalu masuk kembali dengan akun Google Anda, atau hubungi Admin.';
+  }
+  if (lower.includes('quota exceeded')) {
+    return 'Kuota harian database cloud telah tercapai dan akan direset besok.';
+  }
+  if (lower.includes('client is offline') || lower.includes('network')) {
+    return 'Koneksi ke database cloud terputus. Periksa jaringan internet Anda lalu coba lagi.';
+  }
+  if (raw.startsWith('{') && raw.includes('"operationType"')) {
+    return fallback;
+  }
+  return raw || fallback;
+}
+
 export async function checkIsAdminUser(user: User): Promise<boolean> {
   if (user.emailVerified && user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) {
     return true;
-  }
-  if (!user.emailVerified) {
-    return false;
   }
   try {
     const adminSnap = await getDoc(doc(db, 'admins', user.uid));
@@ -91,35 +112,61 @@ export async function checkIsAdminUser(user: User): Promise<boolean> {
   }
 }
 
-function answersRecordToList(answers: Record<number, number>): number[] {
+function clampOptionIndex(val: unknown, fallback: number): number {
+  const num = Number(val);
+  if (Number.isFinite(num) && num >= 0 && num <= 3) {
+    return Math.round(num);
+  }
+  return fallback;
+}
+
+function answersMapToList(answers: DiscAnswerMap): number[] {
   const list: number[] = [];
-  for (let q = 1; q <= 32; q++) {
-    const raw = Number(answers[q]);
-    const clamped = Number.isFinite(raw) ? Math.max(1, Math.min(4, Math.round(raw))) : 2;
-    list.push(clamped);
+  for (let b = 1; b <= 24; b++) {
+    const entry = answers[b];
+    const m = clampOptionIndex(entry?.most, 0);
+    let l = clampOptionIndex(entry?.least, m === 0 ? 1 : 0);
+    if (l === m) {
+      l = (m + 1) % 4;
+    }
+    list.push(m, l);
   }
   return list;
 }
 
-function answersListToRecord(rawAnswers: unknown): Record<number, number> {
-  const record: Record<number, number> = {};
-  if (Array.isArray(rawAnswers)) {
-    for (let i = 0; i < 32; i++) {
-      const val = Number(rawAnswers[i]);
-      record[i + 1] = Number.isFinite(val) ? Math.max(1, Math.min(4, Math.round(val))) : 2;
-    }
-  } else if (rawAnswers && typeof rawAnswers === 'object') {
-    const map = rawAnswers as Record<string, unknown>;
-    for (let q = 1; q <= 32; q++) {
-      const val = Number(map[String(q)]);
-      record[q] = Number.isFinite(val) ? Math.max(1, Math.min(4, Math.round(val))) : 2;
+function answersListToMap(rawAnswers: unknown): DiscAnswerMap {
+  const map: DiscAnswerMap = {};
+  if (Array.isArray(rawAnswers) && rawAnswers.length === 48) {
+    for (let b = 0; b < 24; b++) {
+      map[b + 1] = {
+        most: clampOptionIndex(rawAnswers[b * 2], 0),
+        least: clampOptionIndex(rawAnswers[b * 2 + 1], 1),
+      };
     }
   }
-  return record;
+  return map;
 }
 
-function clampScore(val: number): number {
-  return Math.max(8, Math.min(32, Math.round(val)));
+function clampTally(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(0, Math.min(24, Math.round(num)));
+}
+
+function clampIntensity(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 50;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+function sanitizeProfile(raw: unknown, fallback: ProfileCode = 'D'): ProfileCode {
+  const code = String(raw || fallback) as ProfileCode;
+  return ALL_PROFILE_CODES.includes(code) ? code : fallback;
+}
+
+function sanitizeGender(raw: unknown): GenderOption {
+  if (raw === 'Pria' || raw === 'Wanita') return raw;
+  return '';
 }
 
 function sanitizeDocumentId(rawId: string): string {
@@ -131,53 +178,152 @@ function sanitizeDocumentId(rawId: string): string {
 }
 
 function docToAssessmentRecord(docId: string, data: DocumentData): AssessmentRecord {
-  const rawProfile = String(data.profileType || 'D') as ProfileCode;
-  const profileType: ProfileCode = ALL_PROFILE_CODES.includes(rawProfile) ? rawProfile : 'D';
+  const isMmi = data.testFormat === 'MMI_FORM_A' || data.mostD !== undefined;
+  const profileType = sanitizeProfile(data.profileType, 'D');
+
+  if (isMmi) {
+    const mostScores = {
+      D: clampTally(data.mostD),
+      I: clampTally(data.mostI),
+      S: clampTally(data.mostS),
+      C: clampTally(data.mostC),
+    };
+    const leastScores = {
+      D: clampTally(data.leastD),
+      I: clampTally(data.leastI),
+      S: clampTally(data.leastS),
+      C: clampTally(data.leastC),
+    };
+    const metrics = computeGraphMetricsFromTotals(mostScores, leastScores);
+
+    return {
+      id: typeof data.id === 'string' && data.id ? data.id : docId,
+      timestamp: typeof data.timestamp === 'string' ? data.timestamp : new Date().toISOString(),
+      participantName: typeof data.participantName === 'string' ? data.participantName : 'Tanpa Nama',
+      gender: sanitizeGender(data.gender),
+      roleDepartment: typeof data.roleDepartment === 'string' ? data.roleDepartment : '',
+      assessmentDate:
+        typeof data.assessmentDate === 'string' && DATE_PATTERN.test(data.assessmentDate)
+          ? data.assessmentDate
+          : new Date().toISOString().slice(0, 10),
+      testFormat: 'MMI_FORM_A',
+      mostScores,
+      leastScores,
+      changeScores: metrics.change,
+      scores: {
+        D: data.scoreD !== undefined ? clampIntensity(data.scoreD) : metrics.intensity.D,
+        I: data.scoreI !== undefined ? clampIntensity(data.scoreI) : metrics.intensity.I,
+        S: data.scoreS !== undefined ? clampIntensity(data.scoreS) : metrics.intensity.S,
+        C: data.scoreC !== undefined ? clampIntensity(data.scoreC) : metrics.intensity.C,
+      },
+      profileType,
+      publicProfileType: sanitizeProfile(
+        data.publicProfileType,
+        determineProfileFromGraph(metrics.graph1)
+      ),
+      coreProfileType: sanitizeProfile(
+        data.coreProfileType,
+        determineProfileFromGraph(metrics.graph2)
+      ),
+      answers: answersListToMap(data.answers),
+    };
+  }
+
+  // Backward-compatible reader for older Likert records already stored in Firestore
+  const legacyD = Math.max(8, Math.min(32, Math.round(Number(data.scoreD ?? 20))));
+  const legacyI = Math.max(8, Math.min(32, Math.round(Number(data.scoreI ?? 20))));
+  const legacyS = Math.max(8, Math.min(32, Math.round(Number(data.scoreS ?? 20))));
+  const legacyC = Math.max(8, Math.min(32, Math.round(Number(data.scoreC ?? 20))));
 
   return {
     id: typeof data.id === 'string' && data.id ? data.id : docId,
     timestamp: typeof data.timestamp === 'string' ? data.timestamp : new Date().toISOString(),
     participantName: typeof data.participantName === 'string' ? data.participantName : 'Tanpa Nama',
+    gender: sanitizeGender(data.gender),
     roleDepartment: typeof data.roleDepartment === 'string' ? data.roleDepartment : '',
     assessmentDate:
       typeof data.assessmentDate === 'string' && DATE_PATTERN.test(data.assessmentDate)
         ? data.assessmentDate
         : new Date().toISOString().slice(0, 10),
-    scores: {
-      D: clampScore(Number(data.scoreD ?? 20)),
-      I: clampScore(Number(data.scoreI ?? 20)),
-      S: clampScore(Number(data.scoreS ?? 20)),
-      C: clampScore(Number(data.scoreC ?? 20)),
+    testFormat: 'LEGACY_LIKERT',
+    mostScores: { D: 6, I: 6, S: 6, C: 6 },
+    leastScores: { D: 6, I: 6, S: 6, C: 6 },
+    changeScores: {
+      D: legacyD - 20,
+      I: legacyI - 20,
+      S: legacyS - 20,
+      C: legacyC - 20,
     },
+    scores: { D: legacyD, I: legacyI, S: legacyS, C: legacyC },
     profileType,
-    answers: answersListToRecord(data.answers),
+    publicProfileType: profileType,
+    coreProfileType: profileType,
+    answers: {},
   };
 }
 
 function buildValidatedAssessmentPayload(record: AssessmentRecord, user: User) {
   const safeId = sanitizeDocumentId(record.id);
   const safeName = record.participantName.trim().slice(0, 120) || 'Peserta';
+  const safeGender = sanitizeGender(record.gender);
   const safeRole = record.roleDepartment.trim().slice(0, 160);
   const safeDate = DATE_PATTERN.test(record.assessmentDate)
     ? record.assessmentDate
     : new Date().toISOString().slice(0, 10);
   const safeTimestamp = (record.timestamp || new Date().toISOString()).slice(0, 40);
-  const safeEmail = (user.email || '').slice(0, 254);
+  const safeEmail = user.emailVerified && user.email ? user.email.slice(0, 254) : '';
+
+  const mostD = clampTally(record.mostScores.D);
+  const mostI = clampTally(record.mostScores.I);
+  const mostS = clampTally(record.mostScores.S);
+  const mostC = clampTally(record.mostScores.C);
+
+  const leastD = clampTally(record.leastScores.D);
+  const leastI = clampTally(record.leastScores.I);
+  const leastS = clampTally(record.leastScores.S);
+  const leastC = clampTally(record.leastScores.C);
+
+  const metrics = computeGraphMetricsFromTotals(
+    { D: mostD, I: mostI, S: mostS, C: mostC },
+    { D: leastD, I: leastI, S: leastS, C: leastC }
+  );
 
   return {
     id: safeId,
     ownerId: user.uid,
     submittedByEmail: safeEmail,
     participantName: safeName,
+    gender: safeGender,
     roleDepartment: safeRole,
     assessmentDate: safeDate,
     timestamp: safeTimestamp,
-    scoreD: clampScore(record.scores.D),
-    scoreI: clampScore(record.scores.I),
-    scoreS: clampScore(record.scores.S),
-    scoreC: clampScore(record.scores.C),
-    profileType: record.profileType,
-    answers: answersRecordToList(record.answers),
+    testFormat: 'MMI_FORM_A' as const,
+    mostD,
+    mostI,
+    mostS,
+    mostC,
+    leastD,
+    leastI,
+    leastS,
+    leastC,
+    changeD: metrics.change.D,
+    changeI: metrics.change.I,
+    changeS: metrics.change.S,
+    changeC: metrics.change.C,
+    scoreD: clampIntensity(metrics.intensity.D),
+    scoreI: clampIntensity(metrics.intensity.I),
+    scoreS: clampIntensity(metrics.intensity.S),
+    scoreC: clampIntensity(metrics.intensity.C),
+    profileType: sanitizeProfile(record.profileType, determineProfileFromGraph(metrics.graph3)),
+    publicProfileType: sanitizeProfile(
+      record.publicProfileType,
+      determineProfileFromGraph(metrics.graph1)
+    ),
+    coreProfileType: sanitizeProfile(
+      record.coreProfileType,
+      determineProfileFromGraph(metrics.graph2)
+    ),
+    answers: answersMapToList(record.answers),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -191,7 +337,6 @@ export function subscribeToAssessments(options: {
 }): () => void {
   const { user, isAdmin, onData, onError } = options;
 
-  // Admin queries all assessments across all users; non-admin scopes strictly to own ownerId
   const liveQuery = isAdmin
     ? query(collection(db, ASSESSMENTS_COLLECTION), orderBy('createdAt', 'desc'), limit(250))
     : query(
@@ -204,7 +349,6 @@ export function subscribeToAssessments(options: {
     liveQuery,
     (snapshot) => {
       const items = snapshot.docs.map((d) => docToAssessmentRecord(d.id, d.data()));
-      // Sort descending by timestamp so non-admin view (without composite index) stays newest-first
       items.sort((a, b) => (b.timestamp > a.timestamp ? 1 : b.timestamp < a.timestamp ? -1 : 0));
       onData(items);
     },
@@ -263,7 +407,9 @@ export async function uploadLocalRecordsToFirestore(
   existingCloudIds: Set<string>,
   user: User
 ): Promise<number> {
-  const toUpload = localRecords.filter((r) => !existingCloudIds.has(r.id));
+  const toUpload = localRecords.filter(
+    (r) => !existingCloudIds.has(r.id) && r.testFormat === 'MMI_FORM_A'
+  );
   if (toUpload.length === 0) return 0;
 
   try {
@@ -334,4 +480,3 @@ export async function removeAdminFromFirestore(targetUid: string): Promise<void>
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
-

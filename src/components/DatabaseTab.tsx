@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Check,
   CloudUpload,
   Code2,
@@ -40,10 +41,12 @@ import type { AssessmentRecord, ProfileCode } from '../types/disc';
 import {
   exportRecordsToCSV,
   formatIndonesianDate,
+  formatSignedNumber,
   formatTimestamp,
   isValidWebhookUrl,
   testWebhookConnection,
 } from '../utils/discEngine';
+import { FIREBASE_PROJECT_ID } from '../firebase';
 import type { AdminUserEntry } from '../utils/firestoreDb';
 import {
   DEFAULT_DRIVE_FOLDER_ID,
@@ -74,6 +77,7 @@ export interface CloudStatusInfo {
   isLoggingIn: boolean;
   unsyncedLocalCount: number;
   isMigratingLocal: boolean;
+  unauthorizedDomain: string | null;
 }
 
 interface DatabaseTabProps {
@@ -146,6 +150,7 @@ export function DatabaseTab({
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [isSavingAdmin, setIsSavingAdmin] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   // Webhook local form state
   const [urlInput, setUrlInput] = useState(webhookUrl);
@@ -195,10 +200,10 @@ export function DatabaseTab({
     const freqMap: Partial<Record<ProfileCode, number>> = {};
 
     for (const r of records) {
-      sumD += r.scores.D;
-      sumI += r.scores.I;
-      sumS += r.scores.S;
-      sumC += r.scores.C;
+      sumD += r.changeScores.D;
+      sumI += r.changeScores.I;
+      sumS += r.changeScores.S;
+      sumC += r.changeScores.C;
       freqMap[r.profileType] = (freqMap[r.profileType] || 0) + 1;
     }
 
@@ -290,7 +295,7 @@ export function DatabaseTab({
     onNotify(
       'success',
       'File CSV berhasil diunduh',
-      `${records.length} data peserta beserta rincian Q1–Q32 diekspor dalam format UTF-8 BOM.`
+      `${records.length} data peserta beserta skor M/L/Change dan rincian 24 kotak MMI Form A diekspor dalam format UTF-8 BOM.`
     );
   };
 
@@ -390,7 +395,7 @@ export function DatabaseTab({
     if (confirmAction.type === 'uploadCsvDrive') {
       return {
         title: 'Simpan Rekap CSV ke Folder Google Drive',
-        message: `Unggah file rekap CSV (termasuk rincian Q1–Q32 untuk ${records.length} peserta) langsung ke folder Google Drive "${
+        message: `Unggah file rekap CSV MMI Form A (termasuk skor M/L/Change & rincian 24 kotak untuk ${records.length} peserta) langsung ke folder Google Drive "${
           driveStatus.folderName || DEFAULT_DRIVE_FOLDER_ID
         }"? Jika file dengan nama tanggal hari ini sudah ada, isinya akan diperbarui.`,
         confirmLabel: 'Unggah CSV ke Drive',
@@ -466,6 +471,88 @@ export function DatabaseTab({
                 label="Masuk dengan Google"
               />
             </div>
+
+            {cloudStatus.unauthorizedDomain && (
+              <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-5 text-left">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div>
+                      <p className="text-sm font-semibold text-amber-950">
+                        Domain Hosting Belum Didaftarkan di Firebase Authentication
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-amber-900">
+                        Login Google diblokir karena domain{' '}
+                        <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono font-semibold text-amber-950">
+                          {cloudStatus.unauthorizedDomain}
+                        </code>{' '}
+                        belum masuk daftar <strong>Authorized Domains</strong> pada proyek Firebase.
+                        Tambahkan domain ini sekali di Firebase Console agar login langsung aktif
+                        tanpa perlu deploy ulang:
+                      </p>
+                    </div>
+
+                    <ol className="list-decimal space-y-1 pl-4 text-xs text-amber-900">
+                      <li>
+                        Buka halaman <strong>Firebase Authentication Settings</strong> melalui tombol
+                        di bawah.
+                      </li>
+                      <li>
+                        Pilih tab <strong>Authorized domains</strong> lalu klik{' '}
+                        <strong>Add domain</strong>.
+                      </li>
+                      <li>
+                        Tempel domain{' '}
+                        <span className="font-mono font-semibold">
+                          {cloudStatus.unauthorizedDomain}
+                        </span>{' '}
+                        lalu klik <strong>Add</strong>, kemudian coba klik{' '}
+                        <strong>Masuk dengan Google</strong> kembali.
+                      </li>
+                    </ol>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!cloudStatus.unauthorizedDomain) return;
+                          try {
+                            await navigator.clipboard.writeText(cloudStatus.unauthorizedDomain);
+                            setCopiedDomain(true);
+                            onNotify(
+                              'success',
+                              'Domain disalin',
+                              `${cloudStatus.unauthorizedDomain} siap ditempel di Firebase Console.`
+                            );
+                            setTimeout(() => setCopiedDomain(false), 2000);
+                          } catch {
+                            onNotify('error', 'Gagal menyalin domain');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100"
+                      >
+                        {copiedDomain ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5 text-amber-700" />
+                        )}
+                        <span>{copiedDomain ? 'Domain Disalin' : 'Salin Domain'}</span>
+                      </button>
+
+                      <a
+                        href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-950"
+                      >
+                        <span>Buka Firebase Authorized Domains</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="mt-8 grid grid-cols-1 gap-4 border-t border-slate-100 pt-6 text-left sm:grid-cols-3">
               <div>
@@ -852,7 +939,7 @@ export function DatabaseTab({
 
           <div className="p-6">
             <p className="text-xs font-medium text-slate-500">
-              Rata-rata Skor Dimensi (Skala 8–32)
+              Rata-rata Skor CHANGE (M − L)
             </p>
             <div className="mt-3 grid grid-cols-4 gap-3">
               {(['D', 'I', 'S', 'C'] as const).map((dim) => {
@@ -873,7 +960,9 @@ export function DatabaseTab({
                       {dim}
                     </span>
                     <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-slate-900">
-                      {aggregateStats.total > 0 ? avg.toFixed(1) : '—'}
+                      {aggregateStats.total > 0
+                        ? `${avg > 0 ? '+' : ''}${avg.toFixed(1)}`
+                        : '—'}
                     </p>
                   </div>
                 );
@@ -1074,8 +1163,8 @@ export function DatabaseTab({
                   <th className="py-3 px-3">Tanggal / Waktu</th>
                   <th className="py-3 px-3">Nama Peserta</th>
                   <th className="py-3 px-3">Jabatan / Divisi</th>
-                  <th className="py-3 px-3">Skor D-I-S-C</th>
-                  <th className="py-3 px-3">Tipe Profil</th>
+                  <th className="py-3 px-3">Skor CHANGE (M−L)</th>
+                  <th className="py-3 px-3">Tipe Profil (G3)</th>
                   <th className="py-3 pl-3 pr-5 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -1120,21 +1209,39 @@ export function DatabaseTab({
                         >
                           {rec.participantName}
                         </button>
-                        <p className="font-mono text-[11px] text-slate-400">{rec.id}</p>
+                        <p className="font-mono text-[11px] text-slate-400">
+                          {rec.id}
+                          {rec.gender ? ` · ${rec.gender}` : ''}
+                        </p>
                       </td>
                       <td className="max-w-[200px] truncate py-3.5 px-3 text-slate-600">
                         {rec.roleDepartment || '—'}
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                          <span className="font-semibold text-rose-700">D:{rec.scores.D}</span>
+                          <span className="font-semibold text-rose-700">
+                            D:{formatSignedNumber(rec.changeScores.D)}
+                          </span>
                           <span className="text-slate-300">·</span>
-                          <span className="font-semibold text-amber-700">I:{rec.scores.I}</span>
+                          <span className="font-semibold text-amber-700">
+                            I:{formatSignedNumber(rec.changeScores.I)}
+                          </span>
                           <span className="text-slate-300">·</span>
-                          <span className="font-semibold text-emerald-700">S:{rec.scores.S}</span>
+                          <span className="font-semibold text-emerald-700">
+                            S:{formatSignedNumber(rec.changeScores.S)}
+                          </span>
                           <span className="text-slate-300">·</span>
-                          <span className="font-semibold text-indigo-700">C:{rec.scores.C}</span>
+                          <span className="font-semibold text-indigo-700">
+                            C:{formatSignedNumber(rec.changeScores.C)}
+                          </span>
                         </div>
+                        {rec.testFormat === 'MMI_FORM_A' && (
+                          <p className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">
+                            M:{rec.mostScores.D}/{rec.mostScores.I}/{rec.mostScores.S}/
+                            {rec.mostScores.C} · L:{rec.leastScores.D}/{rec.leastScores.I}/
+                            {rec.leastScores.S}/{rec.leastScores.C}
+                          </p>
+                        )}
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
                         <div className="flex items-baseline gap-2">
@@ -1146,6 +1253,11 @@ export function DatabaseTab({
                           </span>
                           <span className="text-xs text-slate-600">{insight.archetype}</span>
                         </div>
+                        {rec.testFormat === 'MMI_FORM_A' && (
+                          <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                            Mask:{rec.publicProfileType} · Core:{rec.coreProfileType}
+                          </p>
+                        )}
                       </td>
                       <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">

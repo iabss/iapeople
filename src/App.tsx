@@ -16,14 +16,16 @@ import { DISC_PROFILES } from './data/discData';
 import type {
   ActiveTab,
   AssessmentRecord,
+  DiscAnswerMap,
   ParticipantDraft,
   ToastMessage,
 } from './types/disc';
 import {
   STORAGE_KEYS,
-  calculateScores,
+  calculateMmiScores,
+  countCompletedBlocks,
   createSampleRecords,
-  determineProfileType,
+  determineProfileFromGraph,
   generateRecordId,
   generateSimulatedAnswers,
   getTodayIsoDate,
@@ -37,6 +39,7 @@ import {
   createAssessmentInFirestore,
   deleteAssessmentFromFirestore,
   deleteBulkAssessmentsFromFirestore,
+  formatUserFriendlyFirestoreError,
   listAdminsFromFirestore,
   removeAdminFromFirestore,
   subscribeToAssessments,
@@ -45,6 +48,7 @@ import {
 } from './utils/firestoreDb';
 import {
   getDriveAccessToken,
+  parseFirebaseAuthError,
   signInWithGoogle,
   signInWithGoogleDrive,
   signOutAccount,
@@ -84,6 +88,7 @@ export default function App() {
   const [admins, setAdmins] = useState<AdminUserEntry[]>([]);
   const [isLoggingInCloud, setIsLoggingInCloud] = useState(false);
   const [isMigratingLocal, setIsMigratingLocal] = useState(false);
+  const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
 
   // Google Drive Backup OAuth state (token kept strictly in memory via googleDriveAuth.ts)
   const [isDriveConnected, setIsDriveConnected] = useState(false);
@@ -103,13 +108,14 @@ export default function App() {
   // Selected record for Tab 3
   const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
 
-  // Draft participant identity & answers
+  // Draft participant identity & 24-block M/L answers
   const [draft, setDraft] = useState<ParticipantDraft>(() => ({
     participantName: '',
+    gender: '',
     roleDepartment: '',
     assessmentDate: getTodayIsoDate(),
   }));
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [answers, setAnswers] = useState<DiscAnswerMap>({});
 
   // Optional Google Apps Script webhook URL
   const [webhookUrl, setWebhookUrl] = useState<string>(() => {
@@ -226,19 +232,18 @@ export default function App() {
     setIsLoggingInCloud(true);
     try {
       const user = await signInWithGoogle();
+      setUnauthorizedDomain(null);
       pushToast(
         'success',
         'Berhasil masuk ke Database Cloud',
         `Terhubung sebagai ${user.displayName || user.email}. Data tersinkronisasi secara real-time.`
       );
     } catch (err) {
-      const msg =
-        err instanceof Error && err.message.includes('popup-closed-by-user')
-          ? 'Jendela login Google ditutup sebelum selesai.'
-          : err instanceof Error
-          ? err.message
-          : 'Gagal masuk dengan akun Google.';
-      pushToast('error', 'Login Google gagal', msg);
+      const parsed = parseFirebaseAuthError(err, 'Login Google gagal');
+      if (parsed.isUnauthorizedDomain) {
+        setUnauthorizedDomain(window.location.hostname || 'domain-ini');
+      }
+      pushToast('error', parsed.title, parsed.message);
     } finally {
       setIsLoggingInCloud(false);
     }
@@ -271,8 +276,11 @@ export default function App() {
         'Seluruh data lama kini tersimpan permanen di database cloud terpusat.'
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengunggah data lokal ke cloud.';
-      pushToast('error', 'Gagal migrasi data lokal', msg);
+      pushToast(
+        'error',
+        'Gagal migrasi data lokal',
+        formatUserFriendlyFirestoreError(err, 'Gagal mengunggah data lokal ke cloud.')
+      );
     } finally {
       setIsMigratingLocal(false);
     }
@@ -370,16 +378,15 @@ export default function App() {
     setIsLoggingInDrive(true);
     try {
       const { accessToken } = await signInWithGoogleDrive();
+      setUnauthorizedDomain(null);
       setIsDriveConnected(true);
       await loadFromDriveWithToken(accessToken, true);
     } catch (err) {
-      const msg =
-        err instanceof Error && err.message.includes('popup-closed-by-user')
-          ? 'Jendela izin Google Drive ditutup sebelum selesai.'
-          : err instanceof Error
-          ? err.message
-          : 'Gagal menghubungkan Google Drive.';
-      pushToast('error', 'Koneksi Google Drive dibatalkan', msg);
+      const parsed = parseFirebaseAuthError(err, 'Koneksi Google Drive dibatalkan');
+      if (parsed.isUnauthorizedDomain) {
+        setUnauthorizedDomain(window.location.hostname || 'domain-ini');
+      }
+      pushToast('error', parsed.title, parsed.message);
     } finally {
       setIsLoggingInDrive(false);
     }
@@ -441,7 +448,7 @@ export default function App() {
     return records[0];
   }, [records, activeRecordId]);
 
-  const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
+  const completedBlockCount = useMemo(() => countCompletedBlocks(answers), [answers]);
 
   const switchTab = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
@@ -451,6 +458,7 @@ export default function App() {
   const handleStartNewAssessment = useCallback(() => {
     setDraft({
       participantName: '',
+      gender: '',
       roleDepartment: '',
       assessmentDate: getTodayIsoDate(),
     });
@@ -458,38 +466,60 @@ export default function App() {
     switchTab('identity');
   }, [switchTab]);
 
-  const handleSelectAnswer = useCallback((questionId: number, value: number) => {
-    setAnswers((prev) => ({ ...prev, [questionId]: value }));
-  }, []);
+  const handleSelectChoice = useCallback(
+    (blockId: number, kind: 'most' | 'least', optionIndex: number) => {
+      setAnswers((prev) => {
+        const current = prev[blockId] ?? { most: null, least: null };
+        if (kind === 'most') {
+          return {
+            ...prev,
+            [blockId]: {
+              most: optionIndex,
+              least: current.least === optionIndex ? null : current.least,
+            },
+          };
+        }
+        return {
+          ...prev,
+          [blockId]: {
+            most: current.most === optionIndex ? null : current.most,
+            least: optionIndex,
+          },
+        };
+      });
+    },
+    []
+  );
 
   const handleQuickSimulate = useCallback(() => {
     const simulated = generateSimulatedAnswers();
     setAnswers(simulated);
     if (!draft.participantName.trim()) {
-      const sampleNames = [
-        'Dimas Anggara',
-        'Larasati Putri',
-        'Fajar Nugroho',
-        'Intan Permatasari',
-        'Hendra Wijaya',
+      const sampleNames: Array<{ name: string; gender: 'Pria' | 'Wanita' }> = [
+        { name: 'Dimas Anggara', gender: 'Pria' },
+        { name: 'Larasati Putri', gender: 'Wanita' },
+        { name: 'Fajar Nugroho', gender: 'Pria' },
+        { name: 'Intan Permatasari', gender: 'Wanita' },
+        { name: 'Hendra Wijaya', gender: 'Pria' },
       ];
-      const randomName = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+      const pick = sampleNames[Math.floor(Math.random() * sampleNames.length)];
       setDraft((prev) => ({
         ...prev,
-        participantName: `${randomName} (Simulasi)`,
+        participantName: `${pick.name} (Simulasi)`,
+        gender: prev.gender || pick.gender,
         roleDepartment: prev.roleDepartment || 'Divisi Operasional · Uji Coba',
       }));
     }
     pushToast(
       'info',
-      'Simulasi 32 pernyataan terisi',
-      'Seluruh jawaban telah diisi otomatis untuk uji coba. Klik Selesai & Simpan untuk melihat hasil.'
+      'Simulasi 24 kotak M & L terisi',
+      'Seluruh 24 kotak MMI Form A telah diisi otomatis. Klik Selesai & Simpan untuk melihat 3 grafik DISC.'
     );
   }, [draft.participantName, pushToast]);
 
   const handleClearAnswers = useCallback(() => {
     setAnswers({});
-    pushToast('info', 'Jawaban dikosongkan', 'Seluruh pilihan pada kuesioner telah direset.');
+    pushToast('info', 'Jawaban dikosongkan', 'Seluruh pilihan M & L pada 24 kotak telah direset.');
   }, [pushToast]);
 
   // Save completed record into central Firestore cloud DB
@@ -501,6 +531,7 @@ export default function App() {
 
         setDraft({
           participantName: '',
+          gender: '',
           roleDepartment: '',
           assessmentDate: getTodayIsoDate(),
         });
@@ -510,7 +541,7 @@ export default function App() {
         pushToast(
           'success',
           'Tersimpan di Database Cloud Real-Time',
-          `${newRecord.participantName} tercatat dengan profil ${newRecord.profileType} (${archetype}) dan langsung masuk ke dashboard pusat.`
+          `${newRecord.participantName} tercatat dengan profil ${newRecord.profileType} (${archetype}) — Mask: ${newRecord.publicProfileType}, Core: ${newRecord.coreProfileType}.`
         );
         switchTab('analysis');
 
@@ -524,9 +555,11 @@ export default function App() {
           });
         }
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : 'Gagal menyimpan hasil asesmen ke database cloud.';
-        pushToast('error', 'Gagal menyimpan ke Cloud', msg);
+        pushToast(
+          'error',
+          'Gagal menyimpan ke Cloud',
+          formatUserFriendlyFirestoreError(err, 'Gagal menyimpan hasil asesmen ke database cloud.')
+        );
       }
     },
     [pushToast, switchTab, webhookUrl]
@@ -544,16 +577,26 @@ export default function App() {
       return;
     }
 
-    const scores = calculateScores(answers);
-    const profileType = determineProfileType(scores);
+    const metrics = calculateMmiScores(answers);
+    const profileType = determineProfileFromGraph(metrics.graph3);
+    const publicProfileType = determineProfileFromGraph(metrics.graph1);
+    const coreProfileType = determineProfileFromGraph(metrics.graph2);
+
     const newRecord: AssessmentRecord = {
       id: generateRecordId(),
       timestamp: new Date().toISOString(),
       participantName: cleanName,
+      gender: draft.gender,
       roleDepartment: draft.roleDepartment.trim(),
       assessmentDate: draft.assessmentDate || getTodayIsoDate(),
-      scores,
+      testFormat: 'MMI_FORM_A',
+      mostScores: metrics.most,
+      leastScores: metrics.least,
+      changeScores: metrics.change,
+      scores: metrics.intensity,
       profileType,
+      publicProfileType,
+      coreProfileType,
       answers: { ...answers },
     };
 
@@ -572,14 +615,15 @@ export default function App() {
     setIsLoggingInCloud(true);
     try {
       const user = await signInWithGoogle();
+      setUnauthorizedDomain(null);
       setPendingSignInRecord(null);
       await persistAssessmentToCloud(recordToSave, user);
     } catch (err) {
-      const msg =
-        err instanceof Error && err.message.includes('popup-closed-by-user')
-          ? 'Login dibatalkan. Masuk dengan Google agar data Anda tersimpan ke database pusat.'
-          : 'Gagal masuk dengan Google. Silakan coba lagi.';
-      pushToast('error', 'Belum dapat menyimpan ke Cloud', msg);
+      const parsed = parseFirebaseAuthError(err, 'Belum dapat menyimpan ke Cloud');
+      if (parsed.isUnauthorizedDomain) {
+        setUnauthorizedDomain(window.location.hostname || 'domain-ini');
+      }
+      pushToast('error', parsed.title, parsed.message);
     } finally {
       setIsLoggingInCloud(false);
     }
@@ -614,7 +658,7 @@ export default function App() {
           pushToast(
             'error',
             'Gagal menghapus data',
-            err instanceof Error ? err.message : 'Pastikan Anda memiliki hak akses menghapus.'
+            formatUserFriendlyFirestoreError(err, 'Pastikan Anda memiliki hak akses menghapus.')
           );
         }
         return;
@@ -653,7 +697,7 @@ export default function App() {
           pushToast(
             'error',
             'Gagal menghapus laporan terpilih',
-            err instanceof Error ? err.message : 'Terjadi kesalahan saat menghapus.'
+            formatUserFriendlyFirestoreError(err, 'Terjadi kesalahan saat menghapus.')
           );
         }
         return;
@@ -688,7 +732,7 @@ export default function App() {
         pushToast(
           'error',
           'Gagal mereset database cloud',
-          err instanceof Error ? err.message : 'Terjadi kesalahan saat menghapus data.'
+          formatUserFriendlyFirestoreError(err, 'Terjadi kesalahan saat menghapus data.')
         );
       }
       return;
@@ -784,6 +828,7 @@ export default function App() {
       isLoggingIn: isLoggingInCloud,
       unsyncedLocalCount: unsyncedLocalRecords.length,
       isMigratingLocal,
+      unauthorizedDomain,
     }),
     [
       authReady,
@@ -792,6 +837,7 @@ export default function App() {
       isAdmin,
       isLoggingInCloud,
       isMigratingLocal,
+      unauthorizedDomain,
       unsyncedLocalRecords.length,
     ]
   );
@@ -989,7 +1035,7 @@ export default function App() {
             draft={draft}
             onChangeDraft={setDraft}
             onStartTest={() => switchTab('questionnaire')}
-            answeredCount={answeredCount}
+            completedBlockCount={completedBlockCount}
           />
         )}
 
@@ -997,7 +1043,7 @@ export default function App() {
           <QuestionnaireTab
             draft={draft}
             answers={answers}
-            onSelectAnswer={handleSelectAnswer}
+            onSelectChoice={handleSelectChoice}
             onQuickSimulate={handleQuickSimulate}
             onClearAnswers={handleClearAnswers}
             onGoToIdentity={() => switchTab('identity')}

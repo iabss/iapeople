@@ -1,25 +1,25 @@
-import { CheckCircle2, RotateCcw, Sparkles, AlertCircle } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { DISC_QUESTIONS, LIKERT_SCALE } from '../data/discData';
-import type { ParticipantDraft } from '../types/disc';
-import { formatIndonesianDate } from '../utils/discEngine';
+import { DISC_BLOCKS } from '../data/discData';
+import type { DiscAnswerMap, ParticipantDraft } from '../types/disc';
+import { countCompletedBlocks, formatIndonesianDate } from '../utils/discEngine';
 
 interface QuestionnaireTabProps {
   draft: ParticipantDraft;
-  answers: Record<number, number>;
-  onSelectAnswer: (questionId: number, value: number) => void;
+  answers: DiscAnswerMap;
+  onSelectChoice: (blockId: number, kind: 'most' | 'least', optionIndex: number) => void;
   onQuickSimulate: () => void;
   onClearAnswers: () => void;
   onGoToIdentity: () => void;
   onSubmitAssessment: () => void;
 }
 
-type QuestionFilter = 'all' | 'unanswered';
+type QuestionFilter = 'all' | 'incomplete';
 
 export function QuestionnaireTab({
   draft,
   answers,
-  onSelectAnswer,
+  onSelectChoice,
   onQuickSimulate,
   onClearAnswers,
   onGoToIdentity,
@@ -27,38 +27,40 @@ export function QuestionnaireTab({
 }: QuestionnaireTabProps) {
   const [filter, setFilter] = useState<QuestionFilter>('all');
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
-  const questionRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const blockRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
-  const totalQuestions = DISC_QUESTIONS.length;
-  const answeredCount = useMemo(
-    () => DISC_QUESTIONS.filter((q) => typeof answers[q.id] === 'number').length,
-    [answers]
-  );
-  const unansweredCount = totalQuestions - answeredCount;
-  const progressPercent = Math.round((answeredCount / totalQuestions) * 100);
+  const totalBlocks = DISC_BLOCKS.length;
+  const completedCount = useMemo(() => countCompletedBlocks(answers), [answers]);
+  const incompleteCount = totalBlocks - completedCount;
+  const progressPercent = Math.round((completedCount / totalBlocks) * 100);
 
-  const visibleQuestions = useMemo(() => {
-    if (filter === 'unanswered') {
-      return DISC_QUESTIONS.filter((q) => typeof answers[q.id] !== 'number');
+  const isBlockComplete = (blockId: number) => {
+    const ans = answers[blockId];
+    return Boolean(ans && ans.most !== null && ans.least !== null && ans.most !== ans.least);
+  };
+
+  const visibleBlocks = useMemo(() => {
+    if (filter === 'incomplete') {
+      return DISC_BLOCKS.filter((b) => !isBlockComplete(b.id));
     }
-    return DISC_QUESTIONS;
+    return DISC_BLOCKS;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, filter]);
 
   const handleFinishClick = () => {
-    const firstMissing = DISC_QUESTIONS.find((q) => typeof answers[q.id] !== 'number');
+    const firstMissing = DISC_BLOCKS.find((b) => !isBlockComplete(b.id));
     if (firstMissing) {
-      // Jika sedang di filter yang tidak menampilkan soal, pastikan tampil
-      if (filter !== 'all' && filter !== 'unanswered') {
+      if (filter !== 'all' && filter !== 'incomplete') {
         setFilter('all');
       }
       setHighlightedId(firstMissing.id);
       requestAnimationFrame(() => {
-        const el = questionRefs.current[firstMissing.id];
+        const el = blockRefs.current[firstMissing.id];
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       });
-      setTimeout(() => setHighlightedId(null), 2600);
+      setTimeout(() => setHighlightedId(null), 2800);
       return;
     }
 
@@ -93,6 +95,12 @@ export function QuestionnaireTab({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
               <span>Peserta: {draft.participantName.trim() || 'Belum diisi'}</span>
+              {draft.gender && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{draft.gender}</span>
+                </>
+              )}
               {draft.roleDepartment.trim() && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -105,7 +113,7 @@ export function QuestionnaireTab({
               </span>
             </div>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
-              Kuesioner Perilaku DISC (32 Pernyataan)
+              Lembar Jawaban DISC — MMI FORM A (24 Kotak)
             </h1>
           </div>
 
@@ -121,18 +129,18 @@ export function QuestionnaireTab({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Semua Soal ({totalQuestions})
+                Semua Kotak ({totalBlocks})
               </button>
               <button
                 type="button"
-                onClick={() => setFilter('unanswered')}
+                onClick={() => setFilter('incomplete')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  filter === 'unanswered'
+                  filter === 'incomplete'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Belum Terisi ({unansweredCount})
+                Belum Lengkap ({incompleteCount})
               </button>
             </div>
 
@@ -145,7 +153,7 @@ export function QuestionnaireTab({
               <span>Isi Simulasi Cepat</span>
             </button>
 
-            {answeredCount > 0 && (
+            {Object.keys(answers).length > 0 && (
               <button
                 type="button"
                 onClick={onClearAnswers}
@@ -164,9 +172,9 @@ export function QuestionnaireTab({
             <span className="font-medium text-slate-600">
               Progres Pengisian:{' '}
               <span className="font-mono font-semibold tabular-nums text-slate-900">
-                {answeredCount} / {totalQuestions}
+                {completedCount} / {totalBlocks}
               </span>{' '}
-              pernyataan terjawab
+              kotak lengkap (masing-masing 1 M dan 1 L)
             </span>
             <span className="font-mono font-semibold tabular-nums text-slate-900">
               {progressPercent}%
@@ -180,33 +188,43 @@ export function QuestionnaireTab({
             aria-valuemax={100}
           >
             <div
-              className="h-full rounded-full bg-slate-900 transition-transform duration-200 origin-left"
+              className="h-full origin-left rounded-full bg-slate-900 transition-transform duration-200"
               style={{ transform: `scaleX(${progressPercent / 100})` }}
             />
           </div>
         </div>
 
-        {/* Compact Scale Legend */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-slate-100 pt-3.5 text-xs text-slate-500">
-          {LIKERT_SCALE.map((scale) => (
-            <span key={scale.value}>
-              <strong className="font-mono font-semibold text-slate-800">{scale.value}</strong> ={' '}
-              {scale.label}
+        {/* Compact Legend */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-slate-100 pt-3.5 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-emerald-600 font-mono text-[11px] font-bold text-white">
+              M
             </span>
-          ))}
+            <span>
+              <strong>Most:</strong> Paling menggambarkan diri saya (pilih 1 per kotak)
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-rose-600 font-mono text-[11px] font-bold text-white">
+              L
+            </span>
+            <span>
+              <strong>Least:</strong> Paling TIDAK menggambarkan diri saya (pilih 1 per kotak)
+            </span>
+          </span>
         </div>
       </div>
 
-      {/* Question List */}
-      {visibleQuestions.length === 0 ? (
+      {/* 24 MMI FORM A Question Blocks Grid */}
+      {visibleBlocks.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
           <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
           <h2 className="mt-3 text-base font-semibold text-slate-900">
-            Seluruh 32 pernyataan telah terjawab
+            Seluruh 24 kotak pernyataan telah terisi lengkap
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Anda dapat meninjau ulang jawaban pada tab Semua Soal atau langsung menyimpan hasil ke
-            dashboard analisis.
+            Anda dapat meninjau ulang pilihan M &amp; L atau langsung menghitung 3 grafik profil DISC
+            dan menyimpannya ke dashboard.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -214,7 +232,7 @@ export function QuestionnaireTab({
               onClick={() => setFilter('all')}
               className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
-              Tinjau Semua Soal
+              Tinjau Semua Kotak
             </button>
             <button
               type="button"
@@ -226,69 +244,124 @@ export function QuestionnaireTab({
           </div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
-          {visibleQuestions.map((question) => {
-            const selected = answers[question.id];
-            const isHighlighted = highlightedId === question.id;
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {visibleBlocks.map((block) => {
+            const ans = answers[block.id] ?? { most: null, least: null };
+            const complete = ans.most !== null && ans.least !== null && ans.most !== ans.least;
+            const isHighlighted = highlightedId === block.id;
 
             return (
               <div
-                key={question.id}
+                key={block.id}
                 ref={(el) => {
-                  questionRefs.current[question.id] = el;
+                  blockRefs.current[block.id] = el;
                 }}
-                className={`flex flex-col gap-4 p-5 transition-colors duration-200 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 ${
-                  isHighlighted ? 'bg-rose-50/75' : 'hover:bg-slate-50/60'
+                className={`overflow-hidden rounded-xl border bg-white transition-colors duration-200 ${
+                  isHighlighted
+                    ? 'border-rose-400 ring-2 ring-rose-500/20'
+                    : complete
+                    ? 'border-slate-200'
+                    : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-start gap-3.5 lg:max-w-2xl">
-                  <span
-                    className={`mt-0.5 font-mono text-xs font-semibold tabular-nums ${
-                      isHighlighted
-                        ? 'text-rose-600'
-                        : selected
-                        ? 'text-slate-400'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    {String(question.id).padStart(2, '0')}
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium leading-relaxed text-slate-800 sm:text-[15px]">
-                      {question.statement}
-                    </p>
-                    {isHighlighted && (
-                      <p className="mt-1 text-xs font-medium text-rose-600">
-                        Mohon pilih salah satu angka (1–4) untuk pernyataan ini.
-                      </p>
-                    )}
+                {/* Block Header matching M | Kotak N | L */}
+                <div
+                  className={`grid grid-cols-[56px_1fr_56px] items-center border-b text-xs font-semibold ${
+                    isHighlighted
+                      ? 'border-rose-200 bg-rose-50 text-rose-800'
+                      : complete
+                      ? 'border-slate-100 bg-slate-50/80 text-slate-700'
+                      : 'border-slate-100 bg-slate-50 text-slate-600'
+                  }`}
+                >
+                  <div className="py-2.5 text-center font-mono text-emerald-700">M</div>
+                  <div className="flex items-center justify-between border-x border-slate-200/70 px-3.5 py-2.5">
+                    <span className="font-mono font-bold text-slate-900">
+                      Nomor {String(block.id).padStart(2, '0')}
+                    </span>
+                    <span
+                      className={`text-[11px] font-medium ${
+                        isHighlighted
+                          ? 'text-rose-700'
+                          : complete
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {isHighlighted
+                        ? ans.most === null && ans.least === null
+                          ? 'Pilih 1 M dan 1 L'
+                          : ans.most === null
+                          ? 'Belum pilih M'
+                          : 'Belum pilih L'
+                        : complete
+                        ? 'Lengkap'
+                        : 'Pilih 1 M & 1 L'}
+                    </span>
                   </div>
+                  <div className="py-2.5 text-center font-mono text-rose-700">L</div>
                 </div>
 
-                {/* Likert 1-4 Buttons */}
-                <div
-                  role="radiogroup"
-                  aria-label={`Skala pernyataan nomor ${question.id}`}
-                  className="grid shrink-0 grid-cols-4 gap-2 sm:w-auto sm:min-w-[260px]"
-                >
-                  {LIKERT_SCALE.map((option) => {
-                    const isSelected = selected === option.value;
+                {/* 4 Statements in the Block */}
+                <div className="divide-y divide-slate-100">
+                  {block.options.map((option) => {
+                    const isMost = ans.most === option.index;
+                    const isLeast = ans.least === option.index;
+
                     return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        title={`${option.value} — ${option.label}`}
-                        onClick={() => onSelectAnswer(question.id, option.value)}
-                        className={`flex min-h-[44px] flex-col items-center justify-center rounded-lg border px-3 py-2 font-mono text-sm font-semibold tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1 ${
-                          isSelected
-                            ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                      <div
+                        key={option.index}
+                        className={`grid grid-cols-[56px_1fr_56px] items-center transition-colors ${
+                          isMost
+                            ? 'bg-emerald-50/45'
+                            : isLeast
+                            ? 'bg-rose-50/45'
+                            : 'hover:bg-slate-50/60'
                         }`}
                       >
-                        <span>{option.value}</span>
-                      </button>
+                        {/* M (Most) Button */}
+                        <div className="flex items-center justify-center py-2.5">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={isMost}
+                            aria-label={`Nomor ${block.id} Most: ${option.text}`}
+                            title="Pilih sebagai M (Paling Menggambarkan)"
+                            onClick={() => onSelectChoice(block.id, 'most', option.index)}
+                            className={`flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                              isMost
+                                ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                                : 'border-slate-200 bg-white text-slate-400 hover:border-emerald-400 hover:text-emerald-700'
+                            }`}
+                          >
+                            {isMost ? <Check className="h-4 w-4 stroke-[2.5]" /> : 'M'}
+                          </button>
+                        </div>
+
+                        {/* Statement Text */}
+                        <div className="border-x border-slate-100 px-3.5 py-3 text-sm leading-snug text-slate-800">
+                          {option.text}
+                        </div>
+
+                        {/* L (Least) Button */}
+                        <div className="flex items-center justify-center py-2.5">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={isLeast}
+                            aria-label={`Nomor ${block.id} Least: ${option.text}`}
+                            title="Pilih sebagai L (Paling Tidak Menggambarkan)"
+                            onClick={() => onSelectChoice(block.id, 'least', option.index)}
+                            className={`flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${
+                              isLeast
+                                ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
+                                : 'border-slate-200 bg-white text-slate-400 hover:border-rose-400 hover:text-rose-700'
+                            }`}
+                          >
+                            {isLeast ? <Check className="h-4 w-4 stroke-[2.5]" /> : 'L'}
+                          </button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -302,14 +375,14 @@ export function QuestionnaireTab({
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <p className="text-sm font-semibold text-slate-900">
-            {unansweredCount === 0
-              ? 'Kuesioner siap diproses'
-              : `Masih ada ${unansweredCount} pernyataan yang belum terjawab`}
+            {incompleteCount === 0
+              ? 'Seluruh 24 kotak MMI Form A siap diproses'
+              : `Masih ada ${incompleteCount} kotak yang belum lengkap`}
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {unansweredCount === 0
-              ? 'Klik tombol di samping untuk menghitung profil DISC dan menyimpannya ke database permanen.'
-              : 'Jika Anda klik simpan sekarang, halaman akan otomatis menggulir ke pernyataan kosong pertama.'}
+            {incompleteCount === 0
+              ? 'Klik tombol di samping untuk menghitung skor M, L, Change serta 3 Grafik DISC dan menyimpannya.'
+              : 'Jika Anda klik simpan sekarang, halaman akan otomatis menggulir ke kotak pertama yang belum lengkap.'}
           </p>
         </div>
 

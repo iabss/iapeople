@@ -1,4 +1,9 @@
-import type { DiscDimension, DiscProfileInsight, DiscQuestion, ProfileCode } from '../types/disc';
+import type {
+  DiscDimension,
+  DiscProfileInsight,
+  DiscQuestionBlock,
+  ProfileCode,
+} from '../types/disc';
 
 export interface DimensionMeta {
   code: DiscDimension;
@@ -17,7 +22,8 @@ export const DIMENSION_META: Record<DiscDimension, DimensionMeta> = {
     code: 'D',
     name: 'Dominance',
     indonesianName: 'Dominansi',
-    shortDesc: 'Berorientasi pada hasil, tegas mengambil keputusan, menyukai tantangan dan kendali atas target.',
+    shortDesc:
+      'Berorientasi pada hasil, tegas mengambil keputusan, menyukai tantangan dan kendali atas target.',
     hex: '#E11D48', // Rose 600
     lightBg: 'bg-rose-50/70',
     textClass: 'text-rose-700',
@@ -28,7 +34,8 @@ export const DIMENSION_META: Record<DiscDimension, DimensionMeta> = {
     code: 'I',
     name: 'Influence',
     indonesianName: 'Pengaruh',
-    shortDesc: 'Antusias, komunikatif, persuasif, serta cepat membangun relasi dan energi positif dalam tim.',
+    shortDesc:
+      'Antusias, komunikatif, persuasif, serta cepat membangun relasi dan energi positif dalam tim.',
     hex: '#D97706', // Amber 600
     lightBg: 'bg-amber-50/70',
     textClass: 'text-amber-700',
@@ -39,7 +46,8 @@ export const DIMENSION_META: Record<DiscDimension, DimensionMeta> = {
     code: 'S',
     name: 'Steadiness',
     indonesianName: 'Kestabilan',
-    shortDesc: 'Sabar, konsisten, suportif, dapat diandalkan, dan menjaga keharmonisan ritme kerja tim.',
+    shortDesc:
+      'Sabar, konsisten, suportif, dapat diandalkan, dan menjaga keharmonisan ritme kerja tim.',
     hex: '#059669', // Emerald 600
     lightBg: 'bg-emerald-50/70',
     textClass: 'text-emerald-700',
@@ -50,7 +58,8 @@ export const DIMENSION_META: Record<DiscDimension, DimensionMeta> = {
     code: 'C',
     name: 'Compliance',
     indonesianName: 'Kepatuhan & Ketelitian',
-    shortDesc: 'Analitis, sistematis, teliti pada detail, dan mengutamakan standar kualitas serta akurasi data.',
+    shortDesc:
+      'Analitis, sistematis, teliti pada detail, dan mengutamakan standar kualitas serta akurasi data.',
     hex: '#4F46E5', // Indigo 600
     lightBg: 'bg-indigo-50/70',
     textClass: 'text-indigo-700',
@@ -61,174 +70,231 @@ export const DIMENSION_META: Record<DiscDimension, DimensionMeta> = {
 
 export const DIMENSION_ORDER: DiscDimension[] = ['D', 'I', 'S', 'C'];
 
-export const LIKERT_SCALE = [
-  { value: 1, label: 'Sangat Tidak Menggambarkan Saya', shortLabel: 'Sangat Tidak Sesuai' },
-  { value: 2, label: 'Kurang Menggambarkan Saya', shortLabel: 'Kurang Sesuai' },
-  { value: 3, label: 'Cukup Menggambarkan Saya', shortLabel: 'Cukup Sesuai' },
-  { value: 4, label: 'Sangat Menggambarkan Saya', shortLabel: 'Sangat Sesuai' },
+// Contoh pengisian resmi dari lembar MMI FORM A
+export const DISC_EXAMPLE_ITEMS = [
+  { text: 'Baik hati', isMost: false, isLeast: true },
+  { text: 'Memiliki keberanian', isMost: false, isLeast: false },
+  { text: 'Menyenangkan', isMost: false, isLeast: false },
+  { text: 'Periang', isMost: true, isLeast: false },
 ] as const;
 
-// 32 pernyataan perilaku kerja seimbang (8 D, 8 I, 8 S, 8 C) dengan urutan diacak deterministik
-export const DISC_QUESTIONS: DiscQuestion[] = [
+// 24 Kelompok Pernyataan Resmi MMI FORM A — Person Analysis Response (96 pernyataan: 1 D, 1 I, 1 S, 1 C per kotak)
+export const DISC_BLOCKS: DiscQuestionBlock[] = [
   {
     id: 1,
-    dimension: 'D',
-    statement: 'Saya cepat mengambil keputusan tegas ketika tim menghadapi situasi mendesak atau jalan buntu.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Mudah bergaul, ramah, mudah setuju' },
+      { index: 1, dimension: 'I', text: 'Mempercayai, percaya pada orang lain' },
+      { index: 2, dimension: 'D', text: 'Petualang, suka mengambil resiko' },
+      { index: 3, dimension: 'C', text: 'Penuh toleransi, menghormati orang lain' },
+    ],
   },
   {
     id: 2,
-    dimension: 'S',
-    statement: 'Saya lebih nyaman bekerja dalam ritme yang stabil dengan alur kerja yang jelas dan terprediksi.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Yang penting adalah hasil' },
+      { index: 1, dimension: 'C', text: 'Kerjakan dengan benar. Ketepatan sangat penting' },
+      { index: 2, dimension: 'I', text: 'Buat agar menyenangkan' },
+      { index: 3, dimension: 'S', text: 'Kerjakan bersama-sama' },
+    ],
   },
   {
     id: 3,
-    dimension: 'I',
-    statement: 'Saya mudah mencairkan suasana dan membangun keakraban dengan rekan kerja atau klien baru.',
+    options: [
+      { index: 0, dimension: 'C', text: 'Pendidikan, kebudayaan' },
+      { index: 1, dimension: 'D', text: 'Prestasi, penghargaan' },
+      { index: 2, dimension: 'S', text: 'Keselamatan, keamanan' },
+      { index: 3, dimension: 'I', text: 'Sosial, pertemuan kelompok' },
+    ],
   },
   {
     id: 4,
-    dimension: 'C',
-    statement: 'Saya selalu memeriksa ulang data, angka, dan detail dokumen sebelum menyerahkan hasil pekerjaan.',
+    options: [
+      { index: 0, dimension: 'C', text: 'Lembut, tertutup' },
+      { index: 1, dimension: 'D', text: 'Visionary / pandangan ke masa depan' },
+      { index: 2, dimension: 'I', text: 'Pusat perhatian, suka bersosialisasi' },
+      { index: 3, dimension: 'S', text: 'Pendamai, membawa ketenangan' },
+    ],
   },
   {
     id: 5,
-    dimension: 'I',
-    statement: 'Saya antusias menyampaikan ide di depan umum dan mampu memotivasi orang lain agar bersemangat.',
+    options: [
+      { index: 0, dimension: 'C', text: 'Menahan diri, bisa hidup tanpa memiliki' },
+      { index: 1, dimension: 'I', text: 'Membeli karena dorongan hasrat / impulse' },
+      { index: 2, dimension: 'S', text: 'Akan menunggu, tanpa tekanan' },
+      { index: 3, dimension: 'D', text: 'Akan membeli apa yg diinginkan' },
+    ],
   },
   {
     id: 6,
-    dimension: 'D',
-    statement: 'Saya tertantang oleh target yang ambisius dan terdorong untuk melampaui standar pencapaian.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Mengambil kendali, bersikap langsung / direct' },
+      { index: 1, dimension: 'I', text: 'Suka bergaul, antusias' },
+      { index: 2, dimension: 'S', text: 'Mudah ditebak, konsisten' },
+      { index: 3, dimension: 'C', text: 'Waspada, berhati-hati' },
+    ],
   },
   {
     id: 7,
-    dimension: 'C',
-    statement: 'Saya membutuhkan informasi yang lengkap dan bukti objektif sebelum menyetujui suatu rencana.',
+    options: [
+      { index: 0, dimension: 'I', text: 'Menyemangati orang lain' },
+      { index: 1, dimension: 'C', text: 'Berusaha mencapai kesempurnaan' },
+      { index: 2, dimension: 'S', text: 'Menjadi bagian dari tim / kelompok' },
+      { index: 3, dimension: 'D', text: 'Ingin menetapkan goal / tujuan' },
+    ],
   },
   {
     id: 8,
-    dimension: 'S',
-    statement: 'Saya bersedia mendengarkan keluh kesah rekan kerja dengan sabar tanpa langsung menghakimi.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Bersahabat, mudah bergaul' },
+      { index: 1, dimension: 'I', text: 'Unik, bosan pada rutinitas' },
+      { index: 2, dimension: 'D', text: 'Aktif melakukan perubahan' },
+      { index: 3, dimension: 'C', text: 'Ingin segala sesuatu akurat dan pasti' },
+    ],
   },
   {
     id: 9,
-    dimension: 'C',
-    statement: 'Saya menyusun rencana kerja secara terstruktur, bertahap, dan mengikuti prosedur yang berlaku.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Sulit dikalahkan / ditundukkan' },
+      { index: 1, dimension: 'S', text: 'Melaksanakan sesuai perintah' },
+      { index: 2, dimension: 'I', text: 'Bersemangat, riang' },
+      { index: 3, dimension: 'C', text: 'Ingin keteraturan. Rapi' },
+    ],
   },
   {
     id: 10,
-    dimension: 'D',
-    statement: 'Saya terbiasa menyampaikan pendapat secara langsung ke inti persoalan tanpa bertele-tele.',
+    options: [
+      { index: 0, dimension: 'C', text: 'Menjadi frustasi' },
+      { index: 1, dimension: 'S', text: 'Memendam perasaan dalam hati' },
+      { index: 2, dimension: 'I', text: 'Menyampaikan sudut pandang pribadi' },
+      { index: 3, dimension: 'D', text: 'Berani menghadapi oposisi' },
+    ],
   },
   {
     id: 11,
-    dimension: 'S',
-    statement: 'Saya berusaha menjaga keharmonisan tim dan menghindari konflik terbuka yang tidak perlu.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Mengalah, tidak suka pertentangan' },
+      { index: 1, dimension: 'C', text: 'Penuh dengan hal-hal kecil / detail' },
+      { index: 2, dimension: 'I', text: 'Berubah pada menit-menit terakhir' },
+      { index: 3, dimension: 'D', text: 'Mendesak / memaksa, agak kasar' },
+    ],
   },
   {
     id: 12,
-    dimension: 'I',
-    statement: 'Saya mendapatkan energi tambahan saat berdiskusi kelompok dan bertukar gagasan secara kolaboratif.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Saya akan pimpin mereka' },
+      { index: 1, dimension: 'S', text: 'Saya akan ikut / mengikuti' },
+      { index: 2, dimension: 'I', text: 'Saya akan pengaruhi / bujuk mereka' },
+      { index: 3, dimension: 'C', text: 'Saya akan mendapatkan fakta-faktanya' },
+    ],
   },
   {
     id: 13,
-    dimension: 'S',
-    statement: 'Saya konsisten menyelesaikan tugas rutin hingga tuntas meskipun memerlukan kesabaran tinggi.',
+    options: [
+      { index: 0, dimension: 'I', text: 'Hidup / lincah, banyak bicara' },
+      { index: 1, dimension: 'D', text: 'Cepat, penuh keyakinan' },
+      { index: 2, dimension: 'S', text: 'Berusaha menjaga keseimbangan' },
+      { index: 3, dimension: 'C', text: 'Berusaha patuh pada peraturan' },
+    ],
   },
   {
     id: 14,
-    dimension: 'C',
-    statement: 'Saya cepat menyadari ketidaksesuaian, kesalahan kecil, atau celah logika dalam suatu laporan.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Ingin kemajuan / peningkatan' },
+      { index: 1, dimension: 'S', text: 'Puas dgn keadaan. Tenang / Mudah puas' },
+      { index: 2, dimension: 'I', text: 'Menunjukkan perasaan dgn terbuka' },
+      { index: 3, dimension: 'C', text: 'Rendah hati, sederhana' },
+    ],
   },
   {
     id: 15,
-    dimension: 'D',
-    statement: 'Saya berani mengambil alih kendali proyek ketika belum ada pihak yang memimpin arah kerja.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Memikirkan orang lain dahulu' },
+      { index: 1, dimension: 'D', text: 'Suka bersaing / kompetitif. Suka tantangan' },
+      { index: 2, dimension: 'I', text: 'Optimis, berpikir positif' },
+      { index: 3, dimension: 'C', text: 'Sistematis, berpikir logis' },
+    ],
   },
   {
     id: 16,
-    dimension: 'I',
-    statement: 'Saya optimistis melihat peluang di balik masalah dan senang menyebarkan semangat positif.',
+    options: [
+      { index: 0, dimension: 'C', text: 'Mengelola waktu dengan efisien' },
+      { index: 1, dimension: 'D', text: 'Sering terburu-buru, merasa ditekan' },
+      { index: 2, dimension: 'I', text: 'Hal-hal sosial adalah penting' },
+      { index: 3, dimension: 'S', text: 'Suka menyelesaikan hal yg sudah dimulai' },
+    ],
   },
   {
     id: 17,
-    dimension: 'D',
-    statement: 'Saya lebih memfokuskan perhatian pada hasil akhir yang konkret daripada proses administratif yang panjang.',
+    options: [
+      { index: 0, dimension: 'C', text: 'Tenang, Pendiam, tertutup' },
+      { index: 1, dimension: 'I', text: 'Gembira, bebas, riang' },
+      { index: 2, dimension: 'S', text: 'Menyenangkan, baik hati' },
+      { index: 3, dimension: 'D', text: 'Menyolok, berani' },
+    ],
   },
   {
     id: 18,
-    dimension: 'I',
-    statement: 'Saya cenderung menggunakan pendekatan persuasif dan bercerita untuk meyakinkan pihak lain.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Menyenangkan orang lain, ramah, penurut' },
+      { index: 1, dimension: 'I', text: 'Tertawa lepas, hidup' },
+      { index: 2, dimension: 'D', text: 'Pemberani, tegas' },
+      { index: 3, dimension: 'C', text: 'Pendiam, tertutup, tenang' },
+    ],
   },
   {
     id: 19,
-    dimension: 'C',
-    statement: 'Saya menjaga standar kualitas kerja yang tinggi dan merasa tidak puas jika hasil masih kurang rapi.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Menolak perubahan yg mendadak' },
+      { index: 1, dimension: 'I', text: 'Cenderung terlalu banyak berjanji' },
+      { index: 2, dimension: 'C', text: 'Mundur apabila berada dibawah tekanan' },
+      { index: 3, dimension: 'D', text: 'Tidak takut untuk berkelahi' },
+    ],
   },
   {
     id: 20,
-    dimension: 'S',
-    statement: 'Saya membutuhkan waktu adaptasi ketika terjadi perubahan mendadak pada kebijakan atau struktur kerja.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Menyediakan waktu untuk orang lain' },
+      { index: 1, dimension: 'C', text: 'Merencanakan masa depan, bersiap-siap' },
+      { index: 2, dimension: 'I', text: 'Menuju petualangan baru' },
+      { index: 3, dimension: 'D', text: 'Menerima penghargaan atas pencapaian target' },
+    ],
   },
   {
     id: 21,
-    dimension: 'I',
-    statement: 'Saya senang memperluas jaringan relasi dan aktif menjaga komunikasi dengan berbagai divisi.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Ingin wewenang / kekuasaan lebih' },
+      { index: 1, dimension: 'I', text: 'Ingin kesempatan baru' },
+      { index: 2, dimension: 'S', text: 'Menghindari perselisihan / konflik apapun' },
+      { index: 3, dimension: 'C', text: 'Ingin arahan yang jelas' },
+    ],
   },
   {
     id: 22,
-    dimension: 'C',
-    statement: 'Saya mempertimbangkan potensi risiko secara cermat sebelum memutuskan langkah operasional baru.',
+    options: [
+      { index: 0, dimension: 'I', text: 'Penyemangat / pendukung yg baik' },
+      { index: 1, dimension: 'S', text: 'Pendengar yg baik' },
+      { index: 2, dimension: 'C', text: 'Penganalisa yg baik' },
+      { index: 3, dimension: 'D', text: 'Pendelegasi yg baik / pandai membagi tugas' },
+    ],
   },
   {
     id: 23,
-    dimension: 'D',
-    statement: 'Saya tetap tenang dan tegas menghadapi penolakan atau perdebatan sengit dalam rapat.',
+    options: [
+      { index: 0, dimension: 'D', text: 'Peraturan perlu diuji' },
+      { index: 1, dimension: 'C', text: 'Peraturan membuat menjadi adil' },
+      { index: 2, dimension: 'I', text: 'Peraturan membuat menjadi membosankan' },
+      { index: 3, dimension: 'S', text: 'Peraturan membuat menjadi aman' },
+    ],
   },
   {
     id: 24,
-    dimension: 'S',
-    statement: 'Rekan kerja mengenal saya sebagai pribadi yang loyal, dapat diandalkan, dan tidak mudah panik.',
-  },
-  {
-    id: 25,
-    dimension: 'C',
-    statement: 'Saya lebih menyukai komunikasi tertulis yang terperinci dan terdokumentasi dengan rapi.',
-  },
-  {
-    id: 26,
-    dimension: 'S',
-    statement: 'Saya lebih memilih bekerja sama secara suportif di belakang layar daripada bersaing secara agresif.',
-  },
-  {
-    id: 27,
-    dimension: 'D',
-    statement: 'Saya tidak ragu mendorong perubahan cepat bila cara kerja lama terbukti tidak lagi efektif.',
-  },
-  {
-    id: 28,
-    dimension: 'I',
-    statement: 'Saya spontan dalam mengekspresikan apresiasi dan merayakan keberhasilan bersama tim.',
-  },
-  {
-    id: 29,
-    dimension: 'S',
-    statement: 'Saya menghargai kesepakatan bersama dan selalu mempertimbangkan dampak keputusan terhadap perasaan tim.',
-  },
-  {
-    id: 30,
-    dimension: 'D',
-    statement: 'Saya memiliki dorongan kompetitif yang kuat untuk menjadi yang terdepan dalam pencapaian kinerja.',
-  },
-  {
-    id: 31,
-    dimension: 'I',
-    statement: 'Saya cepat terinspirasi oleh gagasan kreatif dan senang mencoba pendekatan baru yang lebih segar.',
-  },
-  {
-    id: 32,
-    dimension: 'C',
-    statement: 'Saya bersikap objektif dan memisahkan fakta terukur dari emosi pribadi saat mengevaluasi masalah.',
+    options: [
+      { index: 0, dimension: 'S', text: 'Dapat dipercaya dan diandalkan' },
+      { index: 1, dimension: 'I', text: 'Kreatif, unik' },
+      { index: 2, dimension: 'D', text: 'Berorientasi pada hasil / profit / untung' },
+      { index: 3, dimension: 'C', text: 'Memegang teguh standar yg tinggi, akurat' },
+    ],
   },
 ];
 
@@ -254,11 +320,46 @@ export const ALL_PROFILE_CODES: ProfileCode[] = [
 export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   D: {
     code: 'D',
+    classicalPattern: 'DEVELOPER',
     archetype: 'Komandan Eksekutor',
     tagline: 'Tegas, berorientasi hasil, dan cepat mengambil keputusan strategis.',
     primary: 'D',
     overview:
       'Individu dengan profil D murni memiliki dorongan kuat untuk mencapai hasil nyata dalam waktu singkat. Mereka nyaman memegang kendali, menyukai tantangan berisiko terukur, dan mampu memecah kebuntuan secara lugas.',
+    personalityDescription:
+      'Seorang yang mandiri, berkemauan keras, dan sangat berorientasi pada pencapaian hasil. Ia menyukai tantangan yang menuntut keputusan cepat dan berani mengambil kendali penuh atas situasi sulit. Ia berpikir langsung ke inti persoalan, tidak menyukai prosedur yang berbelit-belit, dan terdorong untuk terus meningkatkan standar kinerja. Ia percaya diri pada kemampuannya sendiri dan merasa paling termotivasi saat diberi kebebasan untuk mewujudkan target nyata. Kelambanan dan ketidakpastian sangat mudah memicu ketidaksabarannya.',
+    traits: [
+      'Tegas & Berani',
+      'Berorientasi Hasil',
+      'Mandiri',
+      'Kompetitif',
+      'Cepat Memutuskan',
+      'Suka Tantangan',
+      'Langsung ke Inti (Direct)',
+      'Inisiatif Tinggi',
+      'Kuat Memegang Kendali',
+    ],
+    underPressureTraits: [
+      'Dominan & Otoriter',
+      'Tidak Sabaran',
+      'Agresif saat Terhambat',
+      'Kurang Mendengarkan',
+      'Cenderung Memaksakan Kehendak',
+      'Mengabaikan Detail Kecil',
+      'Terkesan Kasar / Keras',
+      'Sulit Menerima Kekalahan',
+      'Menuntut Kecepatan Tinggi',
+    ],
+    suitableProfessions: [
+      'CEO / Direktur Operasional',
+      'Entrepreneur / Business Owner',
+      'General Manager',
+      'Project Director',
+      'Sales Director',
+      'Corporate Turnaround Specialist',
+      'Management Consultant',
+      'Operations Manager',
+    ],
     strengths: [
       'Cepat membuat keputusan tegas dalam kondisi penuh tekanan dan ketidakpastian.',
       'Berfokus tajam pada target utama tanpa mudah teralihkan oleh detail sekunder.',
@@ -280,11 +381,46 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   I: {
     code: 'I',
+    classicalPattern: 'PROMOTER',
     archetype: 'Inspirator Antusias',
     tagline: 'Komunikatif, optimistis, dan magnet energi kolaborasi tim.',
     primary: 'I',
     overview:
       'Individu dengan profil I murni unggul dalam membangun hubungan interpersonal, menyebarkan optimisme, dan menggerakkan orang lain melalui komunikasi yang hangat dan persuasif. Mereka berkembang pesat di lingkungan kerja yang dinamis dan kolaboratif.',
+    personalityDescription:
+      'Seorang yang ramah, ekspresif, optimistis, dan mudah bergaul dengan berbagai kalangan. Ia memiliki daya tarik sosial yang kuat serta mampu membangkitkan antusiasme orang lain terhadap gagasan baru. Ia lebih menyukai lingkungan kerja yang dinamis, terbuka, dan penuh interaksi daripada rutinitas kaku yang terisolasi. Ia cepat melihat sisi positif dari setiap peluang dan pandai meyakinkan orang lain melalui pendekatan verbal yang hangat. Pengakuan sosial dan kebebasan berekspresi menjadi sumber energi terbesarnya.',
+    traits: [
+      'Antusias & Periang',
+      'Komunikatif',
+      'Persuasif',
+      'Optimistis',
+      'Mudah Bergaul',
+      'Kreatif & Spontan',
+      'Penuh Energi',
+      'Berorientasi Relasi',
+      'Suka Menjadi Pusat Perhatian',
+    ],
+    underPressureTraits: [
+      'Terlalu Banyak Bicara',
+      'Kurang Fokus pada Detail',
+      'Impulsif dalam Memutuskan',
+      'Sensitif terhadap Penolakan',
+      'Terlalu Optimistis / Berlebihan',
+      'Mudah Bosan pada Rutinitas',
+      'Menghindari Konfrontasi Langsung',
+      'Kurang Terorganisir',
+      'Cenderung Terlalu Banyak Berjanji',
+    ],
+    suitableProfessions: [
+      'Public Relations (PR)',
+      'Marketing & Brand Manager',
+      'Sales Executive / Account Manager',
+      'Event Organizer',
+      'Trainer / Motivator',
+      'MC / Broadcaster',
+      'Customer Experience Lead',
+      'Community Manager',
+    ],
     strengths: [
       'Mampu membangun relasi cepat dengan beragam pemangku kepentingan lintas divisi.',
       'Kreatif menghasilkan gagasan segar dan mampu mempresentasikannya dengan memikat.',
@@ -306,11 +442,46 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   S: {
     code: 'S',
+    classicalPattern: 'SPECIALIST',
     archetype: 'Penjaga Kestabilan',
     tagline: 'Konsisten, suportif, setia pada proses, dan perekat harmoni tim.',
     primary: 'S',
     overview:
       'Individu dengan profil S murni adalah tulang punggung operasional yang tenang, sabar, dan dapat diandalkan. Mereka mengutamakan kerja sama yang tulus, konsistensi jangka panjang, serta lingkungan kerja yang saling menghormati.',
+    personalityDescription:
+      'Seorang yang tenang, sabar, setia, dan sangat dapat diandalkan dalam menjaga kesinambungan kerja. Ia menyukai lingkungan yang harmonis, stabil, serta pola kerja yang jelas dan terprediksi. Ia adalah pendengar yang baik, penuh empati, dan tulus membantu rekan kerja tanpa mengharapkan sorotan berlebihan. Ia lebih memilih menyelesaikan tugas secara konsisten dari awal hingga tuntas daripada berpindah-pindah proyek secara mendadak. Perubahan drastis tanpa penjelasan yang memadai membuatnya merasa tidak nyaman.',
+    traits: [
+      'Sabar & Tenang',
+      'Loyal / Setia',
+      'Pendengar yang Baik',
+      'Konsisten',
+      'Suportif & Ramah',
+      'Dapat Diandalkan',
+      'Menjaga Harmoni',
+      'Tekun Menyelesaikan Tugas',
+      'Stabil & Terprediksi',
+    ],
+    underPressureTraits: [
+      'Menghindari Konflik',
+      'Memendam Perasaan',
+      'Sulit Mengatakan Tidak',
+      'Lambat Beradaptasi pada Perubahan',
+      'Pasif saat Ditekan',
+      'Keras Kepala secara Diam-diam',
+      'Cemas terhadap Ketidakpastian',
+      'Terlalu Mengalah',
+      'Menolak Perubahan Mendadak',
+    ],
+    suitableProfessions: [
+      'Human Resources (HR) / People Partner',
+      'Customer Service / Client Support',
+      'Counselor / Psikolog',
+      'Perawat / Tenaga Medis Pendukung',
+      'Guru / Pendidik',
+      'Office Administrator',
+      'Operations Support Specialist',
+      'Social Worker',
+    ],
     strengths: [
       'Konsisten dan tekun menyelesaikan pekerjaan dari awal hingga akhir tanpa banyak keluhan.',
       'Pendengar yang empatik sehingga sering menjadi penengah konflik dalam tim.',
@@ -332,11 +503,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   C: {
     code: 'C',
+    classicalPattern: 'LOGICAL THINKER',
     archetype: 'Arsitek Presisi',
     tagline: 'Analitis, sistematis, objektif, dan penjaga standar mutu tinggi.',
     primary: 'C',
     overview:
       'Individu dengan profil C murni mengandalkan logika, akurasi data, dan kerangka sistematis dalam setiap pekerjaan. Mereka sangat menghargai kualitas, kepatuhan pada standar, serta keputusan yang dapat dipertanggungjawabkan secara objektif.',
+    personalityDescription:
+      'Seorang yang praktis, cakap dan unik. Ia orang yang mampu menilai diri sendiri dan kritis terhadap dirinya dan orang lain. Ia menyukai hal yang detil dan logis; secara alamiah ia sangat analitis. Karena menyimpan informasi, ia meneliti isu berulang-ulang kali. Ia cenderung malu dan tertutup; ia hati-hati dalam membuat keputusan yang berdasarkan pada logika, bukan emosi, selalu menggunakan pertanyaan "bagaimana dan mengapa". Ia mengerjakan sesuatu dengan sistematis dan akurat. Ia rapi dan terorganisir sebab ia merasa bahwa keadaan berantakan sama dengan mutu yang rendah; demikian juga, rapi dan teratur merupakan mutu yang tinggi. Sangat teliti dalam segala sesuatu seperti halnya dalam pekerjaan dan penggunaan waktunya. Ia merencanakan dan mengorganisir semua sisi kehidupannya. Kelambanan sangat mengganggunya dan tak dapat ditolerir.',
+    traits: [
+      'Pendiam',
+      'Anti Kritik',
+      'Perfeksionis',
+      'Cenderung Santai',
+      'Detail',
+      'Empati',
+      'Rapi',
+      'Organized',
+      'Kaku pada Metode & Prosedur',
+    ],
+    underPressureTraits: [
+      'Sangat Kritis & Defensif',
+      'Menarik Diri / Tertutup',
+      'Over-Analyzing (Lambat Memutuskan)',
+      'Anti Kritik',
+      'Terlalu Kaku pada Aturan',
+      'Perfeksionis Berlebihan',
+      'Cemas terhadap Kesalahan',
+      'Sulit Menerima Improvisasi',
+      'Pesimistis saat Data Tidak Lengkap',
+    ],
+    suitableProfessions: [
+      'Planner (any function)',
+      'Engineer (Installation, Technical)',
+      'Technical/Research (Chemist Technician)',
+      'Academic',
+      'Statistician',
+      'Government Worker',
+      'IT Management',
+      'Prison Officer',
+      'Quality Controller',
+    ],
     strengths: [
       'Ketelitian luar biasa dalam mengaudit data, prosedur, dan mengidentifikasi potensi risiko.',
       'Mampu merancang sistem kerja yang terstruktur, rapi, dan dapat direplikasi.',
@@ -358,12 +565,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   DI: {
     code: 'DI',
+    classicalPattern: 'INSPIRATIONAL',
     archetype: 'Penggerak Visioner',
     tagline: 'Berani memimpin perubahan sambil menginspirasi orang di sekitarnya.',
     primary: 'D',
     secondary: 'I',
     overview:
       'Kombinasi D dominan dan I kuat menghasilkan pemimpin yang dinamis, ambisius, dan karismatik. Mereka tidak hanya menetapkan target tinggi, tetapi juga mampu meyakinkan dan membakar semangat tim untuk bergerak cepat menuju visi besar.',
+    personalityDescription:
+      'Seorang pemimpin yang karismatik, visioner, dan mampu menggerakkan orang lain secara cepat menuju target ambisius. Ia memadukan keberanian mengambil keputusan tegas dengan daya persuasi yang kuat sehingga mudah mendapatkan dukungan tim. Ia menikmati tantangan baru, perubahan strategis, serta peran yang memberinya pengaruh luas. Ia jarang puas dengan pencapaian biasa dan selalu mencari cara lebih cepat untuk berkembang. Namun, ia perlu menyeimbangkan kecepatannya dengan ketelitian agar detail penting tidak terlewat.',
+    traits: [
+      'Visioner & Ambisius',
+      'Karismatik',
+      'Berani Mengambil Risiko',
+      'Persuasif & Tegas',
+      'Cepat Menggerakkan Tim',
+      'Energik & Dinamis',
+      'Percaya Diri Tinggi',
+      'Inovatif',
+      'Berorientasi Pencapaian',
+    ],
+    underPressureTraits: [
+      'Terlalu Mendominasi Percakapan',
+      'Tidak Sabar terhadap Detail',
+      'Impulsif & Terburu-buru',
+      'Terkesan Arogan saat Didebat',
+      'Mudah Bosan pada Proses Panjang',
+      'Menuntut Orang Lain Bergerak Cepat',
+      'Kurang Konsisten pada Tindak Lanjut',
+      'Memaksakan Visi Pribadi',
+      'Mengabaikan Peringatan Risiko',
+    ],
+    suitableProfessions: [
+      'Business Development Director',
+      'Chief Commercial Officer (CCO)',
+      'Startup Founder / Entrepreneur',
+      'Sales Leader',
+      'Change Management Consultant',
+      'Creative Director',
+      'Corporate Spokesperson',
+      'Agency Director',
+    ],
     strengths: [
       'Cepat menginisiasi terobosan baru sekaligus menggalang dukungan dari berbagai pihak.',
       'Kombinasi ketegasan dan daya persuasi yang efektif dalam negosiasi strategis.',
@@ -385,12 +627,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   ID: {
     code: 'ID',
+    classicalPattern: 'PERSUADER',
     archetype: 'Katalisator Persuasif',
     tagline: 'Enerjik, berpengaruh, dan gesit mengubah relasi menjadi hasil nyata.',
     primary: 'I',
     secondary: 'D',
     overview:
       'Profil ID memadukan daya tarik sosial yang tinggi dengan dorongan pencapaian yang kuat. Mereka sangat efektif memimpin proyek kolaboratif, pengembangan bisnis, atau kampanye yang menuntut kombinasi persuasi hangat dan eksekusi cepat.',
+    personalityDescription:
+      'Seorang yang hangat, percaya diri, sekaligus memiliki dorongan kuat untuk mencapai hasil nyata melalui pengaruh sosial. Ia pandai membaca peluang, membangun jaringan strategis, dan meyakinkan berbagai pihak agar sepakat dengan arah tujuannya. Ia menyukai lingkungan kerja yang kompetitif namun tetap menyenangkan dan penuh pengakuan. Dengan kreativitas dan keberanian mengambil langkah cepat, ia mampu menghidupkan inisiatif baru dengan mudah, meski tetap membutuhkan sistem pendukung untuk merapikan detail administrasi.',
+    traits: [
+      'Persuasif & Menarik',
+      'Berorientasi Target & Relasi',
+      'Antusias & Percaya Diri',
+      'Gesit Melihat Peluang',
+      'Komunikator Andal',
+      'Suka Memimpin Proyek',
+      'Adaptif & Kreatif',
+      'Energik',
+      'Berani Menutup Kesepakatan',
+    ],
+    underPressureTraits: [
+      'Terlalu Agresif saat Meyakinkan',
+      'Kurang Sabar dengan Prosedur',
+      'Sering Memulai Tanpa Menuntaskan',
+      'Mengandalkan Intuisi dibanding Data',
+      'Sensitif jika Pengaruhnya Diabaikan',
+      'Terlalu Banyak Janji',
+      'Terkesan Terburu-buru',
+      'Sulit Fokus pada Tugas Administratif',
+      'Emosional saat Target Terhambat',
+    ],
+    suitableProfessions: [
+      'Key Account Manager',
+      'Business Development Manager',
+      'Marketing Director',
+      'Recruiter / Talent Acquisition Lead',
+      'Public Speaker / Corporate Trainer',
+      'Real Estate / Investment Broker',
+      'Partnership Manager',
+      'Sales Consultant',
+    ],
     strengths: [
       'Memiliki kemampuan presentasi dan negosiasi yang memikat sekaligus tegas menutup kesepakatan.',
       'Cepat menggerakkan jaringan kerja untuk mengeksekusi inisiatif lintas fungsi.',
@@ -412,12 +689,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   DC: {
     code: 'DC',
+    classicalPattern: 'CREATIVE',
     archetype: 'Strategis Determinan',
     tagline: 'Tegas, berbasis data, dan menuntut keunggulan hasil serta ketepatan.',
     primary: 'D',
     secondary: 'C',
     overview:
       'Kombinasi D dan C melahirkan pemecah masalah yang sangat tajam, independen, dan berstandar tinggi. Mereka menggabungkan keberanian eksekusi cepat dengan ketajaman analisis kritis untuk mencapai hasil yang efektif dan presisi.',
+    personalityDescription:
+      'Seorang pemikir strategis yang mandiri, objektif, dan memiliki standar keunggulan sangat tinggi. Ia menggabungkan dorongan kuat untuk mencapai hasil nyata dengan ketajaman analitis yang kritis. Ia tidak mudah puas dengan jawaban permukaan; ia selalu meneliti akar masalah, menguji efisiensi sistem, lalu mengeksekusi solusi secara tegas. Ia lebih menghargai kompetensi, logika, dan hasil kerja dibanding basa-basi sosial. Di bawah tekanan, ia menuntut kesempurnaan dan kecepatan secara bersamaan.',
+    traits: [
+      'Analitis & Tegas',
+      'Berstandar Sangat Tinggi',
+      'Mandiri & Objektif',
+      'Kritis terhadap Inefisiensi',
+      'Pemecah Masalah Strategis',
+      'Fokus pada Hasil & Kualitas',
+      'Rasional & Logis',
+      'Berani Mengambil Keputusan Sulit',
+      'Visioner Berbasis Data',
+    ],
+    underPressureTraits: [
+      'Sangat Kritis & Perfeksionis',
+      'Dingin / Kurang Empati',
+      'Keras Kepala pada Standar Sendiri',
+      'Tidak Sabar terhadap Kesalahan Orang',
+      'Sulit Mendelegasikan',
+      'Terkesan Otoriter & Kaku',
+      'Kurang Memberi Apresiasi',
+      'Mudah Frustrasi pada Ketidakefisienan',
+      'Cenderung Menyendiri saat Tertekan',
+    ],
+    suitableProfessions: [
+      'Chief Technology Officer (CTO)',
+      'Chief Financial Officer (CFO)',
+      'Management / Strategy Consultant',
+      'Enterprise Architect',
+      'Engineering Manager',
+      'Risk & Compliance Director',
+      'Product Strategist',
+      'Investment Analyst',
+    ],
     strengths: [
       'Mampu merancang strategi bisnis yang kuat secara logika sekaligus mengeksekusinya secara tegas.',
       'Kritis mengevaluasi efisiensi sistem dan berani memangkas proses yang tidak produktif.',
@@ -439,12 +751,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   CD: {
     code: 'CD',
+    classicalPattern: 'OBJECTIVE THINKER',
     archetype: 'Analis Pengambil Keputusan',
     tagline: 'Objektif, rasional, tegas setelah data terverifikasi secara menyeluruh.',
     primary: 'C',
     secondary: 'D',
     overview:
       'Profil CD memprioritaskan ketepatan analisis sebagai landasan tindakan tegas. Mereka tidak gegabah mengambil risiko, namun begitu fakta dan perhitungan terbukti valid, mereka mampu mendorong implementasi dengan ketegasan tinggi.',
+    personalityDescription:
+      'Seorang yang sangat rasional, cermat, dan mengutamakan fakta objektif sebelum mengambil langkah tegas. Ia menelaah persoalan kompleks secara sistematis, menguji setiap asumsi dengan logika tajam, serta tidak mudah terpengaruh oleh opini emosional. Begitu bukti dan perhitungan telah terverifikasi, ia mampu mempertahankan keputusannya dengan ketegasan dan konsistensi tinggi. Ia menghargai ketepatan, struktur, dan kompetensi teknis, serta menuntut akuntabilitas yang jelas dalam setiap pekerjaan.',
+    traits: [
+      'Objektif & Rasional',
+      'Analitis Mendalam',
+      'Tegas Berbasis Fakta',
+      'Sistematis & Teliti',
+      'Kritis & Mandiri',
+      'Menjaga Integritas Standar',
+      'Terstruktur & Akurat',
+      'Efisien & Terukur',
+      'Tidak Mudah Terpengaruh Emosi',
+    ],
+    underPressureTraits: [
+      'Skeptis & Sulit Percaya',
+      'Terlalu Kritis pada Kekurangan',
+      'Kaku & Defensif terhadap Kritik',
+      'Dingin dalam Berkomunikasi',
+      'Lambat Memutuskan jika Data Kurang',
+      'Kurang Fleksibel pada Improvisasi',
+      'Menuntut Bukti Sempurna',
+      'Cenderung Menghakimi secara Logis',
+      'Menjaga Jarak Sosial',
+    ],
+    suitableProfessions: [
+      'Internal Auditor / Senior Auditor',
+      'Data Scientist / Business Intelligence Lead',
+      'Financial Controller',
+      'Systems / Solutions Architect',
+      'Legal Counsel / Corporate Lawyer',
+      'Quality Assurance Manager',
+      'Actuary / Risk Analyst',
+      'R&D Lead',
+    ],
     strengths: [
       'Keputusan strategis yang matang karena didukung riset, model risiko, dan uji logika.',
       'Tegas mempertahankan integritas standar mutu meski berada di bawah tekanan tenggat.',
@@ -466,12 +813,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   IS: {
     code: 'IS',
+    classicalPattern: 'COUNSELOR',
     archetype: 'Fasilitator Harmonis',
     tagline: 'Hangat, mudah didekati, dan piawai membangun tim yang solid.',
     primary: 'I',
     secondary: 'S',
     overview:
       'Individu IS menggabungkan kehangatan sosial I dengan kesabaran serta kepedulian S. Mereka sangat unggul dalam membangun kepercayaan jangka panjang, melayani pelanggan, dan menciptakan budaya kerja yang inklusif dan saling mendukung.',
+    personalityDescription:
+      'Seorang yang sangat hangat, empatik, mudah didekati, dan tulus peduli terhadap kesejahteraan orang di sekitarnya. Ia memiliki kemampuan alami untuk membuat orang lain merasa nyaman, didengarkan, dan dihargai. Ia mengutamakan keharmonisan hubungan jangka panjang serta kerja sama tim yang saling mendukung. Dengan kombinasi komunikasi ramah dan kesabaran tinggi, ia sering menjadi tempat curhat, pendamping, sekaligus perekat hubungan lintas tim, meski terkadang ragu bersikap keras saat diperlukan.',
+    traits: [
+      'Hangat & Ramah',
+      'Empati Tinggi',
+      'Mudah Didekati',
+      'Komunikatif & Suportif',
+      'Pembangun Kepercayaan',
+      'Sabar & Penuh Perhatian',
+      'Kooperatif',
+      'Menghargai Harmoni',
+      'Pandai Mendampingi Orang',
+    ],
+    underPressureTraits: [
+      'Sulit Menolak Permintaan',
+      'Menghindari Teguran Tegas',
+      'Terlalu Memikirkan Perasaan Orang',
+      'Bimbang dalam Keputusan Sulit',
+      'Sensitif terhadap Konflik',
+      'Mengorbankan Prioritas Pribadi',
+      'Cenderung Mengalah',
+      'Kurang Objektif saat Terlibat Emosi',
+      'Menunda Percakapan Tidak Nyaman',
+    ],
+    suitableProfessions: [
+      'HR Business Partner / Employee Relations',
+      'Customer Success Manager',
+      'Counselor / Coach / Mentor',
+      'Learning & Development Specialist',
+      'Hospitality & Guest Relations',
+      'Public Relations / Community Lead',
+      'Healthcare / Patient Coordinator',
+      'Educator / Trainer',
+    ],
     strengths: [
       'Sangat peka terhadap dinamika tim dan mampu membuat setiap orang merasa dihargai.',
       'Komunikasi yang ramah, tidak mengintimidasi, dan membangun kolaborasi berkelanjutan.',
@@ -493,12 +875,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   SI: {
     code: 'SI',
+    classicalPattern: 'AGENT',
     archetype: 'Pendukung Kolaboratif',
     tagline: 'Sabar, ramah, setia mendampingi tim dengan energi positif yang menenangkan.',
     primary: 'S',
     secondary: 'I',
     overview:
       'Profil SI adalah pribadi yang tenang sekaligus hangat. Mereka memadukan keandalan kerja yang konsisten dengan kemampuan menjalin hubungan akrab, menjadikan mereka mitra kerja yang sangat dipercaya dan menenangkan dalam proyek tim.',
+    personalityDescription:
+      'Seorang yang penuh perhatian, loyal, tenang, sekaligus menyenangkan dalam pergaulan sehari-hari. Ia membangun hubungan kerja secara perlahan namun sangat kokoh dan tulus. Ia mampu meredakan ketegangan konflik dengan pendekatan persuasif yang lembut dan sabar. Dalam pekerjaan, ia sangat menghargai kekompakan tim, kejelasan peran, serta suasana saling menghormati. Ia bekerja paling optimal ketika merasa dipercaya, didukung, dan tidak ditekan secara agresif.',
+    traits: [
+      'Ramah & Menenangkan',
+      'Sabar & Setia',
+      'Pendengar Aktif',
+      'Peka terhadap Kebutuhan Tim',
+      'Diplomatis & Lembut',
+      'Konsisten & Dapat Dipercaya',
+      'Suka Membantu',
+      'Menjaga Kekompakan',
+      'Kooperatif',
+    ],
+    underPressureTraits: [
+      'Menghindari Konfrontasi Langsung',
+      'Pasif & Memendam Ketidaksetujuan',
+      'Sulit Mempromosikan Diri',
+      'Terbebani Ekspektasi Orang Lain',
+      'Cemas di Lingkungan Agresif',
+      'Lambat Merespons Perubahan Drastis',
+      'Terlalu Kompromistis',
+      'Enggan Menyampaikan Kritik',
+      'Menarik Diri saat Suasana Panas',
+    ],
+    suitableProfessions: [
+      'Client Relationship Manager',
+      'HR Generalist / Onboarding Specialist',
+      'Team Coordinator / Scrum Master',
+      'Customer Support Team Lead',
+      'Account Coordinator',
+      'Teacher / Academic Advisor',
+      'Community Support Officer',
+      'Executive Assistant',
+    ],
     strengths: [
       'Membangun iklim kerja yang stabil, terbuka, dan penuh rasa saling percaya.',
       'Sabar melatih atau membimbing anggota baru hingga benar-benar menguasai perannya.',
@@ -520,12 +937,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   SC: {
     code: 'SC',
+    classicalPattern: 'PERFECTIONIST',
     archetype: 'Penjaga Kualitas Andal',
     tagline: 'Tenang, cermat, konsisten mengikuti prosedur, dan teliti pada setiap detail.',
     primary: 'S',
     secondary: 'C',
     overview:
       'Kombinasi S dan C menghasilkan profesional yang sangat teratur, sabar, dan dapat diandalkan dalam menjaga stabilitas sekaligus akurasi. Mereka unggul dalam pekerjaan yang menuntut ketelitian berkelanjutan, dokumentasi rapi, dan minim kesalahan.',
+    personalityDescription:
+      'Seorang yang sangat cermat, teliti, stabil, dan berpegang teguh pada standar serta prosedur kerja yang telah terbukti. Ia menyukai lingkungan yang tertib, tenang, dan memiliki kejelasan aturan agar dapat menghasilkan pekerjaan bermutu tinggi tanpa kesalahan. Ia tidak suka terburu-buru maupun mengambil risiko spekulatif; setiap langkah dipertimbangkan dengan matang dan konsisten. Ia bekerja dengan dedikasi tinggi di balik layar, menghindari konflik terbuka, serta membutuhkan kepastian sebelum menghadapi perubahan besar.',
+    traits: [
+      'Detail & Teliti',
+      'Sistematik & Prosedural',
+      'Stabil & Tenang',
+      'Konsisten pada Kualitas',
+      'Rapi & Terorganisir',
+      'Sabar & Tekun',
+      'Dapat Diandalkan',
+      'Hati-hati dalam Bertindak',
+      'Patuh pada Standar',
+    ],
+    underPressureTraits: [
+      'Detail & Teliti',
+      'Butuh Situasi Stabil',
+      'Sistematik & Prosedural',
+      'Menghindari Konflik',
+      'Anti Kritik',
+      'Lambat Memutuskan',
+      'Sulit Adaptasi',
+      'Pendendam',
+      'Anti Perubahan',
+    ],
+    suitableProfessions: [
+      'Quality Control / Quality Assurance',
+      'Accounting & Tax Specialist',
+      'Compliance & Regulatory Officer',
+      'Document Control / Archivist',
+      'Laboratory Technician',
+      'Operations & SOP Analyst',
+      'Database Administrator',
+      'Inventory & Supply Chain Planner',
+    ],
     strengths: [
       'Sangat konsisten mengeksekusi prosedur operasional standar tanpa menurunkan kualitas.',
       'Bekerja tenang di bawah beban kerja teknis yang membutuhkan konsentrasi panjang.',
@@ -547,12 +999,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   CS: {
     code: 'CS',
+    classicalPattern: 'PERFECTIONIST',
     archetype: 'Spesialis Sistematis',
     tagline: 'Teliti, terencana, sabar menyempurnakan sistem hingga mencapai presisi.',
     primary: 'C',
     secondary: 'S',
     overview:
       'Profil CS menggabungkan standar ketelitian tinggi C dengan ketekunan stabil S. Mereka adalah ahli di bidangnya yang bekerja secara metodis, tenang, dan bertanggung jawab penuh terhadap keakuratan setiap keluaran kerja.',
+    personalityDescription:
+      'Seorang spesialis yang teliti, metodis, dan berorientasi penuh pada presisi serta keteraturan. Ia bekerja secara sistematis, merencanakan segala hal dengan rapi, dan tidak nyaman bila harus mengambil keputusan tergesa-gesa tanpa data lengkap. Ia memadukan ketajaman analisis dengan kesabaran untuk menyempurnakan setiap detail proses kerja. Situasi yang tenang, stabil, dan prosedural membuatnya tampil maksimal, sementara kritik mendadak atau perubahan tanpa arah yang jelas cenderung membuatnya defensif.',
+    traits: [
+      'Detail & Teliti',
+      'Sistematik & Prosedural',
+      'Perfeksionis',
+      'Rapi & Terencana',
+      'Analitis & Sabar',
+      'Taat Aturan & Standar',
+      'Tenang & Tekun',
+      'Objektif & Hati-hati',
+      'Bertanggung Jawab Tinggi',
+    ],
+    underPressureTraits: [
+      'Detail & Teliti',
+      'Butuh Situasi Stabil',
+      'Sistematik & Prosedural',
+      'Menghindari Konflik',
+      'Anti Kritik',
+      'Lambat Memutuskan',
+      'Sulit Adaptasi',
+      'Pendendam',
+      'Anti Perubahan',
+    ],
+    suitableProfessions: [
+      'Quality Controller / QA Engineer',
+      'Financial / Tax Accountant',
+      'Internal Auditor',
+      'Systems Analyst',
+      'Planner (Operational / Production)',
+      'Research & Technical Specialist',
+      'Compliance Officer',
+      'IT Support / Infrastructure Specialist',
+    ],
     strengths: [
       'Keahlian mendalam dalam menganalisis proses, menyusun dokumentasi, dan menjaga kepatuhan.',
       'Tekun menuntaskan pekerjaan kompleks yang menuntut kesabaran dan akurasi tinggi.',
@@ -574,12 +1061,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   DS: {
     code: 'DS',
+    classicalPattern: 'ACHIEVER',
     archetype: 'Eksekutor Tangguh',
     tagline: 'Fokus pada hasil sekaligus tekun menuntaskan pekerjaan hingga selesai.',
     primary: 'D',
     secondary: 'S',
     overview:
       'Profil DS memadukan dorongan hasil tegas dari D dengan daya tahan dan ketekunan S. Mereka adalah pelaksana yang kuat—mampu menentukan arah secara tegas, lalu bekerja secara konsisten dan pantang menyerah sampai target benar-benar tercapai.',
+    personalityDescription:
+      'Seorang pekerja keras yang gigih, praktis, dan memiliki stamina eksekusi luar biasa. Ia menetapkan sasaran secara tegas lalu menuntaskannya langkah demi langkah dengan ketekunan dan kesetiaan tinggi terhadap tanggung jawab. Ia tidak mudah goyah oleh rintangan operasional, lebih menyukai tindakan nyata dibanding wacana panjang, serta protektif terhadap tim yang dipercayakan kepadanya. Meski tenang dan membumi, ia bisa menjadi sangat keras kepala saat keyakinan caranya ditantang tanpa bukti nyata.',
+    traits: [
+      'Gigih & Pantang Menyerah',
+      'Berorientasi Hasil Nyata',
+      'Tekun & Konsisten',
+      'Praktis & Membumi',
+      'Tegas namun Stabil',
+      'Bertanggung Jawab Penuh',
+      'Mandiri & Tangguh',
+      'Fokus Menuntaskan Tugas',
+      'Loyal pada Target',
+    ],
+    underPressureTraits: [
+      'Keras Kepala',
+      'Memikul Semua Beban Sendiri',
+      'Sulit Mendelegasikan',
+      'Kurang Terbuka pada Cara Baru',
+      'Frustrasi pada Rekan yang Lambat',
+      'Terkesan Kaku & Serius',
+      'Menolak Perubahan Tanpa Bukti',
+      'Memendam Ketegangan hingga Meledak',
+      'Kurang Komunikatif secara Emosional',
+    ],
+    suitableProfessions: [
+      'Operations Manager / Plant Manager',
+      'Project Manager (Construction / Engineering)',
+      'Logistics & Supply Chain Manager',
+      'Production Supervisor',
+      'Field Operations Director',
+      'Business Owner / Franchise Operator',
+      'Facility Manager',
+      'Technical Delivery Manager',
+    ],
     strengths: [
       'Stamina kerja tinggi: mampu menggabungkan inisiatif cepat dengan ketuntasan jangka panjang.',
       'Pemimpin praktis yang membumi, melindungi timnya, dan fokus pada hasil nyata.',
@@ -601,12 +1123,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   SD: {
     code: 'SD',
+    classicalPattern: 'INVESTIGATOR',
     archetype: 'Koordinator Determinan',
     tagline: 'Tenang di permukaan, namun teguh dan gigih mencapai sasaran penting.',
     primary: 'S',
     secondary: 'D',
     overview:
       'Profil SD memadukan kestabilan dan kesabaran S dengan keteguhan tekad D. Mereka cenderung tenang dan kooperatif dalam keseharian, tetapi memiliki ketegasan prinsip yang kuat ketika menghadapi target penting atau melindungi kepentingan tim.',
+    personalityDescription:
+      'Seorang yang tampak tenang, sabar, dan bersahaja di luar, namun menyimpan tekad kuat dan keteguhan prinsip di dalam. Ia menyukai penyelesaian masalah yang praktis, terukur, dan berkelanjutan tanpa banyak drama. Ia mampu menjaga ketenangan tim sambil terus mendorong pencapaian sasaran penting secara konsisten. Ketika menghadapi hambatan, ia tidak mudah menyerah dan lebih memilih bekerja tekun sampai tuntas, meski kadang mengalami ketegangan batin antara menjaga harmoni dan bersikap tegas.',
+    traits: [
+      'Tenang & Teguh Prinsip',
+      'Gigih & Konsisten',
+      'Praktis & Objektif',
+      'Dapat Diandalkan',
+      'Sabar namun Tegas',
+      'Fokus pada Penyelesaian',
+      'Loyal & Protektif',
+      'Tahan Tekanan',
+      'Terukur dalam Bertindak',
+    ],
+    underPressureTraits: [
+      'Keras Kepala secara Halus',
+      'Memendam Frustrasi Terlalu Lama',
+      'Enggan Mengubah Metode Lama',
+      'Kurang Ekspresif',
+      'Defensif saat Dipaksa Cepat',
+      'Sulit Menerima Arahan Mendadak',
+      'Terlalu Hati-hati Memulai Hal Baru',
+      'Tegang antara Harmoni & Target',
+      'Cenderung Bekerja Sendiri',
+    ],
+    suitableProfessions: [
+      'Operations Coordinator',
+      'Site / Warehouse Manager',
+      'Process Improvement Specialist',
+      'Technical Project Coordinator',
+      'Quality & Safety Officer (HSE)',
+      'Procurement Manager',
+      'Fleet / Distribution Supervisor',
+      'Team Lead Operasional',
+    ],
     strengths: [
       'Mampu menjaga ketenangan tim sembari memastikan target tetap bergerak maju.',
       'Sangat gigih dan konsisten menuntaskan misi berat tanpa banyak drama.',
@@ -628,12 +1185,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   IC: {
     code: 'IC',
+    classicalPattern: 'APPRAISER',
     archetype: 'Inovator Terstruktur',
     tagline: 'Kreatif dan komunikatif, sekaligus peka terhadap kualitas dan kerapian hasil.',
     primary: 'I',
     secondary: 'C',
     overview:
       'Kombinasi unik I dan C menghadirkan pribadi yang mampu menjembatani kreativitas manusiawi dengan ketajaman analisis. Mereka suka menghasilkan ide segar yang menarik, namun tetap peduli agar gagasan tersebut terukur, rapi, dan dapat dipertanggungjawabkan.',
+    personalityDescription:
+      'Seorang yang kreatif, komunikatif, sekaligus memiliki kepekaan tinggi terhadap standar mutu dan estetika detail. Ia mampu mengolah gagasan atau data yang kompleks menjadi konsep yang menarik, rapi, dan mudah dipahami banyak orang. Ia senang berinteraksi dan tampil meyakinkan, namun juga selalu memeriksa kembali kualitas karyanya agar reputasi profesionalnya terjaga. Terkadang ia mengalami tarik-menarik antara dorongan untuk tampil spontan dan keinginan untuk memastikan segalanya sempurna.',
+    traits: [
+      'Kreatif & Analitis',
+      'Komunikatif & Persuasif',
+      'Peka terhadap Estetika & Mutu',
+      'Cerdas Mempresentasikan Ide',
+      'Adaptif di Berbagai Audiens',
+      'Terstruktur dalam Konsep',
+      'Peduli Reputasi Profesional',
+      'Inovatif',
+      'Kritis namun Ramah',
+    ],
+    underPressureTraits: [
+      'Bimbang antara Cepat & Sempurna',
+      'Sensitif terhadap Kritik Karya',
+      'Terlalu Memikirkan Persepsi Orang',
+      'Perfeksionis pada Tampilan',
+      'Mudah Cemas saat Persiapan Kurang',
+      'Menunda Eksekusi demi Penyempurnaan',
+      'Kritis terhadap Diri Sendiri',
+      'Defensif saat Ide Dipertanyakan',
+      'Kelelahan karena Standar Ganda',
+    ],
+    suitableProfessions: [
+      'UI/UX Designer & Product Designer',
+      'Brand Strategist',
+      'Marketing Analyst',
+      'Corporate Communications Specialist',
+      'Management Trainer / Instructional Designer',
+      'Architect / Interior Designer',
+      'Digital Content Strategist',
+      'Product Marketing Manager',
+    ],
     strengths: [
       'Mampu menerjemahkan data atau konsep teknis yang rumit menjadi presentasi yang menarik.',
       'Kreatif merancang solusi inovatif yang tetap memperhatikan kualitas dan estetika detail.',
@@ -655,12 +1247,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
   },
   CI: {
     code: 'CI',
+    classicalPattern: 'ASSESSOR',
     archetype: 'Komunikator Analitis',
     tagline: 'Tajam dalam data dan standar mutu, serta mampu menjelaskannya secara persuasif.',
     primary: 'C',
     secondary: 'I',
     overview:
       'Profil CI memadukan ketelitian dan analisis mendalam C dengan keahlian komunikasi I. Mereka unggul dalam peran konsultasi, edukasi, riset strategis, atau presentasi teknis karena mampu menyampaikan temuan akurat dengan bahasa yang jernih dan meyakinkan.',
+    personalityDescription:
+      'Seorang analis yang cerdas, teliti, dan mampu menyampaikan gagasan berbasis data secara diplomatis serta meyakinkan. Ia mempersiapkan setiap rencana, riset, dan argumen dengan rapi sebelum tampil di hadapan orang lain. Ia menghargai ketepatan fakta sekaligus penerimaan sosial yang baik, sehingga sangat cocok menjadi konsultan, penilai, maupun jembatan antara tim teknis dan pemangku kepentingan bisnis. Bila tertekan tanpa data yang memadai, ia cenderung ragu-ragu dan terlalu mengkhawatirkan kemungkinan kesalahan.',
+    traits: [
+      'Analitis & Persuasif',
+      'Teliti & Terstruktur',
+      'Diplomatis dalam Berbicara',
+      'Persiapan Matang',
+      'Kredibel Berbasis Data',
+      'Jernih Menjelaskan Konsep Rumit',
+      'Peka terhadap Standar Kualitas',
+      'Objektif namun Santun',
+      'Berorientasi Akurasi & Dampak',
+    ],
+    underPressureTraits: [
+      'Cemas jika Data Belum Valid',
+      'Terlalu Memikirkan Penilaian Orang',
+      'Lambat Memutuskan dalam Situasi Ambigu',
+      'Sensitif terhadap Kritik Akurasi',
+      'Perfeksionis pada Detail Argumen',
+      'Over-Preparing (Terlalu Lama Bersiap)',
+      'Defensif secara Halus',
+      'Menunda Rilis Hasil Kerja',
+      'Stres saat Diminta Spontan',
+    ],
+    suitableProfessions: [
+      'Business Analyst / Consultant',
+      'Technical Pre-Sales / Solutions Consultant',
+      'Market Research Analyst',
+      'Lecturer / Academic Researcher',
+      'Financial Advisor / Wealth Planner',
+      'Corporate Auditor & Governance Advisor',
+      'UX Researcher',
+      'Technical Writer / Policy Analyst',
+    ],
     strengths: [
       'Mampu membangun kredibilitas tinggi melalui argumen yang akurat sekaligus menarik didengar.',
       'Teliti mempersiapkan materi, riset, dan strategi komunikasi sebelum tampil di depan audiens.',
@@ -683,7 +1310,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
 };
 
 export const GOOGLE_APPS_SCRIPT_CODE = `/**
- * Google Apps Script - Webhook Penerima Data DISC Behavioral Assessment
+ * Google Apps Script - Webhook Penerima Data DISC MMI FORM A (24 Kotak M/L)
  * Cara pasang:
  * 1. Buka Google Sheets -> Ekstensi -> Apps Script
  * 2. Tempel seluruh kode ini dan simpan proyek
@@ -696,41 +1323,59 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
     var data = JSON.parse(e.postData.contents);
 
-    // Abaikan ping uji koneksi dari penulisan baris data
     if (data.type === 'TEST_CONNECTION') {
       return ContentService
         .createTextOutput(JSON.stringify({ status: 'ok', message: 'Koneksi webhook aktif' }))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    // Buat header otomatis jika sheet masih kosong
     if (sheet.getLastRow() === 0) {
       var headers = [
-        'Timestamp', 'ID', 'Nama Lengkap', 'Jabatan / Divisi', 'Tanggal Asesmen',
-        'Skor D', 'Skor I', 'Skor S', 'Skor C', 'Tipe Profil', 'Arketipe'
+        'Timestamp', 'ID', 'Nama Lengkap', 'Jenis Kelamin', 'Jabatan / Divisi', 'Tanggal Asesmen',
+        'MOST D', 'MOST I', 'MOST S', 'MOST C',
+        'LEAST D', 'LEAST I', 'LEAST S', 'LEAST C',
+        'CHANGE D', 'CHANGE I', 'CHANGE S', 'CHANGE C',
+        'Profil Mask (G1)', 'Profil Core (G2)', 'Profil Mirror (G3)', 'Arketipe'
       ];
-      for (var q = 1; q <= 32; q++) {
-        headers.push('Q' + q);
+      for (var b = 1; b <= 24; b++) {
+        headers.push('No' + b + '_M');
+        headers.push('No' + b + '_L');
       }
       sheet.appendRow(headers);
     }
 
+    var m = data.mostScores || {};
+    var l = data.leastScores || {};
+    var c = data.changeScores || {};
     var row = [
       data.timestamp || new Date().toISOString(),
       data.id || '',
       data.participantName || '',
+      data.gender || '',
       data.roleDepartment || '',
       data.assessmentDate || '',
-      data.scores ? data.scores.D : '',
-      data.scores ? data.scores.I : '',
-      data.scores ? data.scores.S : '',
-      data.scores ? data.scores.C : '',
+      m.D !== undefined ? m.D : '',
+      m.I !== undefined ? m.I : '',
+      m.S !== undefined ? m.S : '',
+      m.C !== undefined ? m.C : '',
+      l.D !== undefined ? l.D : '',
+      l.I !== undefined ? l.I : '',
+      l.S !== undefined ? l.S : '',
+      l.C !== undefined ? l.C : '',
+      c.D !== undefined ? c.D : '',
+      c.I !== undefined ? c.I : '',
+      c.S !== undefined ? c.S : '',
+      c.C !== undefined ? c.C : '',
+      data.publicProfileType || '',
+      data.coreProfileType || '',
       data.profileType || '',
       data.archetype || ''
     ];
 
-    for (var i = 1; i <= 32; i++) {
-      row.push(data.answers ? (data.answers[i] || '') : '');
+    for (var i = 1; i <= 24; i++) {
+      var ans = data.answers ? data.answers[i] : null;
+      row.push(ans && ans.most !== null && ans.most !== undefined ? ans.most + 1 : '');
+      row.push(ans && ans.least !== null && ans.least !== undefined ? ans.least + 1 : '');
     }
 
     sheet.appendRow(row);

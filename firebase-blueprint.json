@@ -1,8 +1,8 @@
 {
   "entities": {
     "Assessment": {
-      "title": "DISC Assessment Record",
-      "description": "Completed 32-item DISC behavioral assessment submission stored in the shared central Firestore database.",
+      "title": "DISC MMI Form A Assessment Record",
+      "description": "Completed 24-block forced-choice Most/Least DISC behavioral assessment (MMI Form A) with Graph 1 (Mask), Graph 2 (Core), and Graph 3 (Mirror) profile scores.",
       "type": "object",
       "properties": {
         "id": {
@@ -10,78 +10,98 @@
           "minLength": 4,
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Unique assessment document identifier matching the Firestore document ID."
+          "description": "Unique assessment document ID."
         },
         "ownerId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Firebase Auth UID of the authenticated user who submitted the assessment."
+          "description": "Firebase Auth UID of the submitting user."
         },
         "submittedByEmail": {
           "type": "string",
           "maxLength": 254,
-          "description": "Email address of the authenticated submitter."
+          "description": "Verified email of the submitting user or empty string in multi-account Google mode."
         },
         "participantName": {
           "type": "string",
           "minLength": 1,
           "maxLength": 120,
-          "description": "Full name of the participant taking the DISC assessment."
+          "description": "Full name of the participant."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Pria", "Wanita", ""],
+          "description": "Gender selection from MMI Form A (Pria / Wanita / optional)."
         },
         "roleDepartment": {
           "type": "string",
           "maxLength": 160,
-          "description": "Optional role, division, or organization of the participant."
+          "description": "Optional role, division, or organization."
         },
         "assessmentDate": {
           "type": "string",
           "minLength": 10,
           "maxLength": 10,
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-          "description": "Assessment date in ISO YYYY-MM-DD format."
+          "description": "ISO date YYYY-MM-DD."
         },
         "timestamp": {
           "type": "string",
           "minLength": 10,
           "maxLength": 40,
-          "description": "Client ISO timestamp string recorded at submission time for display."
+          "description": "ISO timestamp string of completion."
         },
-        "scoreD": {
-          "type": "integer",
-          "description": "Dominance raw score (range 8 to 32)."
+        "testFormat": {
+          "type": "string",
+          "enum": ["MMI_FORM_A"],
+          "description": "Assessment methodology identifier."
         },
-        "scoreI": {
-          "type": "integer",
-          "description": "Influence raw score (range 8 to 32)."
-        },
-        "scoreS": {
-          "type": "integer",
-          "description": "Steadiness raw score (range 8 to 32)."
-        },
-        "scoreC": {
-          "type": "integer",
-          "description": "Compliance raw score (range 8 to 32)."
-        },
+        "mostD": { "type": "integer", "description": "Raw MOST count for D (0-24)." },
+        "mostI": { "type": "integer", "description": "Raw MOST count for I (0-24)." },
+        "mostS": { "type": "integer", "description": "Raw MOST count for S (0-24)." },
+        "mostC": { "type": "integer", "description": "Raw MOST count for C (0-24)." },
+        "leastD": { "type": "integer", "description": "Raw LEAST count for D (0-24)." },
+        "leastI": { "type": "integer", "description": "Raw LEAST count for I (0-24)." },
+        "leastS": { "type": "integer", "description": "Raw LEAST count for S (0-24)." },
+        "leastC": { "type": "integer", "description": "Raw LEAST count for C (0-24)." },
+        "changeD": { "type": "integer", "description": "CHANGE (MOST - LEAST) for D (-24 to +24)." },
+        "changeI": { "type": "integer", "description": "CHANGE (MOST - LEAST) for I (-24 to +24)." },
+        "changeS": { "type": "integer", "description": "CHANGE (MOST - LEAST) for S (-24 to +24)." },
+        "changeC": { "type": "integer", "description": "CHANGE (MOST - LEAST) for C (-24 to +24)." },
+        "scoreD": { "type": "integer", "description": "Summary intensity index for D (0-100)." },
+        "scoreI": { "type": "integer", "description": "Summary intensity index for I (0-100)." },
+        "scoreS": { "type": "integer", "description": "Summary intensity index for S (0-100)." },
+        "scoreC": { "type": "integer", "description": "Summary intensity index for C (0-100)." },
         "profileType": {
           "type": "string",
           "enum": ["D", "I", "S", "C", "DI", "ID", "DC", "CD", "IS", "SI", "SC", "CS", "DS", "SD", "IC", "CI"],
-          "description": "Computed 16-type DISC behavioral profile code."
+          "description": "Mirror / Overall profile code derived from Graph 3 (CHANGE)."
+        },
+        "publicProfileType": {
+          "type": "string",
+          "enum": ["D", "I", "S", "C", "DI", "ID", "DC", "CD", "IS", "SI", "SC", "CS", "DS", "SD", "IC", "CI"],
+          "description": "Mask / Public Self profile code derived from Graph 1 (MOST)."
+        },
+        "coreProfileType": {
+          "type": "string",
+          "enum": ["D", "I", "S", "C", "DI", "ID", "DC", "CD", "IS", "SI", "SC", "CS", "DS", "SD", "IC", "CI"],
+          "description": "Core / Private Self profile code derived from Graph 2 (LEAST)."
         },
         "answers": {
           "type": "array",
-          "description": "Fixed 32-element list of integer answers (1 to 4) corresponding to Q1 through Q32."
+          "description": "Flattened 48-element integer list [b1_most, b1_least, ..., b24_most, b24_least] with option indices 0..3."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Immutable server timestamp set on creation."
+          "description": "Server timestamp of creation."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp updated on every write."
+          "description": "Server timestamp of last update."
         }
       },
       "required": [
@@ -89,36 +109,52 @@
         "ownerId",
         "submittedByEmail",
         "participantName",
+        "gender",
         "roleDepartment",
         "assessmentDate",
         "timestamp",
+        "testFormat",
+        "mostD",
+        "mostI",
+        "mostS",
+        "mostC",
+        "leastD",
+        "leastI",
+        "leastS",
+        "leastC",
+        "changeD",
+        "changeI",
+        "changeS",
+        "changeC",
         "scoreD",
         "scoreI",
         "scoreS",
         "scoreC",
         "profileType",
+        "publicProfileType",
+        "coreProfileType",
         "answers",
         "createdAt",
         "updatedAt"
       ]
     },
     "AdminUser": {
-      "title": "Admin User Record",
-      "description": "Authorized dashboard administrator UID granted cross-user read and management access.",
+      "title": "Dashboard Administrator",
+      "description": "Authorized HR/Admin UID with full read and delete privileges across all participant assessments.",
       "type": "object",
       "properties": {
         "email": {
           "type": "string",
           "minLength": 3,
           "maxLength": 254,
-          "description": "Verified email address of the admin user."
+          "description": "Administrator email address."
         },
         "addedBy": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID of the administrator who created this record."
+          "description": "UID of admin who granted access."
         },
         "createdAt": {
           "type": "string",
@@ -132,11 +168,11 @@
   "firestore": {
     "/assessments/{assessmentId}": {
       "schema": { "$ref": "#/entities/Assessment" },
-      "description": "Shared collection of DISC assessment records. Authenticated verified users can create and read/delete their own submissions; admins can view, export, and manage all submissions in real time."
+      "description": "Central real-time DISC MMI Form A assessment submissions across all participants and devices."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Trusted role lookup collection defining additional dashboard administrators beyond the bootstrapped admin."
+      "description": "Additional dashboard administrator accounts granted access by the primary admin."
     }
   }
 }

@@ -31,10 +31,12 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-lg shadow-slate-900/10 transition-all duration-150"
           >
             {icon}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <p className="break-words text-sm font-semibold text-slate-900">{toast.title}</p>
               {toast.description && (
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{toast.description}</p>
+                <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-600">
+                  {toast.description}
+                </p>
               )}
             </div>
             <button

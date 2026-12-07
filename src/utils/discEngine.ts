@@ -1,15 +1,19 @@
-import { DIMENSION_ORDER, DISC_PROFILES, DISC_QUESTIONS } from '../data/discData';
+import { DIMENSION_ORDER, DISC_BLOCKS, DISC_PROFILES } from '../data/discData';
 import type {
   AssessmentRecord,
+  DiscAnswerMap,
   DiscDimension,
+  DiscGraphMetrics,
   DiscScores,
+  GenderOption,
   ProfileCode,
   ScoreCategory,
 } from '../types/disc';
 
 export const STORAGE_KEYS = {
-  RECORDS: 'disc_assessment_records_v1',
-  INITIALIZED: 'disc_assessment_initialized_v1',
+  RECORDS: 'disc_assessment_records_v2_mmi',
+  LEGACY_RECORDS: 'disc_assessment_records_v1',
+  INITIALIZED: 'disc_assessment_initialized_v2',
   WEBHOOK_URL: 'disc_assessment_webhook_url_v1',
 } as const;
 
@@ -30,78 +34,273 @@ export function generateRecordId(): string {
   return `DISC-${datePart}-${randomPart}`;
 }
 
-export function calculateScores(answers: Record<number, number>): DiscScores {
-  const scores: DiscScores = { D: 0, I: 0, S: 0, C: 0 };
-  for (const q of DISC_QUESTIONS) {
-    const val = answers[q.id];
-    if (typeof val === 'number' && val >= 1 && val <= 4) {
-      scores[q.dimension] += val;
-    }
-  }
-  return scores;
+// Kurva konversi standar DISC 24-soal ke skala grafik bipolar (-8 s.d. +8, garis tengah 0)
+const MOST_TO_GRAPH1: number[] = [
+  -7.5, // 0
+  -6.2, // 1
+  -4.8, // 2
+  -3.5, // 3
+  -2.3, // 4
+  -1.1, // 5
+  0.0,  // 6 (rata-rata 24/4)
+  1.2,  // 7
+  2.3,  // 8
+  3.4,  // 9
+  4.4,  // 10
+  5.3,  // 11
+  6.0,  // 12
+  6.6,  // 13
+  7.1,  // 14
+  7.5,  // 15
+  7.8,  // 16
+  8.0,  // 17+
+];
+
+// Grafik 2 (LEAST / Core Private Self) berskala TERBALIK: semakin kecil Least = semakin kuat sifat asli
+const LEAST_TO_GRAPH2: number[] = [
+  8.0,  // 0
+  6.8,  // 1
+  5.4,  // 2
+  4.0,  // 3
+  2.6,  // 4
+  1.3,  // 5
+  0.0,  // 6 (rata-rata 24/4)
+  -1.2, // 7
+  -2.4, // 8
+  -3.5, // 9
+  -4.6, // 10
+  -5.5, // 11
+  -6.3, // 12
+  -6.9, // 13
+  -7.4, // 14
+  -7.8, // 15
+  -8.0, // 16+
+];
+
+// Grafik 3 (CHANGE = MOST - LEAST) simetris terhadap garis tengah 0
+const ABS_CHANGE_TO_GRAPH3: number[] = [
+  0.0, // 0
+  0.8, // 1
+  1.5, // 2
+  2.2, // 3
+  2.9, // 4
+  3.5, // 5
+  4.1, // 6
+  4.7, // 7
+  5.2, // 8
+  5.7, // 9
+  6.2, // 10
+  6.6, // 11
+  7.0, // 12
+  7.3, // 13
+  7.5, // 14
+  7.7, // 15
+  8.0, // 16+
+];
+
+export function mapMostToGraph1(rawMost: number): number {
+  const idx = Math.max(0, Math.min(MOST_TO_GRAPH1.length - 1, Math.round(rawMost)));
+  return MOST_TO_GRAPH1[idx];
 }
 
-export function getScoreCategory(score: number): ScoreCategory {
-  if (score >= 24) return 'Tinggi';
-  if (score >= 17) return 'Sedang';
+export function mapLeastToGraph2(rawLeast: number): number {
+  const idx = Math.max(0, Math.min(LEAST_TO_GRAPH2.length - 1, Math.round(rawLeast)));
+  return LEAST_TO_GRAPH2[idx];
+}
+
+export function mapChangeToGraph3(rawChange: number): number {
+  const sign = rawChange < 0 ? -1 : 1;
+  const absVal = Math.abs(Math.round(rawChange));
+  const idx = Math.max(0, Math.min(ABS_CHANGE_TO_GRAPH3.length - 1, absVal));
+  const mapped = ABS_CHANGE_TO_GRAPH3[idx] * sign;
+  return mapped === 0 ? 0 : mapped;
+}
+
+export function graphPointToIntensity(point: number): number {
+  const clamped = Math.max(-8, Math.min(8, point));
+  return Math.round(((clamped + 8) / 16) * 100);
+}
+
+export function computeGraphMetricsFromTotals(
+  most: DiscScores,
+  least: DiscScores
+): DiscGraphMetrics {
+  const change: DiscScores = {
+    D: most.D - least.D,
+    I: most.I - least.I,
+    S: most.S - least.S,
+    C: most.C - least.C,
+  };
+
+  const graph1: DiscScores = {
+    D: mapMostToGraph1(most.D),
+    I: mapMostToGraph1(most.I),
+    S: mapMostToGraph1(most.S),
+    C: mapMostToGraph1(most.C),
+  };
+
+  const graph2: DiscScores = {
+    D: mapLeastToGraph2(least.D),
+    I: mapLeastToGraph2(least.I),
+    S: mapLeastToGraph2(least.S),
+    C: mapLeastToGraph2(least.C),
+  };
+
+  const graph3: DiscScores = {
+    D: mapChangeToGraph3(change.D),
+    I: mapChangeToGraph3(change.I),
+    S: mapChangeToGraph3(change.S),
+    C: mapChangeToGraph3(change.C),
+  };
+
+  const intensity: DiscScores = {
+    D: graphPointToIntensity(graph3.D),
+    I: graphPointToIntensity(graph3.I),
+    S: graphPointToIntensity(graph3.S),
+    C: graphPointToIntensity(graph3.C),
+  };
+
+  return { most, least, change, graph1, graph2, graph3, intensity };
+}
+
+export function calculateMmiScores(answers: DiscAnswerMap): DiscGraphMetrics {
+  const most: DiscScores = { D: 0, I: 0, S: 0, C: 0 };
+  const least: DiscScores = { D: 0, I: 0, S: 0, C: 0 };
+
+  for (const block of DISC_BLOCKS) {
+    const entry = answers[block.id];
+    if (!entry) continue;
+    if (entry.most !== null && entry.most >= 0 && entry.most <= 3) {
+      const opt = block.options[entry.most];
+      if (opt) most[opt.dimension] += 1;
+    }
+    if (entry.least !== null && entry.least >= 0 && entry.least <= 3) {
+      const opt = block.options[entry.least];
+      if (opt) least[opt.dimension] += 1;
+    }
+  }
+
+  return computeGraphMetricsFromTotals(most, least);
+}
+
+export function getRecordMetrics(record: AssessmentRecord): DiscGraphMetrics {
+  if (record.testFormat === 'LEGACY_LIKERT') {
+    // Graceful adaptation for older Likert records (8..32) so charts still render cleanly
+    const mapLegacyPoint = (val: number) =>
+      Number(Math.max(-8, Math.min(8, ((val - 20) / 12) * 8)).toFixed(1));
+    const g: DiscScores = {
+      D: mapLegacyPoint(record.scores.D),
+      I: mapLegacyPoint(record.scores.I),
+      S: mapLegacyPoint(record.scores.S),
+      C: mapLegacyPoint(record.scores.C),
+    };
+    const intensity: DiscScores = {
+      D: graphPointToIntensity(g.D),
+      I: graphPointToIntensity(g.I),
+      S: graphPointToIntensity(g.S),
+      C: graphPointToIntensity(g.C),
+    };
+    return {
+      most: record.mostScores,
+      least: record.leastScores,
+      change: record.changeScores,
+      graph1: g,
+      graph2: g,
+      graph3: g,
+      intensity,
+    };
+  }
+  return computeGraphMetricsFromTotals(record.mostScores, record.leastScores);
+}
+
+export function getGraphPointCategory(point: number): ScoreCategory {
+  if (point >= 2.0) return 'Tinggi';
+  if (point >= -1.9) return 'Sedang';
   return 'Rendah';
 }
 
-export function getScorePercentage(score: number): number {
-  return Math.round((score / 32) * 100);
+export function getScoreCategory(intensityOrChange: number): ScoreCategory {
+  if (intensityOrChange >= 63) return 'Tinggi';
+  if (intensityOrChange >= 38) return 'Sedang';
+  return 'Rendah';
 }
 
-export function determineProfileType(scores: DiscScores): ProfileCode {
-  const ranked: Array<{ dim: DiscDimension; score: number }> = DIMENSION_ORDER.map((dim) => ({
+export function determineProfileFromGraph(graph: DiscScores): ProfileCode {
+  const ranked: Array<{ dim: DiscDimension; value: number }> = DIMENSION_ORDER.map((dim) => ({
     dim,
-    score: scores[dim],
+    value: graph[dim],
   })).sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
+    if (b.value !== a.value) return b.value - a.value;
     return DIMENSION_ORDER.indexOf(a.dim) - DIMENSION_ORDER.indexOf(b.dim);
   });
 
   const first = ranked[0];
   const second = ranked[1];
 
-  // Jika dimensi pertama dominan jelas (selisih >= 4) atau dimensi kedua di bawah batas tengah 20
-  if (first.score - second.score >= 4 || second.score < 20) {
+  // Jika dimensi kedua berada di bawah garis tengah (<= 0) atau terpaut jauh (>= 2.5 poin) -> profil tunggal
+  if (second.value <= 0 || first.value - second.value >= 2.5) {
     return first.dim;
   }
 
   return `${first.dim}${second.dim}` as ProfileCode;
 }
 
-// Bangun 32 jawaban terkalibrasi untuk pola target dimensi tertentu (untuk simulasi cepat & data awal)
-function buildWeightedAnswers(weights: Record<DiscDimension, number>, seedOffset = 0): Record<number, number> {
-  const answers: Record<number, number> = {};
-  DISC_QUESTIONS.forEach((q, idx) => {
-    const base = weights[q.dimension]; // 1.2 .. 3.9
-    // Variasi natural deterministik/pseudo-random ringan agar tampak realistis
-    const jitter = ((idx * 7 + seedOffset * 3) % 3) - 1; // -1, 0, +1
-    const raw = Math.round(base + jitter * 0.45);
-    answers[q.id] = Math.max(1, Math.min(4, raw));
-  });
+export function countCompletedBlocks(answers: DiscAnswerMap): number {
+  let count = 0;
+  for (const block of DISC_BLOCKS) {
+    const ans = answers[block.id];
+    if (
+      ans &&
+      ans.most !== null &&
+      ans.least !== null &&
+      ans.most !== ans.least
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export function formatSignedNumber(val: number): string {
+  if (val > 0) return `+${val}`;
+  return String(val);
+}
+
+// Bangun 24 jawaban M/L realistis untuk simulasi uji coba cepat
+function buildWeightedMmiAnswers(
+  weights: Record<DiscDimension, number>,
+  randomness = 0.55
+): DiscAnswerMap {
+  const answers: DiscAnswerMap = {};
+
+  for (const block of DISC_BLOCKS) {
+    const scored = block.options.map((opt) => ({
+      index: opt.index,
+      val: weights[opt.dimension] + (Math.random() - 0.5) * randomness,
+    }));
+    scored.sort((a, b) => b.val - a.val);
+    answers[block.id] = {
+      most: scored[0].index,
+      least: scored[scored.length - 1].index,
+    };
+  }
+
   return answers;
 }
 
-export function generateSimulatedAnswers(): Record<number, number> {
+export function generateSimulatedAnswers(): DiscAnswerMap {
   const presets: Array<Record<DiscDimension, number>> = [
-    { D: 3.7, I: 3.3, S: 1.9, C: 2.2 }, // DI
-    { D: 2.0, I: 3.8, S: 2.8, C: 1.8 }, // I / IS
-    { D: 1.8, I: 2.2, S: 3.7, C: 3.4 }, // SC
-    { D: 3.4, I: 1.7, S: 2.0, C: 3.6 }, // CD / DC
-    { D: 3.8, I: 2.1, S: 1.8, C: 2.1 }, // D
-    { D: 1.9, I: 3.3, S: 3.5, C: 2.0 }, // SI
-    { D: 2.1, I: 3.4, S: 1.9, C: 3.3 }, // IC / CI
-    { D: 3.3, I: 1.9, S: 3.2, C: 2.1 }, // DS / SD
+    { D: 1.0, I: 0.72, S: 0.25, C: 0.35 }, // DI
+    { D: 0.35, I: 1.0, S: 0.65, C: 0.2 }, // IS
+    { D: 0.2, I: 0.3, S: 0.95, C: 0.8 }, // SC
+    { D: 0.85, I: 0.18, S: 0.3, C: 0.95 }, // CD
+    { D: 1.0, I: 0.35, S: 0.25, C: 0.4 }, // D
+    { D: 0.25, I: 0.8, S: 0.95, C: 0.35 }, // SI
+    { D: 0.3, I: 0.9, S: 0.22, C: 0.82 }, // IC
+    { D: 0.9, I: 0.25, S: 0.78, C: 0.32 }, // DS
   ];
   const chosen = presets[Math.floor(Math.random() * presets.length)];
-  const answers: Record<number, number> = {};
-  for (const q of DISC_QUESTIONS) {
-    const noise = (Math.random() - 0.5) * 1.1;
-    answers[q.id] = Math.max(1, Math.min(4, Math.round(chosen[q.dimension] + noise)));
-  }
-  return answers;
+  return buildWeightedMmiAnswers(chosen, 0.5);
 }
 
 export function createSampleRecords(): AssessmentRecord[] {
@@ -110,54 +309,54 @@ export function createSampleRecords(): AssessmentRecord[] {
     daysAgo: number;
     hour: number;
     name: string;
+    gender: GenderOption;
     role: string;
     weights: Record<DiscDimension, number>;
-    seed: number;
   }> = [
     {
       id: 'DISC-20261201-A104',
       daysAgo: 5,
       hour: 9,
       name: 'Aditya Pratama',
+      gender: 'Pria',
       role: 'VP Operasional & Strategi',
-      weights: { D: 3.7, I: 3.3, S: 1.9, C: 2.2 },
-      seed: 1,
+      weights: { D: 1.0, I: 0.78, S: 0.2, C: 0.35 },
     },
     {
       id: 'DISC-20261202-B219',
       daysAgo: 4,
       hour: 11,
       name: 'Nadia Kusumawardhani',
+      gender: 'Wanita',
       role: 'Manajer Pengembangan Bisnis',
-      weights: { D: 2.4, I: 3.8, S: 3.1, C: 1.9 },
-      seed: 2,
+      weights: { D: 0.4, I: 1.0, S: 0.72, C: 0.2 },
     },
     {
       id: 'DISC-20261203-C342',
       daysAgo: 3,
       hour: 14,
       name: 'Rendra Wijaya',
+      gender: 'Pria',
       role: 'Lead Quality Assurance & Audit',
-      weights: { D: 2.1, I: 1.7, S: 2.6, C: 3.8 },
-      seed: 3,
+      weights: { D: 0.35, I: 0.18, S: 0.65, C: 1.0 },
     },
     {
       id: 'DISC-20261204-D488',
       daysAgo: 2,
       hour: 10,
       name: 'Siti Rahmawati',
+      gender: 'Wanita',
       role: 'People Partner / HRD',
-      weights: { D: 1.7, I: 2.9, S: 3.7, C: 2.6 },
-      seed: 4,
+      weights: { D: 0.2, I: 0.7, S: 1.0, C: 0.45 },
     },
     {
       id: 'DISC-20261205-E591',
       daysAgo: 1,
       hour: 15,
       name: 'Budi Santoso',
+      gender: 'Pria',
       role: 'Kepala Keuangan & Risiko',
-      weights: { D: 3.3, I: 1.8, S: 2.1, C: 3.5 },
-      seed: 5,
+      weights: { D: 0.9, I: 0.18, S: 0.32, C: 0.95 },
     },
   ];
 
@@ -169,18 +368,24 @@ export function createSampleRecords(): AssessmentRecord[] {
     const m = String(dt.getMonth() + 1).padStart(2, '0');
     const d = String(dt.getDate()).padStart(2, '0');
 
-    const answers = buildWeightedAnswers(spec.weights, spec.seed);
-    const scores = calculateScores(answers);
-    const profileType = determineProfileType(scores);
+    const answers = buildWeightedMmiAnswers(spec.weights, 0.35);
+    const metrics = calculateMmiScores(answers);
 
     return {
       id: spec.id,
       timestamp: dt.toISOString(),
       participantName: spec.name,
+      gender: spec.gender,
       roleDepartment: spec.role,
       assessmentDate: `${y}-${m}-${d}`,
-      scores,
-      profileType,
+      testFormat: 'MMI_FORM_A',
+      mostScores: metrics.most,
+      leastScores: metrics.least,
+      changeScores: metrics.change,
+      scores: metrics.intensity,
+      profileType: determineProfileFromGraph(metrics.graph3),
+      publicProfileType: determineProfileFromGraph(metrics.graph1),
+      coreProfileType: determineProfileFromGraph(metrics.graph2),
       answers,
     };
   });
@@ -200,8 +405,9 @@ export function loadStoredRecords(): AssessmentRecord[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        // Keep only genuine user-submitted local records (strip legacy auto-seeded sample rows)
-        return (parsed as AssessmentRecord[]).filter((r) => !SAMPLE_RECORD_IDS.has(r.id));
+        return (parsed as AssessmentRecord[]).filter(
+          (r) => !SAMPLE_RECORD_IDS.has(r.id) && r.testFormat === 'MMI_FORM_A'
+        );
       }
     }
     return [];
@@ -245,23 +451,43 @@ export function formatTimestamp(isoTimestamp: string): string {
 
 export function buildTextSummary(record: AssessmentRecord): string {
   const insight = DISC_PROFILES[record.profileType];
+  const publicInsight = DISC_PROFILES[record.publicProfileType];
+  const coreInsight = DISC_PROFILES[record.coreProfileType];
+  const metrics = getRecordMetrics(record);
+
   const lines = [
     '====================================================',
-    'LAPORAN RINGKAS ASESMEN PERILAKU DISC',
+    'LAPORAN ANALISIS PERILAKU DISC (MMI FORM A · 24 SOAL)',
     '====================================================',
     `ID Laporan      : ${record.id}`,
     `Nama Peserta    : ${record.participantName}`,
+    `Jenis Kelamin   : ${record.gender || '-'}`,
     `Jabatan/Divisi  : ${record.roleDepartment || '-'}`,
     `Tanggal Asesmen : ${formatIndonesianDate(record.assessmentDate)}`,
     '',
-    'RINGKASAN SKOR DIMENSI (Skala 8–32, Batas Tengah 20)',
-    `- Dominance (D)  : ${record.scores.D}/32 (${getScorePercentage(record.scores.D)}%) — ${getScoreCategory(record.scores.D)}`,
-    `- Influence (I)  : ${record.scores.I}/32 (${getScorePercentage(record.scores.I)}%) — ${getScoreCategory(record.scores.I)}`,
-    `- Steadiness (S) : ${record.scores.S}/32 (${getScorePercentage(record.scores.S)}%) — ${getScoreCategory(record.scores.S)}`,
-    `- Compliance (C) : ${record.scores.C}/32 (${getScorePercentage(record.scores.C)}%) — ${getScoreCategory(record.scores.C)}`,
+    'TABEL TALLY SKOR (MOST / LEAST / CHANGE):',
+    `  MOST (M)     : D=${metrics.most.D}, I=${metrics.most.I}, S=${metrics.most.S}, C=${metrics.most.C} (Total 24)`,
+    `  LEAST (L)    : D=${metrics.least.D}, I=${metrics.least.I}, S=${metrics.least.S}, C=${metrics.least.C} (Total 24)`,
+    `  CHANGE (M-L) : D=${formatSignedNumber(metrics.change.D)}, I=${formatSignedNumber(metrics.change.I)}, S=${formatSignedNumber(metrics.change.S)}, C=${formatSignedNumber(metrics.change.C)}`,
     '',
-    `TIPE PROFIL     : ${insight.code} — ${insight.archetype}`,
-    `Gambaran Umum   : ${insight.overview}`,
+    'RINGKASAN 3 GRAFIK KLASIK DISC (Garis Tengah = 0, Skala -8 s.d. +8):',
+    `  Grafik 1 · Mask / Public Self (MOST)       : ${publicInsight.code} — ${publicInsight.classicalPattern} (${publicInsight.archetype})`,
+    `  Grafik 2 · Core / Private Self (LEAST)     : ${coreInsight.code} — ${coreInsight.classicalPattern} (${coreInsight.archetype})`,
+    `  Grafik 3 · Mirror / Perceived Self (CHANGE): ${insight.code} — ${insight.classicalPattern} (${insight.archetype})`,
+    '',
+    'GAMBARAN KEPRIBADIAN:',
+    `  1. Kepribadian yang biasa ditunjukan (${publicInsight.classicalPattern} · G1):`,
+    ...publicInsight.traits.map((t) => `     - ${t}`),
+    `  2. Kepribadian ketika dibawah tekanan (${coreInsight.classicalPattern} · G2):`,
+    ...coreInsight.underPressureTraits.map((t) => `     - ${t}`),
+    `  3. Kepribadian asli yang tersembunyi (${insight.classicalPattern} · G3):`,
+    ...insight.traits.map((t) => `     - ${t}`),
+    '',
+    `DESKRIPSI KEPRIBADIAN (${insight.classicalPattern} · ${insight.code}):`,
+    insight.personalityDescription,
+    '',
+    'PROFESI YANG COCOK:',
+    `  ${insight.suitableProfessions.join(', ')}.`,
     '',
     'KEKUATAN UTAMA:',
     ...insight.strengths.map((s) => `  • ${s}`),
@@ -271,6 +497,10 @@ export function buildTextSummary(record: AssessmentRecord): string {
     '',
     'AREA PENGEMBANGAN (BLIND SPOTS):',
     ...insight.blindSpots.map((b) => `  • ${b}`),
+    '',
+    'CATATAN:',
+    '  • Kepribadian Alami: Adalah kepribadian asli seseorang sesuai jati dirinya. Kepribadian ini juga yang biasanya muncul ketika stres atau di bawah tekanan. Berperilaku sesuai kepribadian ini bisa membuat lebih rileks dan bisa memunculkan potensi maksimal.',
+    '  • Kepribadian Adaptif: Adalah kepribadian yang diperlihatkan ketika merasa diamati atau ketika Anda merasa bahwa Anda perlu bersikap tertentu sesuai kondisi. Kepribadian ini tidak alami. Seseorang yang terus menerus menunjukkan kepribadian ini dalam waktu lama cenderung gampang stres dan tidak bekerja maksimal.',
     '',
     '----------------------------------------------------',
     'DISC Behavioral Assessment & Analytics Dashboard',
@@ -287,61 +517,96 @@ function escapeCsvCell(value: string | number): string {
   return str;
 }
 
-export function exportRecordsToCSV(records: AssessmentRecord[]): void {
-  const questionHeaders = Array.from({ length: 32 }, (_, i) => `Q${i + 1}`);
+export function buildCsvContent(records: AssessmentRecord[]): string {
+  const blockHeaders: string[] = [];
+  for (let b = 1; b <= 24; b++) {
+    blockHeaders.push(`No${b}_M`, `No${b}_L`);
+  }
+
   const headers = [
     'No',
     'ID',
     'Timestamp',
     'Nama Lengkap',
+    'Jenis Kelamin',
     'Jabatan/Divisi/Instansi',
     'Tanggal Asesmen',
-    'Skor D',
-    'Skor I',
-    'Skor S',
-    'Skor C',
-    'Kategori D',
-    'Kategori I',
-    'Kategori S',
-    'Kategori C',
-    'Tipe Profil',
+    'Format Tes',
+    'MOST D',
+    'MOST I',
+    'MOST S',
+    'MOST C',
+    'LEAST D',
+    'LEAST I',
+    'LEAST S',
+    'LEAST C',
+    'CHANGE D',
+    'CHANGE I',
+    'CHANGE S',
+    'CHANGE C',
+    'Profil Mask (G1)',
+    'Profil Core (G2)',
+    'Profil Mirror (G3)',
     'Arketipe Profil',
-    ...questionHeaders,
+    ...blockHeaders,
   ];
 
   const rows = records.map((rec, index) => {
     const insight = DISC_PROFILES[rec.profileType];
-    const qValues = Array.from({ length: 32 }, (_, i) => rec.answers[i + 1] ?? '');
+    const blockValues: Array<string | number> = [];
+    for (let b = 1; b <= 24; b++) {
+      const ans = rec.answers[b];
+      if (ans && ans.most !== null && ans.least !== null) {
+        const block = DISC_BLOCKS[b - 1];
+        const mDim = block?.options[ans.most]?.dimension ?? '';
+        const lDim = block?.options[ans.least]?.dimension ?? '';
+        blockValues.push(`${ans.most + 1}(${mDim})`, `${ans.least + 1}(${lDim})`);
+      } else {
+        blockValues.push('', '');
+      }
+    }
+
     return [
       index + 1,
       rec.id,
       rec.timestamp,
       rec.participantName,
+      rec.gender || '',
       rec.roleDepartment || '',
       rec.assessmentDate,
-      rec.scores.D,
-      rec.scores.I,
-      rec.scores.S,
-      rec.scores.C,
-      getScoreCategory(rec.scores.D),
-      getScoreCategory(rec.scores.I),
-      getScoreCategory(rec.scores.S),
-      getScoreCategory(rec.scores.C),
+      rec.testFormat === 'MMI_FORM_A' ? 'MMI Form A (24 M/L)' : 'Legacy Likert',
+      rec.mostScores.D,
+      rec.mostScores.I,
+      rec.mostScores.S,
+      rec.mostScores.C,
+      rec.leastScores.D,
+      rec.leastScores.I,
+      rec.leastScores.S,
+      rec.leastScores.C,
+      rec.changeScores.D,
+      rec.changeScores.I,
+      rec.changeScores.S,
+      rec.changeScores.C,
+      rec.publicProfileType,
+      rec.coreProfileType,
       rec.profileType,
       insight.archetype,
-      ...qValues,
+      ...blockValues,
     ]
       .map(escapeCsvCell)
       .join(',');
   });
 
-  // UTF-8 BOM agar Excel membaca karakter dan kolom dengan rapi
-  const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+  return '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+}
+
+export function exportRecordsToCSV(records: AssessmentRecord[]): void {
+  const csvContent = buildCsvContent(records);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `Rekap_Asesmen_DISC_${getTodayIsoDate()}.csv`;
+  link.download = `Rekap_Asesmen_DISC_MMI_${getTodayIsoDate()}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -371,9 +636,16 @@ export async function sendRecordToWebhook(
     id: record.id,
     timestamp: record.timestamp,
     participantName: record.participantName,
+    gender: record.gender,
     roleDepartment: record.roleDepartment,
     assessmentDate: record.assessmentDate,
+    testFormat: record.testFormat,
+    mostScores: record.mostScores,
+    leastScores: record.leastScores,
+    changeScores: record.changeScores,
     scores: record.scores,
+    publicProfileType: record.publicProfileType,
+    coreProfileType: record.coreProfileType,
     profileType: record.profileType,
     archetype: insight.archetype,
     answers: record.answers,
