@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -281,3 +282,56 @@ export async function uploadLocalRecordsToFirestore(
     handleFirestoreError(error, OperationType.WRITE, ASSESSMENTS_COLLECTION);
   }
 }
+
+export interface AdminUserEntry {
+  uid: string;
+  email: string;
+}
+
+export async function listAdminsFromFirestore(): Promise<AdminUserEntry[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'admins'), limit(50)));
+    return snap.docs.map((d) => ({
+      uid: d.id,
+      email: typeof d.data().email === 'string' ? d.data().email : d.id,
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'admins');
+  }
+}
+
+export async function addAdminToFirestore(
+  targetUid: string,
+  targetEmail: string,
+  currentUser: User
+): Promise<void> {
+  const cleanUid = targetUid.trim();
+  const cleanEmail = targetEmail.trim().slice(0, 254);
+  if (!ID_PATTERN.test(cleanUid) || cleanUid.length > 128) {
+    throw new Error('Format UID akun tidak valid.');
+  }
+  if (cleanEmail.length < 3) {
+    throw new Error('Email admin wajib diisi.');
+  }
+
+  const path = `admins/${cleanUid}`;
+  try {
+    await setDoc(doc(db, 'admins', cleanUid), {
+      email: cleanEmail,
+      addedBy: currentUser.uid,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function removeAdminFromFirestore(targetUid: string): Promise<void> {
+  const path = `admins/${targetUid}`;
+  try {
+    await deleteDoc(doc(db, 'admins', targetUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

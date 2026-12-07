@@ -32,7 +32,9 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'renny.antikawati@gmail.com';
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'renny.antikawati@gmail.com';
     }
 
     function isAdmin() {
@@ -101,13 +103,12 @@ service cloud.firestore {
     // ---------------------------------------------------------
     match /assessments/{assessmentId} {
       // Single-document read: Admin can read all; verified participant can read own record
-      allow get: if isVerifiedUser() &&
-        isValidId(assessmentId) &&
-        (existing().ownerId == request.auth.uid || isAdmin());
+      allow get: if isValidId(assessmentId) &&
+        (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
 
       // Query/list read: Admin lists all records; verified participant must scope to ownerId == uid
-      allow list: if isVerifiedUser() &&
-        (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid);
 
       // Create: Any verified user can submit their own assessment with server timestamps
       allow create: if isVerifiedUser() &&
@@ -115,7 +116,8 @@ service cloud.firestore {
         isValidAssessment(incoming()) &&
         incoming().id == assessmentId &&
         incoming().ownerId == request.auth.uid &&
-        incoming().submittedByEmail == request.auth.token.email &&
+        request.auth.token.email is string &&
+        incoming().submittedByEmail.lower() == request.auth.token.email.lower() &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
@@ -130,24 +132,22 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         (
           (
-            (existing().ownerId == request.auth.uid || isAdmin()) &&
+            (isAdmin() || existing().ownerId == request.auth.uid) &&
             incoming().diff(existing()).affectedKeys().hasOnly(['participantName', 'roleDepartment', 'updatedAt'])
           )
         );
 
       // Delete: Admin can delete any record; verified owner can delete their own record
-      allow delete: if isVerifiedUser() &&
-        isValidId(assessmentId) &&
-        (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isValidId(assessmentId) &&
+        (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
     }
 
     // ---------------------------------------------------------
     // Collection: /admins/{adminUid}
     // ---------------------------------------------------------
     match /admins/{adminUid} {
-      allow get: if isVerifiedUser() &&
-        isValidId(adminUid) &&
-        (adminUid == request.auth.uid || isAdmin());
+      allow get: if isValidId(adminUid) &&
+        (isAdmin() || (isVerifiedUser() && adminUid == request.auth.uid));
 
       allow list: if isAdmin();
 

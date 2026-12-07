@@ -32,12 +32,16 @@ import {
   sendRecordToWebhook,
 } from './utils/discEngine';
 import {
+  addAdminToFirestore,
   checkIsAdminUser,
   createAssessmentInFirestore,
   deleteAssessmentFromFirestore,
   deleteBulkAssessmentsFromFirestore,
+  listAdminsFromFirestore,
+  removeAdminFromFirestore,
   subscribeToAssessments,
   uploadLocalRecordsToFirestore,
+  type AdminUserEntry,
 } from './utils/firestoreDb';
 import {
   getDriveAccessToken,
@@ -77,6 +81,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [admins, setAdmins] = useState<AdminUserEntry[]>([]);
   const [isLoggingInCloud, setIsLoggingInCloud] = useState(false);
   const [isMigratingLocal, setIsMigratingLocal] = useState(false);
 
@@ -92,14 +97,11 @@ export default function App() {
   // Pending record awaiting Google Sign-In so every participant saves to the shared cloud DB
   const [pendingSignInRecord, setPendingSignInRecord] = useState<AssessmentRecord | null>(null);
 
-  // Active records displayed across dashboard (Cloud Firestore when signed in; Local when offline)
-  const records = authUser ? cloudRecords : localRecords;
+  // Active records come strictly from the central Cloud Firestore database once signed in
+  const records = authUser ? cloudRecords : [];
 
   // Selected record for Tab 3
-  const [activeRecordId, setActiveRecordId] = useState<string | null>(() => {
-    const initial = loadStoredRecords();
-    return initial.length > 0 ? initial[0].id : null;
-  });
+  const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
 
   // Draft participant identity & answers
   const [draft, setDraft] = useState<ParticipantDraft>(() => ({
@@ -169,6 +171,16 @@ export default function App() {
       const adminFlag = await checkIsAdminUser(authUser);
       if (cancelled) return;
       setIsAdmin(adminFlag);
+      if (adminFlag) {
+        try {
+          const list = await listAdminsFromFirestore();
+          if (!cancelled) setAdmins(list);
+        } catch {
+          // ignore if admin list cannot be read
+        }
+      } else {
+        setAdmins([]);
+      }
 
       unsubscribeSnapshot = subscribeToAssessments({
         user: authUser,
@@ -720,10 +732,52 @@ export default function App() {
     }
   }, []);
 
+  const handleAddAdmin = useCallback(
+    async (uid: string, email: string) => {
+      if (!authUser || !isAdmin) return;
+      try {
+        await addAdminToFirestore(uid, email, authUser);
+        const updated = await listAdminsFromFirestore();
+        setAdmins(updated);
+        pushToast(
+          'success',
+          'Admin tambahan aktif',
+          `${email} sekarang dapat melihat seluruh data peserta dari perangkat lain.`
+        );
+      } catch (err) {
+        pushToast(
+          'error',
+          'Gagal menambahkan Admin',
+          err instanceof Error ? err.message : 'Periksa format UID dan email.'
+        );
+      }
+    },
+    [authUser, isAdmin, pushToast]
+  );
+
+  const handleRemoveAdmin = useCallback(
+    async (uid: string) => {
+      if (!authUser || !isAdmin) return;
+      try {
+        await removeAdminFromFirestore(uid);
+        setAdmins((prev) => prev.filter((a) => a.uid !== uid));
+        pushToast('success', 'Akses Admin dicabut', 'Akun tersebut kembali ke mode peserta biasa.');
+      } catch (err) {
+        pushToast(
+          'error',
+          'Gagal mencabut akses Admin',
+          err instanceof Error ? err.message : 'Terjadi kesalahan.'
+        );
+      }
+    },
+    [authUser, isAdmin, pushToast]
+  );
+
   const cloudStatus: CloudStatusInfo = useMemo(
     () => ({
       signedIn: Boolean(authUser),
       isAdmin,
+      userUid: authUser?.uid || null,
       userName: authUser?.displayName || null,
       userEmail: authUser?.email || null,
       loading: !authReady || (Boolean(authUser) && !cloudLoaded),
@@ -981,6 +1035,9 @@ export default function App() {
             webhookUrl={webhookUrl}
             cloudStatus={cloudStatus}
             driveStatus={driveStatus}
+            admins={admins}
+            onAddAdmin={handleAddAdmin}
+            onRemoveAdmin={handleRemoveAdmin}
             onSignInCloud={handleSignInCloud}
             onSignOutCloud={handleSignOutAll}
             onMigrateLocalToCloud={handleMigrateLocalToCloud}

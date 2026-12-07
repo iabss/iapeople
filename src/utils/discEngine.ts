@@ -186,26 +186,24 @@ export function createSampleRecords(): AssessmentRecord[] {
   });
 }
 
+export const SAMPLE_RECORD_IDS = new Set([
+  'DISC-20261201-A104',
+  'DISC-20261202-B219',
+  'DISC-20261203-C342',
+  'DISC-20261204-D488',
+  'DISC-20261205-E591',
+]);
+
 export function loadStoredRecords(): AssessmentRecord[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.RECORDS);
-    const initialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
-
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed as AssessmentRecord[];
+        // Keep only genuine user-submitted local records (strip legacy auto-seeded sample rows)
+        return (parsed as AssessmentRecord[]).filter((r) => !SAMPLE_RECORD_IDS.has(r.id));
       }
     }
-
-    // Muat data contoh awal HANYA jika database benar-benar belum pernah diinisialisasi
-    if (!initialized) {
-      const samples = createSampleRecords();
-      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(samples));
-      localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
-      return samples;
-    }
-
     return [];
   } catch {
     return [];
