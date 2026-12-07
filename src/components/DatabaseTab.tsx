@@ -1,11 +1,17 @@
 import {
   Check,
+  CloudUpload,
   Code2,
   Copy,
   Database,
   Download,
+  ExternalLink,
   Eye,
+  FileSpreadsheet,
+  FolderSync,
   Link2,
+  LogOut,
+  RefreshCw,
   RotateCcw,
   Search,
   Send,
@@ -36,11 +42,34 @@ import {
   isValidWebhookUrl,
   testWebhookConnection,
 } from '../utils/discEngine';
+import {
+  DEFAULT_DRIVE_FOLDER_ID,
+  DEFAULT_DRIVE_FOLDER_URL,
+  DRIVE_DB_FILENAME,
+} from '../utils/googleDriveDb';
 import { ConfirmDialog } from './ConfirmDialog';
+import { GoogleSignInButton } from './GoogleSignInButton';
+
+export interface DriveStatusInfo {
+  connected: boolean;
+  userName: string | null;
+  userEmail: string | null;
+  folderName: string | null;
+  fileExists: boolean;
+  lastSyncedAt: string | null;
+  isLoggingIn: boolean;
+  isSyncing: boolean;
+}
 
 interface DatabaseTabProps {
   records: AssessmentRecord[];
   webhookUrl: string;
+  driveStatus: DriveStatusInfo;
+  onConnectDrive: () => void;
+  onDisconnectDrive: () => void;
+  onReloadFromDrive: () => void;
+  onSyncToDrive: () => void;
+  onUploadCsvToDrive: () => void;
   onSaveWebhookUrl: (url: string) => void;
   onViewDetail: (id: string) => void;
   onDeleteSingle: (id: string) => void;
@@ -55,11 +84,19 @@ type ConfirmAction =
   | { type: 'single'; id: string; name: string }
   | { type: 'bulk'; ids: string[] }
   | { type: 'resetAll' }
+  | { type: 'syncDrive' }
+  | { type: 'uploadCsvDrive' }
   | null;
 
 export function DatabaseTab({
   records,
   webhookUrl,
+  driveStatus,
+  onConnectDrive,
+  onDisconnectDrive,
+  onReloadFromDrive,
+  onSyncToDrive,
+  onUploadCsvToDrive,
   onSaveWebhookUrl,
   onViewDetail,
   onDeleteSingle,
@@ -200,6 +237,10 @@ export function DatabaseTab({
     } else if (confirmAction.type === 'resetAll') {
       onResetAll();
       setSelectedIds(new Set());
+    } else if (confirmAction.type === 'syncDrive') {
+      onSyncToDrive();
+    } else if (confirmAction.type === 'uploadCsvDrive') {
+      onUploadCsvToDrive();
     }
     setConfirmAction(null);
   };
@@ -269,29 +310,64 @@ export function DatabaseTab({
     }
   };
 
-  const confirmDialogConfig = useMemo(() => {
-    if (!confirmAction) return { title: '', message: '', confirmLabel: 'Hapus' };
+  const confirmDialogConfig = useMemo<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'danger' | 'neutral';
+  }>(() => {
+    const driveSuffix = driveStatus.connected
+      ? ` Perubahan ini juga akan memperbarui file ${DRIVE_DB_FILENAME} di folder Google Drive "${
+          driveStatus.folderName || DEFAULT_DRIVE_FOLDER_ID
+        }".`
+      : '';
+
+    if (!confirmAction) {
+      return { title: '', message: '', confirmLabel: 'Konfirmasi', variant: 'danger' };
+    }
     if (confirmAction.type === 'single') {
       return {
         title: 'Hapus Laporan Peserta',
-        message: `Apakah Anda yakin ingin menghapus data peserta ${confirmAction.name}? Data yang dihapus tidak dapat dipulihkan dari penyimpanan lokal.`,
+        message: `Apakah Anda yakin ingin menghapus data peserta ${confirmAction.name}? Data yang dihapus tidak dapat dipulihkan dari penyimpanan lokal.${driveSuffix}`,
         confirmLabel: 'Ya, Hapus Data',
+        variant: 'danger',
       };
     }
     if (confirmAction.type === 'bulk') {
       return {
         title: `Hapus ${confirmAction.ids.length} Laporan Terpilih`,
-        message: `Apakah Anda yakin ingin menghapus secara permanen ${confirmAction.ids.length} laporan peserta yang dipilih? Statistik dashboard akan diperbarui otomatis.`,
+        message: `Apakah Anda yakin ingin menghapus secara permanen ${confirmAction.ids.length} laporan peserta yang dipilih? Statistik dashboard akan diperbarui otomatis.${driveSuffix}`,
         confirmLabel: `Hapus ${confirmAction.ids.length} Laporan`,
+        variant: 'danger',
+      };
+    }
+    if (confirmAction.type === 'syncDrive') {
+      return {
+        title: 'Sinkronkan Database ke Google Drive',
+        message: `Simpan dan perbarui file "${DRIVE_DB_FILENAME}" di folder Google Drive "${
+          driveStatus.folderName || DEFAULT_DRIVE_FOLDER_ID
+        }" dengan ${records.length} data laporan peserta saat ini?`,
+        confirmLabel: 'Simpan ke Google Drive',
+        variant: 'neutral',
+      };
+    }
+    if (confirmAction.type === 'uploadCsvDrive') {
+      return {
+        title: 'Simpan Rekap CSV ke Folder Google Drive',
+        message: `Unggah file rekap CSV (termasuk rincian Q1–Q32 untuk ${records.length} peserta) langsung ke folder Google Drive "${
+          driveStatus.folderName || DEFAULT_DRIVE_FOLDER_ID
+        }"? Jika file dengan nama tanggal hari ini sudah ada, isinya akan diperbarui.`,
+        confirmLabel: 'Unggah CSV ke Drive',
+        variant: 'neutral',
       };
     }
     return {
       title: 'Reset Seluruh Database Laporan',
-      message:
-        'Tindakan ini akan menghapus seluruh data asesmen peserta yang tersimpan permanen di browser ini. Disarankan untuk melakukan Export CSV terlebih dahulu sebelum melanjutkan.',
+      message: `Tindakan ini akan menghapus seluruh data asesmen peserta yang tersimpan permanen di browser ini.${driveSuffix} Disarankan untuk melakukan Export CSV terlebih dahulu sebelum melanjutkan.`,
       confirmLabel: 'Reset Semua Data',
+      variant: 'danger',
     };
-  }, [confirmAction]);
+  }, [confirmAction, driveStatus.connected, driveStatus.folderName, records.length]);
 
   return (
     <div className="space-y-6">
@@ -299,7 +375,7 @@ export function DatabaseTab({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Penyimpanan Permanen Browser (localStorage) · Pembaruan Real-Time
+            Database Google Drive &amp; Penyimpanan Lokal Browser · Pembaruan Real-Time
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Rekap Permanen &amp; Database Laporan
@@ -327,6 +403,129 @@ export function DatabaseTab({
               <span>Reset Semua Data</span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Google Drive Database Connection Card */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <FolderSync className="h-4 w-4 shrink-0 text-slate-800" />
+              <h2 className="text-base font-semibold text-slate-900">
+                Database Google Drive Terhubung
+              </h2>
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={`text-xs font-semibold ${
+                  driveStatus.connected ? 'text-emerald-700' : 'text-amber-700'
+                }`}
+              >
+                {driveStatus.connected ? 'Terhubung ke Google Drive' : 'Menunggu Login Google'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+              <span>
+                Folder Tujuan:{' '}
+                <strong className="font-medium text-slate-800">
+                  {driveStatus.folderName || 'Folder Database DISC'}
+                </strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-[11px] text-slate-500">
+                ID: {DEFAULT_DRIVE_FOLDER_ID}
+              </span>
+              <span aria-hidden="true">·</span>
+              <a
+                href={DEFAULT_DRIVE_FOLDER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:text-indigo-900 hover:underline"
+              >
+                <span>Buka Folder Drive</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+
+            {driveStatus.connected ? (
+              <p className="text-xs text-slate-500">
+                Akun: <span className="font-medium text-slate-700">{driveStatus.userName}</span>{' '}
+                ({driveStatus.userEmail}) · File database:{' '}
+                <span className="font-mono text-slate-700">{DRIVE_DB_FILENAME}</span>
+                {driveStatus.lastSyncedAt && (
+                  <>
+                    {' '}
+                    · Sinkronisasi terakhir:{' '}
+                    <span className="font-mono tabular-nums text-slate-700">
+                      {formatTimestamp(driveStatus.lastSyncedAt)}
+                    </span>
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="text-xs text-slate-500">
+                Masuk dengan akun Google Anda untuk membaca dan menyimpan seluruh data asesmen DISC
+                langsung ke folder Google Drive di atas.
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {!driveStatus.connected ? (
+              <GoogleSignInButton
+                onClick={onConnectDrive}
+                loading={driveStatus.isLoggingIn}
+                label="Masuk dengan Google"
+              />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onReloadFromDrive}
+                  disabled={driveStatus.isSyncing}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${driveStatus.isSyncing ? 'animate-spin' : ''}`}
+                  />
+                  <span>Muat dari Drive</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction({ type: 'syncDrive' })}
+                  disabled={driveStatus.isSyncing}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <CloudUpload className="h-3.5 w-3.5" />
+                  <span>{driveStatus.isSyncing ? 'Menyinkronkan...' : 'Sinkronkan ke Drive'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction({ type: 'uploadCsvDrive' })}
+                  disabled={driveStatus.isSyncing || records.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>Simpan CSV ke Drive</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onDisconnectDrive}
+                  disabled={driveStatus.isSyncing}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-rose-600 whitespace-nowrap shrink-0"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Keluar</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -801,13 +1000,13 @@ export function DatabaseTab({
         )}
       </div>
 
-      {/* Confirmation Dialog for Single Delete, Bulk Delete, and Reset All */}
+      {/* Confirmation Dialog for Single Delete, Bulk Delete, Reset All, and Google Drive Writes */}
       <ConfirmDialog
         open={confirmAction !== null}
         title={confirmDialogConfig.title}
         message={confirmDialogConfig.message}
         confirmLabel={confirmDialogConfig.confirmLabel}
-        variant="danger"
+        variant={confirmDialogConfig.variant}
         onConfirm={handleConfirmProceed}
         onCancel={() => setConfirmAction(null)}
       />
