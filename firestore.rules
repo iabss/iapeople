@@ -1,0 +1,167 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'renny.antikawati@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidScore(val) {
+      return val is int && val >= 8 && val <= 32;
+    }
+
+    function isValidProfileType(code) {
+      return code is string && code in [
+        'D', 'I', 'S', 'C',
+        'DI', 'ID', 'DC', 'CD',
+        'IS', 'SI', 'SC', 'CS',
+        'DS', 'SD', 'IC', 'CI'
+      ];
+    }
+
+    function isValidAnswersList(ans) {
+      return ans is list &&
+        ans.size() == 32 &&
+        ans[0] is int && ans[0] >= 1 && ans[0] <= 4 &&
+        ans[31] is int && ans[31] >= 1 && ans[31] <= 4;
+    }
+
+    function isValidAssessment(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'submittedByEmail', 'participantName', 'roleDepartment',
+          'assessmentDate', 'timestamp', 'scoreD', 'scoreI', 'scoreS', 'scoreC',
+          'profileType', 'answers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'submittedByEmail', 'participantName', 'roleDepartment',
+          'assessmentDate', 'timestamp', 'scoreD', 'scoreI', 'scoreS', 'scoreC',
+          'profileType', 'answers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 4 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.submittedByEmail is string && data.submittedByEmail.size() <= 254 &&
+        data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120 &&
+        data.roleDepartment is string && data.roleDepartment.size() <= 160 &&
+        data.assessmentDate is string && data.assessmentDate.size() == 10 && data.assessmentDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 40 &&
+        isValidScore(data.scoreD) &&
+        isValidScore(data.scoreI) &&
+        isValidScore(data.scoreS) &&
+        isValidScore(data.scoreC) &&
+        isValidProfileType(data.profileType) &&
+        isValidAnswersList(data.answers) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 && data.addedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /assessments/{assessmentId}
+    // ---------------------------------------------------------
+    match /assessments/{assessmentId} {
+      // Single-document read: Admin can read all; verified participant can read own record
+      allow get: if isVerifiedUser() &&
+        isValidId(assessmentId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Query/list read: Admin lists all records; verified participant must scope to ownerId == uid
+      allow list: if isVerifiedUser() &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Create: Any verified user can submit their own assessment with server timestamps
+      allow create: if isVerifiedUser() &&
+        isValidId(assessmentId) &&
+        isValidAssessment(incoming()) &&
+        incoming().id == assessmentId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().submittedByEmail == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      // Update: Action-based update preserving immutable id, ownerId, submittedByEmail, and createdAt
+      allow update: if isVerifiedUser() &&
+        isValidId(assessmentId) &&
+        isValidAssessment(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().submittedByEmail == existing().submittedByEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            (existing().ownerId == request.auth.uid || isAdmin()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['participantName', 'roleDepartment', 'updatedAt'])
+          )
+        );
+
+      // Delete: Admin can delete any record; verified owner can delete their own record
+      allow delete: if isVerifiedUser() &&
+        isValidId(assessmentId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /admins/{adminUid}
+    // ---------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        (adminUid == request.auth.uid || isAdmin());
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isAdmin() &&
+        isValidId(adminUid) &&
+        adminUid != request.auth.uid;
+    }
+  }
+}

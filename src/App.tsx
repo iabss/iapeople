@@ -1,9 +1,13 @@
 import type { User } from 'firebase/auth';
-import { ExternalLink, FolderSync } from 'lucide-react';
+import { CloudUpload, Database, ExternalLink } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnalysisTab } from './components/AnalysisTab';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { DatabaseTab, type DriveStatusInfo } from './components/DatabaseTab';
+import {
+  DatabaseTab,
+  type CloudStatusInfo,
+  type DriveStatusInfo,
+} from './components/DatabaseTab';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { IdentityTab } from './components/IdentityTab';
 import { QuestionnaireTab } from './components/QuestionnaireTab';
@@ -28,10 +32,19 @@ import {
   sendRecordToWebhook,
 } from './utils/discEngine';
 import {
+  checkIsAdminUser,
+  createAssessmentInFirestore,
+  deleteAssessmentFromFirestore,
+  deleteBulkAssessmentsFromFirestore,
+  subscribeToAssessments,
+  uploadLocalRecordsToFirestore,
+} from './utils/firestoreDb';
+import {
   getDriveAccessToken,
-  initDriveAuth,
+  signInWithGoogle,
   signInWithGoogleDrive,
-  signOutGoogleDrive,
+  signOutAccount,
+  subscribeToAuthState,
 } from './utils/googleDriveAuth';
 import {
   DEFAULT_DRIVE_FOLDER_ID,
@@ -53,10 +66,36 @@ const NAV_TABS: Array<{ id: ActiveTab; label: string }> = [
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('identity');
 
-  // Permanent storage records (local cache + Google Drive synced database)
-  const [records, setRecords] = useState<AssessmentRecord[]>(() => loadStoredRecords());
+  // Local fallback cache (also preserves any pre-cloud entries until uploaded)
+  const [localRecords, setLocalRecords] = useState<AssessmentRecord[]>(() => loadStoredRecords());
 
-  // Selected record for Tab 3 (default latest)
+  // Central real-time Firestore records (authoritative whenever user is signed in)
+  const [cloudRecords, setCloudRecords] = useState<AssessmentRecord[]>([]);
+  const [cloudLoaded, setCloudLoaded] = useState(false);
+
+  // Firebase Auth & Role state
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoggingInCloud, setIsLoggingInCloud] = useState(false);
+  const [isMigratingLocal, setIsMigratingLocal] = useState(false);
+
+  // Google Drive Backup OAuth state (token kept strictly in memory via googleDriveAuth.ts)
+  const [isDriveConnected, setIsDriveConnected] = useState(false);
+  const [isLoggingInDrive, setIsLoggingInDrive] = useState(false);
+  const [isSyncingDrive, setIsSyncingDrive] = useState(false);
+  const [driveFolderName, setDriveFolderName] = useState<string | null>(null);
+  const [driveFileId, setDriveFileId] = useState<string | null>(null);
+  const [driveFileExists, setDriveFileExists] = useState(false);
+  const [driveLastSyncedAt, setDriveLastSyncedAt] = useState<string | null>(null);
+
+  // Pending record awaiting Google Sign-In so every participant saves to the shared cloud DB
+  const [pendingSignInRecord, setPendingSignInRecord] = useState<AssessmentRecord | null>(null);
+
+  // Active records displayed across dashboard (Cloud Firestore when signed in; Local when offline)
+  const records = authUser ? cloudRecords : localRecords;
+
+  // Selected record for Tab 3
   const [activeRecordId, setActiveRecordId] = useState<string | null>(() => {
     const initial = loadStoredRecords();
     return initial.length > 0 ? initial[0].id : null;
@@ -79,19 +118,6 @@ export default function App() {
     }
   });
 
-  // Google Drive Auth & Sync State (token kept strictly in memory via googleDriveAuth.ts)
-  const [driveUser, setDriveUser] = useState<User | null>(null);
-  const [isDriveConnected, setIsDriveConnected] = useState(false);
-  const [isLoggingInDrive, setIsLoggingInDrive] = useState(false);
-  const [isSyncingDrive, setIsSyncingDrive] = useState(false);
-  const [driveFolderName, setDriveFolderName] = useState<string | null>(null);
-  const [driveFileId, setDriveFileId] = useState<string | null>(null);
-  const [driveFileExists, setDriveFileExists] = useState(false);
-  const [driveLastSyncedAt, setDriveLastSyncedAt] = useState<string | null>(null);
-
-  // Pending new assessment record awaiting explicit confirmation before writing to Google Drive
-  const [pendingDriveRecord, setPendingDriveRecord] = useState<AssessmentRecord | null>(null);
-
   // Toast notifications
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -110,41 +136,152 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Initialize Firebase Auth listener for Google Drive
+  // Persist localRecords cache to localStorage
   useEffect(() => {
-    const unsubscribe = initDriveAuth(
-      (user) => {
-        setDriveUser(user);
-        setIsDriveConnected(true);
-      },
-      () => {
-        setDriveUser(null);
-        setIsDriveConnected(false);
+    saveStoredRecords(localRecords);
+  }, [localRecords]);
+
+  // Listen to Firebase Auth state changes
+  useEffect(() => {
+    const unsubscribe = subscribeToAuthState((user, driveToken) => {
+      setAuthUser(user);
+      setAuthReady(true);
+      setIsDriveConnected(Boolean(user && driveToken));
+      if (!user) {
+        setIsAdmin(false);
+        setCloudRecords([]);
+        setCloudLoaded(false);
       }
-    );
+    });
     return unsubscribe;
   }, []);
 
-  // Persist records to localStorage whenever changed
+  // Check admin privilege & attach real-time Firestore onSnapshot listener when signed in
+  const authUid = authUser?.uid ?? null;
+  const authEmail = authUser?.email ?? null;
   useEffect(() => {
-    saveStoredRecords(records);
-  }, [records]);
+    if (!authReady || !authUser || !authUid) return;
 
+    let cancelled = false;
+    let unsubscribeSnapshot: (() => void) | null = null;
+
+    const startLiveSync = async () => {
+      const adminFlag = await checkIsAdminUser(authUser);
+      if (cancelled) return;
+      setIsAdmin(adminFlag);
+
+      unsubscribeSnapshot = subscribeToAssessments({
+        user: authUser,
+        isAdmin: adminFlag,
+        onData: (items) => {
+          setCloudRecords(items);
+          setCloudLoaded(true);
+          setActiveRecordId((prev) => {
+            if (prev && items.some((r) => r.id === prev)) return prev;
+            return items[0]?.id ?? null;
+          });
+        },
+        onError: (err) => {
+          setCloudLoaded(true);
+          pushToast(
+            'error',
+            'Gagal memuat database cloud',
+            err.message.includes('permission')
+              ? 'Akses ditolak. Pastikan akun Google Anda terverifikasi.'
+              : 'Periksa koneksi internet Anda lalu muat ulang halaman.'
+          );
+        },
+      });
+    };
+
+    void startLiveSync();
+
+    return () => {
+      cancelled = true;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+    };
+  }, [authReady, authUser, authUid, authEmail, pushToast]);
+
+  // Count how many pre-existing local records are not yet in Firestore (so Renny can migrate old data in 1 click)
+  const unsyncedLocalRecords = useMemo(() => {
+    if (!authUser || !cloudLoaded) return [];
+    const cloudIds = new Set(cloudRecords.map((r) => r.id));
+    return localRecords.filter((r) => !cloudIds.has(r.id));
+  }, [authUser, cloudLoaded, cloudRecords, localRecords]);
+
+  // Standard Google Sign-In for central real-time Firestore database
+  const handleSignInCloud = useCallback(async () => {
+    setIsLoggingInCloud(true);
+    try {
+      const user = await signInWithGoogle();
+      pushToast(
+        'success',
+        'Berhasil masuk ke Database Cloud',
+        `Terhubung sebagai ${user.displayName || user.email}. Data tersinkronisasi secara real-time.`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message.includes('popup-closed-by-user')
+          ? 'Jendela login Google ditutup sebelum selesai.'
+          : err instanceof Error
+          ? err.message
+          : 'Gagal masuk dengan akun Google.';
+      pushToast('error', 'Login Google gagal', msg);
+    } finally {
+      setIsLoggingInCloud(false);
+    }
+  }, [pushToast]);
+
+  const handleSignOutAll = useCallback(async () => {
+    await signOutAccount();
+    setIsDriveConnected(false);
+    setDriveFileId(null);
+    setDriveFileExists(false);
+    setDriveLastSyncedAt(null);
+    pushToast('info', 'Anda telah keluar', 'Masuk kembali dengan Google untuk sinkronisasi cloud.');
+  }, [pushToast]);
+
+  const handleMigrateLocalToCloud = useCallback(async () => {
+    if (!authUser || unsyncedLocalRecords.length === 0) return;
+    setIsMigratingLocal(true);
+    try {
+      const existingIds = new Set(cloudRecords.map((r) => r.id));
+      const uploadedCount = await uploadLocalRecordsToFirestore(
+        unsyncedLocalRecords,
+        existingIds,
+        authUser
+      );
+      // Clear migrated local-only cache so count drops to 0 cleanly
+      setLocalRecords([]);
+      pushToast(
+        'success',
+        `${uploadedCount} data lokal berhasil diunggah ke Cloud`,
+        'Seluruh data lama kini tersimpan permanen di database cloud terpusat.'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal mengunggah data lokal ke cloud.';
+      pushToast('error', 'Gagal migrasi data lokal', msg);
+    } finally {
+      setIsMigratingLocal(false);
+    }
+  }, [authUser, cloudRecords, pushToast, unsyncedLocalRecords]);
+
+  // Google Drive error handler
   const handleDriveError = useCallback(
     (err: unknown, fallbackTitle: string) => {
       if (err instanceof DriveAuthExpiredError) {
-        setDriveUser(null);
         setIsDriveConnected(false);
         pushToast('error', 'Sesi Google Drive berakhir', err.message);
         return;
       }
-      const message = err instanceof Error ? err.message : 'Terjadi kesalahan saat mengakses Google Drive.';
+      const message =
+        err instanceof Error ? err.message : 'Terjadi kesalahan saat mengakses Google Drive.';
       pushToast('error', fallbackTitle, message);
     },
     [pushToast]
   );
 
-  // Read-only load from user's Google Drive folder
+  // Read-only load from Google Drive folder
   const loadFromDriveWithToken = useCallback(
     async (accessToken: string, showSuccessToast = true) => {
       setIsSyncingDrive(true);
@@ -157,28 +294,21 @@ export default function App() {
           setDriveLastSyncedAt(result.updatedAt);
         }
 
-        if (result.fileExists) {
-          setRecords(result.records);
-          setActiveRecordId((prev) => {
-            if (prev && result.records.some((r) => r.id === prev)) return prev;
-            return result.records[0]?.id ?? null;
-          });
-          if (showSuccessToast) {
-            pushToast(
-              'success',
-              'Database Google Drive dimuat',
-              `${result.records.length} data peserta dimuat dari "${result.folderName}" (${DRIVE_DB_FILENAME}).`
-            );
-          }
+        if (result.fileExists && showSuccessToast) {
+          pushToast(
+            'success',
+            `Folder "${result.folderName}" terhubung`,
+            `Ditemukan file cadangan ${DRIVE_DB_FILENAME} (${result.records.length} peserta). Klik "Sinkronkan ke Drive" untuk memperbarui cadangan dari database cloud.`
+          );
         } else if (showSuccessToast) {
           pushToast(
             'info',
             `Folder "${result.folderName}" terhubung`,
-            `Belum ada file ${DRIVE_DB_FILENAME} di folder ini. Klik "Sinkronkan ke Drive" di tab Rekap & Database untuk menyimpan database awal.`
+            `Klik "Sinkronkan ke Drive" atau "Simpan CSV ke Drive" untuk mencadangkan data cloud ke folder ini.`
           );
         }
       } catch (err) {
-        handleDriveError(err, 'Gagal memuat database Google Drive');
+        handleDriveError(err, 'Gagal mengakses folder Google Drive');
       } finally {
         setIsSyncingDrive(false);
       }
@@ -186,7 +316,6 @@ export default function App() {
     [handleDriveError, pushToast]
   );
 
-  // Write/update JSON database file in Google Drive (ONLY invoked after explicit user confirmation)
   const writeRecordsToDrive = useCallback(
     async (nextRecords: AssessmentRecord[], successTitle: string) => {
       const token = getDriveAccessToken();
@@ -194,8 +323,8 @@ export default function App() {
         setIsDriveConnected(false);
         pushToast(
           'error',
-          'Belum masuk ke Google Drive',
-          'Silakan klik "Masuk dengan Google" untuk menyinkronkan data ke Google Drive.'
+          'Google Drive belum terhubung',
+          'Klik "Hubungkan Google Drive" terlebih dahulu.'
         );
         return;
       }
@@ -214,10 +343,10 @@ export default function App() {
         pushToast(
           'success',
           successTitle,
-          `${nextRecords.length} laporan tersimpan pada ${saved.fileName} di Google Drive.`
+          `${nextRecords.length} laporan tersimpan pada ${saved.fileName} di folder Google Drive.`
         );
       } catch (err) {
-        handleDriveError(err, 'Gagal menyimpan ke Google Drive');
+        handleDriveError(err, 'Gagal mencadangkan ke Google Drive');
       } finally {
         setIsSyncingDrive(false);
       }
@@ -228,56 +357,49 @@ export default function App() {
   const handleConnectDrive = useCallback(async () => {
     setIsLoggingInDrive(true);
     try {
-      const { user, accessToken } = await signInWithGoogleDrive();
-      setDriveUser(user);
+      const { accessToken } = await signInWithGoogleDrive();
       setIsDriveConnected(true);
       await loadFromDriveWithToken(accessToken, true);
     } catch (err) {
       const msg =
         err instanceof Error && err.message.includes('popup-closed-by-user')
-          ? 'Jendela login Google ditutup sebelum selesai.'
+          ? 'Jendela izin Google Drive ditutup sebelum selesai.'
           : err instanceof Error
           ? err.message
-          : 'Gagal masuk dengan akun Google.';
-      pushToast('error', 'Login Google dibatalkan', msg);
+          : 'Gagal menghubungkan Google Drive.';
+      pushToast('error', 'Koneksi Google Drive dibatalkan', msg);
     } finally {
       setIsLoggingInDrive(false);
     }
   }, [loadFromDriveWithToken, pushToast]);
 
-  const handleDisconnectDrive = useCallback(async () => {
-    await signOutGoogleDrive();
-    setDriveUser(null);
+  const handleDisconnectDrive = useCallback(() => {
     setIsDriveConnected(false);
     setDriveFileId(null);
     setDriveFileExists(false);
     setDriveLastSyncedAt(null);
-    pushToast(
-      'info',
-      'Akun Google terputus',
-      'Data tetap tersimpan aman di penyimpanan lokal browser.'
-    );
+    pushToast('info', 'Koneksi Google Drive diputus', 'Database cloud real-time tetap aktif.');
   }, [pushToast]);
 
   const handleReloadFromDrive = useCallback(async () => {
     const token = getDriveAccessToken();
     if (!token) {
       setIsDriveConnected(false);
-      pushToast('error', 'Sesi login diperlukan', 'Silakan masuk dengan Google terlebih dahulu.');
+      pushToast('error', 'Sesi Drive berakhir', 'Silakan klik "Hubungkan Google Drive" kembali.');
       return;
     }
     await loadFromDriveWithToken(token, true);
   }, [loadFromDriveWithToken, pushToast]);
 
   const handleSyncCurrentToDrive = useCallback(() => {
-    void writeRecordsToDrive(records, 'Sinkronisasi Google Drive berhasil');
+    void writeRecordsToDrive(records, 'Cadangan Google Drive berhasil diperbarui');
   }, [records, writeRecordsToDrive]);
 
   const handleUploadCsvToDrive = useCallback(async () => {
     const token = getDriveAccessToken();
     if (!token) {
       setIsDriveConnected(false);
-      pushToast('error', 'Sesi login diperlukan', 'Silakan masuk dengan Google terlebih dahulu.');
+      pushToast('error', 'Sesi Drive berakhir', 'Silakan klik "Hubungkan Google Drive" kembali.');
       return;
     }
 
@@ -358,46 +480,44 @@ export default function App() {
     pushToast('info', 'Jawaban dikosongkan', 'Seluruh pilihan pada kuesioner telah direset.');
   }, [pushToast]);
 
-  // Finalize saving a completed assessment record (locally + optionally to Drive after confirmation)
-  const commitNewAssessmentRecord = useCallback(
-    (newRecord: AssessmentRecord, syncToDrive: boolean) => {
-      const nextRecords = [newRecord, ...records];
-      setRecords(nextRecords);
-      setActiveRecordId(newRecord.id);
+  // Save completed record into central Firestore cloud DB
+  const persistAssessmentToCloud = useCallback(
+    async (newRecord: AssessmentRecord, user: User) => {
+      try {
+        const savedId = await createAssessmentInFirestore(newRecord, user);
+        setActiveRecordId(savedId);
 
-      // Reset draft for next participant
-      setDraft({
-        participantName: '',
-        roleDepartment: '',
-        assessmentDate: getTodayIsoDate(),
-      });
-      setAnswers({});
-
-      const archetype = DISC_PROFILES[newRecord.profileType].archetype;
-      pushToast(
-        'success',
-        'Hasil asesmen berhasil disimpan',
-        `${newRecord.participantName} tercatat dengan profil ${newRecord.profileType} (${archetype}).`
-      );
-
-      switchTab('analysis');
-
-      if (syncToDrive && isDriveConnected) {
-        void writeRecordsToDrive(nextRecords, 'Tersimpan ke Google Drive');
-      }
-
-      // Non-blocking sync to Google Apps Script Webhook if configured
-      if (webhookUrl.trim()) {
-        void sendRecordToWebhook(webhookUrl, newRecord).then((res) => {
-          if (res.ok) {
-            pushToast('info', 'Sinkronisasi Google Sheets', res.message);
-          } else {
-            pushToast('error', 'Sinkronisasi Webhook gagal', res.message);
-          }
+        setDraft({
+          participantName: '',
+          roleDepartment: '',
+          assessmentDate: getTodayIsoDate(),
         });
+        setAnswers({});
+
+        const archetype = DISC_PROFILES[newRecord.profileType].archetype;
+        pushToast(
+          'success',
+          'Tersimpan di Database Cloud Real-Time',
+          `${newRecord.participantName} tercatat dengan profil ${newRecord.profileType} (${archetype}) dan langsung masuk ke dashboard pusat.`
+        );
+        switchTab('analysis');
+
+        if (webhookUrl.trim()) {
+          void sendRecordToWebhook(webhookUrl, newRecord).then((res) => {
+            if (res.ok) {
+              pushToast('info', 'Sinkronisasi Google Sheets', res.message);
+            } else {
+              pushToast('error', 'Sinkronisasi Webhook gagal', res.message);
+            }
+          });
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : 'Gagal menyimpan hasil asesmen ke database cloud.';
+        pushToast('error', 'Gagal menyimpan ke Cloud', msg);
       }
     },
-    [isDriveConnected, pushToast, records, switchTab, webhookUrl, writeRecordsToDrive]
+    [pushToast, switchTab, webhookUrl]
   );
 
   const handleSubmitAssessment = useCallback(() => {
@@ -425,21 +545,33 @@ export default function App() {
       answers: { ...answers },
     };
 
-    // Mandatory explicit user confirmation before writing/mutating Google Drive database
-    if (isDriveConnected) {
-      setPendingDriveRecord(newRecord);
+    // If user is not signed in yet, prompt Google Sign-In so data goes straight to central Cloud DB
+    if (!authUser) {
+      setPendingSignInRecord(newRecord);
       return;
     }
 
-    commitNewAssessmentRecord(newRecord, false);
-  }, [answers, commitNewAssessmentRecord, draft, isDriveConnected, pushToast, switchTab]);
+    void persistAssessmentToCloud(newRecord, authUser);
+  }, [answers, authUser, draft, persistAssessmentToCloud, pushToast, switchTab]);
 
-  const handleConfirmSaveToDrive = useCallback(() => {
-    if (!pendingDriveRecord) return;
-    const recordToSave = pendingDriveRecord;
-    setPendingDriveRecord(null);
-    commitNewAssessmentRecord(recordToSave, true);
-  }, [commitNewAssessmentRecord, pendingDriveRecord]);
+  const handleSignInAndSavePending = useCallback(async () => {
+    if (!pendingSignInRecord) return;
+    const recordToSave = pendingSignInRecord;
+    setIsLoggingInCloud(true);
+    try {
+      const user = await signInWithGoogle();
+      setPendingSignInRecord(null);
+      await persistAssessmentToCloud(recordToSave, user);
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message.includes('popup-closed-by-user')
+          ? 'Login dibatalkan. Masuk dengan Google agar data Anda tersimpan ke database pusat.'
+          : 'Gagal masuk dengan Google. Silakan coba lagi.';
+      pushToast('error', 'Belum dapat menyimpan ke Cloud', msg);
+    } finally {
+      setIsLoggingInCloud(false);
+    }
+  }, [pendingSignInRecord, persistAssessmentToCloud, pushToast]);
 
   const handleViewDetail = useCallback(
     (id: string) => {
@@ -450,70 +582,130 @@ export default function App() {
   );
 
   const handleDeleteSingle = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const target = records.find((r) => r.id === id);
-      const nextRecords = records.filter((r) => r.id !== id);
-      setRecords(nextRecords);
+      if (authUser) {
+        try {
+          await deleteAssessmentFromFirestore(id);
+          pushToast(
+            'success',
+            'Laporan dihapus dari Database Cloud',
+            target
+              ? `Data peserta ${target.participantName} telah dihapus permanen.`
+              : 'Data peserta telah dihapus permanen.'
+          );
+          if (isDriveConnected) {
+            const nextRecords = records.filter((r) => r.id !== id);
+            void writeRecordsToDrive(nextRecords, 'Cadangan Google Drive diperbarui');
+          }
+        } catch (err) {
+          pushToast(
+            'error',
+            'Gagal menghapus data',
+            err instanceof Error ? err.message : 'Pastikan Anda memiliki hak akses menghapus.'
+          );
+        }
+        return;
+      }
+
+      const nextLocal = localRecords.filter((r) => r.id !== id);
+      setLocalRecords(nextLocal);
       if (activeRecordId === id) {
-        setActiveRecordId(nextRecords.length > 0 ? nextRecords[0].id : null);
+        setActiveRecordId(nextLocal[0]?.id ?? null);
       }
       pushToast(
         'success',
-        'Laporan berhasil dihapus',
-        target
-          ? `Data peserta ${target.participantName} telah dihapus permanen.`
-          : 'Data peserta telah dihapus permanen.'
+        'Laporan lokal dihapus',
+        target ? `Data peserta ${target.participantName} telah dihapus.` : 'Data telah dihapus.'
       );
-      if (isDriveConnected) {
-        void writeRecordsToDrive(nextRecords, 'Database Google Drive diperbarui');
-      }
     },
-    [activeRecordId, isDriveConnected, pushToast, records, writeRecordsToDrive]
+    [activeRecordId, authUser, isDriveConnected, localRecords, pushToast, records, writeRecordsToDrive]
   );
 
   const handleDeleteBulk = useCallback(
-    (ids: string[]) => {
+    async (ids: string[]) => {
       const idSet = new Set(ids);
-      const nextRecords = records.filter((r) => !idSet.has(r.id));
-      setRecords(nextRecords);
+      if (authUser) {
+        try {
+          await deleteBulkAssessmentsFromFirestore(ids);
+          pushToast(
+            'success',
+            `${ids.length} laporan dihapus dari Cloud`,
+            'Statistik dan daftar rekap telah diperbarui otomatis di semua perangkat.'
+          );
+          if (isDriveConnected) {
+            const nextRecords = records.filter((r) => !idSet.has(r.id));
+            void writeRecordsToDrive(nextRecords, 'Cadangan Google Drive diperbarui');
+          }
+        } catch (err) {
+          pushToast(
+            'error',
+            'Gagal menghapus laporan terpilih',
+            err instanceof Error ? err.message : 'Terjadi kesalahan saat menghapus.'
+          );
+        }
+        return;
+      }
+
+      const nextLocal = localRecords.filter((r) => !idSet.has(r.id));
+      setLocalRecords(nextLocal);
       if (activeRecordId && idSet.has(activeRecordId)) {
-        setActiveRecordId(nextRecords.length > 0 ? nextRecords[0].id : null);
+        setActiveRecordId(nextLocal[0]?.id ?? null);
       }
-      pushToast(
-        'success',
-        `${ids.length} laporan dihapus permanen`,
-        'Statistik dan daftar rekap telah diperbarui otomatis.'
-      );
-      if (isDriveConnected) {
-        void writeRecordsToDrive(nextRecords, 'Database Google Drive diperbarui');
-      }
+      pushToast('success', `${ids.length} laporan lokal dihapus`);
     },
-    [activeRecordId, isDriveConnected, pushToast, records, writeRecordsToDrive]
+    [activeRecordId, authUser, isDriveConnected, localRecords, pushToast, records, writeRecordsToDrive]
   );
 
-  const handleResetAll = useCallback(() => {
-    setRecords([]);
-    setActiveRecordId(null);
-    pushToast(
-      'success',
-      'Seluruh database direset',
-      'Semua data laporan telah dihapus permanen dari penyimpanan lokal.'
-    );
-    if (isDriveConnected) {
-      void writeRecordsToDrive([], 'Database Google Drive dikosongkan');
+  const handleResetAll = useCallback(async () => {
+    if (authUser) {
+      try {
+        const allIds = cloudRecords.map((r) => r.id);
+        await deleteBulkAssessmentsFromFirestore(allIds);
+        setLocalRecords([]);
+        setActiveRecordId(null);
+        pushToast(
+          'success',
+          'Seluruh database cloud direset',
+          'Semua data laporan yang tampil telah dihapus permanen.'
+        );
+        if (isDriveConnected) {
+          void writeRecordsToDrive([], 'Cadangan Google Drive dikosongkan');
+        }
+      } catch (err) {
+        pushToast(
+          'error',
+          'Gagal mereset database cloud',
+          err instanceof Error ? err.message : 'Terjadi kesalahan saat menghapus data.'
+        );
+      }
+      return;
     }
-  }, [isDriveConnected, pushToast, writeRecordsToDrive]);
+
+    setLocalRecords([]);
+    setActiveRecordId(null);
+    pushToast('success', 'Database lokal direset', 'Semua data lokal telah dihapus.');
+  }, [authUser, cloudRecords, isDriveConnected, pushToast, writeRecordsToDrive]);
 
   const handleLoadSampleData = useCallback(() => {
+    if (authUser) {
+      pushToast(
+        'info',
+        'Mode Database Cloud Aktif',
+        'Gunakan "Isi Simulasi Cepat" pada tab Kuesioner untuk mencoba pengiriman data langsung ke Cloud Database.'
+      );
+      switchTab('questionnaire');
+      return;
+    }
     const samples = createSampleRecords();
-    setRecords(samples);
+    setLocalRecords(samples);
     setActiveRecordId(samples[0]?.id ?? null);
     pushToast(
       'success',
-      'Data contoh berhasil dimuat',
-      `${samples.length} data peserta contoh ditambahkan ke database lokal.`
+      'Data contoh lokal dimuat',
+      `${samples.length} data peserta contoh ditambahkan ke penyimpanan lokal.`
     );
-  }, [pushToast]);
+  }, [authUser, pushToast, switchTab]);
 
   const handleSaveWebhookUrl = useCallback((url: string) => {
     setWebhookUrl(url);
@@ -528,11 +720,33 @@ export default function App() {
     }
   }, []);
 
+  const cloudStatus: CloudStatusInfo = useMemo(
+    () => ({
+      signedIn: Boolean(authUser),
+      isAdmin,
+      userName: authUser?.displayName || null,
+      userEmail: authUser?.email || null,
+      loading: !authReady || (Boolean(authUser) && !cloudLoaded),
+      isLoggingIn: isLoggingInCloud,
+      unsyncedLocalCount: unsyncedLocalRecords.length,
+      isMigratingLocal,
+    }),
+    [
+      authReady,
+      authUser,
+      cloudLoaded,
+      isAdmin,
+      isLoggingInCloud,
+      isMigratingLocal,
+      unsyncedLocalRecords.length,
+    ]
+  );
+
   const driveStatus: DriveStatusInfo = useMemo(
     () => ({
       connected: isDriveConnected,
-      userName: driveUser?.displayName || null,
-      userEmail: driveUser?.email || null,
+      userName: authUser?.displayName || null,
+      userEmail: authUser?.email || null,
       folderName: driveFolderName,
       fileExists: driveFileExists,
       lastSyncedAt: driveLastSyncedAt,
@@ -540,10 +754,10 @@ export default function App() {
       isSyncing: isSyncingDrive,
     }),
     [
+      authUser,
       driveFileExists,
       driveFolderName,
       driveLastSyncedAt,
-      driveUser,
       isDriveConnected,
       isLoggingInDrive,
       isSyncingDrive,
@@ -634,68 +848,85 @@ export default function App() {
 
       {/* Main Content Viewport */}
       <main className="print-full-width mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-        {/* Compact Google Drive Database Bar on Tabs 1-3 (Tab 4 renders the full Drive control card) */}
+        {/* Compact Central Cloud Database Status Bar on Tabs 1-3 */}
         {activeTab !== 'database' && (
           <div className="no-print mb-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
-              <FolderSync className="h-4 w-4 shrink-0 text-slate-700" />
-              {isDriveConnected ? (
+              <Database className="h-4 w-4 shrink-0 text-slate-700" />
+              {authUser ? (
                 <>
-                  <span className="font-semibold text-emerald-700">Google Drive Terhubung</span>
-                  <span aria-hidden="true" className="text-slate-300">
-                    ·
-                  </span>
-                  <span>
-                    Folder:{' '}
-                    <strong className="font-medium text-slate-800">
-                      {driveFolderName || DEFAULT_DRIVE_FOLDER_ID}
-                    </strong>
+                  <span className="font-semibold text-emerald-700">
+                    {isAdmin
+                      ? 'Database Cloud Real-Time · Mode Admin'
+                      : 'Database Cloud Real-Time Aktif'}
                   </span>
                   <span aria-hidden="true" className="text-slate-300">
                     ·
                   </span>
-                  <span className="text-slate-500">{driveUser?.email}</span>
+                  <span className="text-slate-600">{authUser.email}</span>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <a
+                    href={DEFAULT_DRIVE_FOLDER_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"
+                  >
+                    <span>Folder Drive</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
                 </>
               ) : (
                 <>
-                  <span className="font-semibold text-slate-800">Database Google Drive</span>
+                  <span className="font-semibold text-slate-800">
+                    Database Cloud Terpusat Belum Aktif
+                  </span>
                   <span aria-hidden="true" className="text-slate-300">
                     ·
                   </span>
                   <span>
-                    Masuk dengan Google agar hasil asesmen otomatis tersimpan ke folder Drive tujuan.
+                    Masuk dengan Google agar hasil pengisian Anda otomatis terkumpul di dashboard
+                    pusat.
                   </span>
                 </>
               )}
-              <span aria-hidden="true" className="text-slate-300">
-                ·
-              </span>
-              <a
-                href={DEFAULT_DRIVE_FOLDER_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"
-              >
-                <span>Buka Folder</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
             </div>
 
-            {!isDriveConnected ? (
-              <GoogleSignInButton
-                onClick={handleConnectDrive}
-                loading={isLoggingInDrive}
-                label="Masuk dengan Google"
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => switchTab('database')}
-                className="text-left text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline whitespace-nowrap shrink-0"
-              >
-                Kelola Sinkronisasi →
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {!authUser ? (
+                <GoogleSignInButton
+                  onClick={handleSignInCloud}
+                  loading={isLoggingInCloud}
+                  label="Masuk dengan Google"
+                />
+              ) : (
+                <>
+                  {unsyncedLocalRecords.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMigrateLocalToCloud}
+                      disabled={isMigratingLocal}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
+                    >
+                      <CloudUpload className="h-3.5 w-3.5" />
+                      <span>
+                        {isMigratingLocal
+                          ? 'Mengunggah...'
+                          : `Unggah ${unsyncedLocalRecords.length} Data Lokal`}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => switchTab('database')}
+                    className="text-left text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline whitespace-nowrap shrink-0"
+                  >
+                    Lihat Rekap ({records.length}) →
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         )}
 
@@ -748,7 +979,11 @@ export default function App() {
           <DatabaseTab
             records={records}
             webhookUrl={webhookUrl}
+            cloudStatus={cloudStatus}
             driveStatus={driveStatus}
+            onSignInCloud={handleSignInCloud}
+            onSignOutCloud={handleSignOutAll}
+            onMigrateLocalToCloud={handleMigrateLocalToCloud}
             onConnectDrive={handleConnectDrive}
             onDisconnectDrive={handleDisconnectDrive}
             onReloadFromDrive={handleReloadFromDrive}
@@ -774,29 +1009,25 @@ export default function App() {
             <strong className="font-semibold text-slate-700">Pembuat: Renny Antikawati</strong>
           </span>
           <span>
-            Database Google Drive &amp; penyimpanan lokal aktif · Ekspor CSV UTF-8 tersedia kapan saja
+            Database Cloud Real-Time (Firestore) &amp; Cadangan Google Drive · Ekspor CSV UTF-8
           </span>
         </div>
       </footer>
 
-      {/* Explicit Confirmation Dialog before writing newly submitted assessment to Google Drive */}
+      {/* Prompt Google Sign-In before saving so every participant's submission reaches the central Cloud DB */}
       <ConfirmDialog
-        open={pendingDriveRecord !== null}
-        title="Simpan Hasil Asesmen ke Google Drive"
+        open={pendingSignInRecord !== null}
+        title="Masuk dengan Google untuk Menyimpan ke Database Pusat"
         message={
-          pendingDriveRecord
-            ? `Simpan hasil asesmen atas nama ${pendingDriveRecord.participantName} (Profil ${
-                pendingDriveRecord.profileType
-              }) ke file "${DRIVE_DB_FILENAME}" di folder Google Drive "${
-                driveFolderName || DEFAULT_DRIVE_FOLDER_ID
-              }"?`
+          pendingSignInRecord
+            ? `Hasil asesmen atas nama ${pendingSignInRecord.participantName} siap disimpan. Masuk dengan akun Google agar data Anda otomatis masuk ke Database Cloud Terpusat dan langsung tercatat di dashboard.`
             : ''
         }
-        confirmLabel="Simpan ke Google Drive"
+        confirmLabel={isLoggingInCloud ? 'Menghubungkan...' : 'Masuk dengan Google & Simpan'}
         cancelLabel="Batal"
         variant="neutral"
-        onConfirm={handleConfirmSaveToDrive}
-        onCancel={() => setPendingDriveRecord(null)}
+        onConfirm={handleSignInAndSavePending}
+        onCancel={() => setPendingSignInRecord(null)}
       />
 
       {/* Toast Notifications */}

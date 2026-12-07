@@ -1,69 +1,59 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
-  getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   type User,
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { auth, googleAuthProvider } from '../firebase';
 
 export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive'] as const;
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-
-const provider = new GoogleAuthProvider();
+const driveProvider = new GoogleAuthProvider();
 for (const scope of DRIVE_SCOPES) {
-  provider.addScope(scope);
+  driveProvider.addScope(scope);
 }
-provider.setCustomParameters({
+driveProvider.setCustomParameters({
   prompt: 'select_account',
 });
 
-// Cache OAuth access token strictly in memory (never localStorage/sessionStorage)
-let isSigningIn = false;
+// Cache Google Drive OAuth access token strictly in memory (never localStorage/sessionStorage)
 let cachedAccessToken: string | null = null;
 
-export function initDriveAuth(
-  onAuthSuccess?: (user: User, token: string) => void,
-  onAuthFailure?: () => void
+export function subscribeToAuthState(
+  onAuthChange: (user: User | null, driveToken: string | null) => void
 ): () => void {
   return onAuthStateChanged(auth, (user: User | null) => {
-    if (user) {
-      if (cachedAccessToken) {
-        onAuthSuccess?.(user, cachedAccessToken);
-      } else if (!isSigningIn) {
-        cachedAccessToken = null;
-        onAuthFailure?.();
-      }
-    } else {
+    if (!user) {
       cachedAccessToken = null;
-      onAuthFailure?.();
+      onAuthChange(null, null);
+      return;
     }
+    onAuthChange(user, cachedAccessToken);
   });
 }
 
+// Standard 1-click Google Sign-In for all participants & Admin (central Firestore database)
+export async function signInWithGoogle(): Promise<User> {
+  const result = await signInWithPopup(auth, googleAuthProvider);
+  return result.user;
+}
+
+// Elevated Google Sign-In requesting Google Drive folder scope for Drive backup/sync
 export async function signInWithGoogleDrive(): Promise<{ user: User; accessToken: string }> {
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Gagal mendapatkan akses token Google Drive. Silakan coba masuk kembali.');
-    }
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken };
-  } finally {
-    isSigningIn = false;
+  const result = await signInWithPopup(auth, driveProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (!credential?.accessToken) {
+    throw new Error('Gagal mendapatkan akses token Google Drive. Silakan coba masuk kembali.');
   }
+  cachedAccessToken = credential.accessToken;
+  return { user: result.user, accessToken: cachedAccessToken };
 }
 
 export function getDriveAccessToken(): string | null {
   return cachedAccessToken;
 }
 
-export async function signOutGoogleDrive(): Promise<void> {
+export async function signOutAccount(): Promise<void> {
   await auth.signOut();
   cachedAccessToken = null;
 }

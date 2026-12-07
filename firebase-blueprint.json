@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "Assessment": {
+      "title": "DISC Assessment Record",
+      "description": "Completed 32-item DISC behavioral assessment submission stored in the shared central Firestore database.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique assessment document identifier matching the Firestore document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the authenticated user who submitted the assessment."
+        },
+        "submittedByEmail": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Email address of the authenticated submitter."
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name of the participant taking the DISC assessment."
+        },
+        "roleDepartment": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional role, division, or organization of the participant."
+        },
+        "assessmentDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Assessment date in ISO YYYY-MM-DD format."
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "Client ISO timestamp string recorded at submission time for display."
+        },
+        "scoreD": {
+          "type": "integer",
+          "description": "Dominance raw score (range 8 to 32)."
+        },
+        "scoreI": {
+          "type": "integer",
+          "description": "Influence raw score (range 8 to 32)."
+        },
+        "scoreS": {
+          "type": "integer",
+          "description": "Steadiness raw score (range 8 to 32)."
+        },
+        "scoreC": {
+          "type": "integer",
+          "description": "Compliance raw score (range 8 to 32)."
+        },
+        "profileType": {
+          "type": "string",
+          "enum": ["D", "I", "S", "C", "DI", "ID", "DC", "CD", "IS", "SI", "SC", "CS", "DS", "SD", "IC", "CI"],
+          "description": "Computed 16-type DISC behavioral profile code."
+        },
+        "answers": {
+          "type": "array",
+          "description": "Fixed 32-element list of integer answers (1 to 4) corresponding to Q1 through Q32."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "submittedByEmail",
+        "participantName",
+        "roleDepartment",
+        "assessmentDate",
+        "timestamp",
+        "scoreD",
+        "scoreI",
+        "scoreS",
+        "scoreC",
+        "profileType",
+        "answers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User Record",
+      "description": "Authorized dashboard administrator UID granted cross-user read and management access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified email address of the admin user."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who created this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Shared collection of DISC assessment records. Authenticated verified users can create and read/delete their own submissions; admins can view, export, and manage all submissions in real time."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted role lookup collection defining additional dashboard administrators beyond the bootstrapped admin."
+    }
+  }
+}

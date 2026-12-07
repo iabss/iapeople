@@ -61,10 +61,25 @@ export interface DriveStatusInfo {
   isSyncing: boolean;
 }
 
+export interface CloudStatusInfo {
+  signedIn: boolean;
+  isAdmin: boolean;
+  userName: string | null;
+  userEmail: string | null;
+  loading: boolean;
+  isLoggingIn: boolean;
+  unsyncedLocalCount: number;
+  isMigratingLocal: boolean;
+}
+
 interface DatabaseTabProps {
   records: AssessmentRecord[];
   webhookUrl: string;
+  cloudStatus: CloudStatusInfo;
   driveStatus: DriveStatusInfo;
+  onSignInCloud: () => void;
+  onSignOutCloud: () => void;
+  onMigrateLocalToCloud: () => void;
   onConnectDrive: () => void;
   onDisconnectDrive: () => void;
   onReloadFromDrive: () => void;
@@ -91,7 +106,11 @@ type ConfirmAction =
 export function DatabaseTab({
   records,
   webhookUrl,
+  cloudStatus,
   driveStatus,
+  onSignInCloud,
+  onSignOutCloud,
+  onMigrateLocalToCloud,
   onConnectDrive,
   onDisconnectDrive,
   onReloadFromDrive,
@@ -375,7 +394,7 @@ export function DatabaseTab({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Database Google Drive &amp; Penyimpanan Lokal Browser · Pembaruan Real-Time
+            Database Cloud Terpusat (Real-Time) &amp; Cadangan Google Drive
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Rekap Permanen &amp; Database Laporan
@@ -406,24 +425,104 @@ export function DatabaseTab({
         </div>
       </div>
 
-      {/* Google Drive Database Connection Card */}
+      {/* Central Real-Time Cloud Database (Firestore) Status Card */}
       <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <FolderSync className="h-4 w-4 shrink-0 text-slate-800" />
+              <Database className="h-4 w-4 shrink-0 text-slate-800" />
               <h2 className="text-base font-semibold text-slate-900">
-                Database Google Drive Terhubung
+                Database Cloud Real-Time Terpusat
               </h2>
               <span className="text-slate-300" aria-hidden="true">
                 ·
               </span>
               <span
                 className={`text-xs font-semibold ${
-                  driveStatus.connected ? 'text-emerald-700' : 'text-amber-700'
+                  cloudStatus.signedIn ? 'text-emerald-700' : 'text-amber-700'
                 }`}
               >
-                {driveStatus.connected ? 'Terhubung ke Google Drive' : 'Menunggu Login Google'}
+                {cloudStatus.signedIn
+                  ? cloudStatus.isAdmin
+                    ? 'Aktif · Mode Admin (Semua Peserta)'
+                    : 'Aktif · Mode Peserta'
+                  : 'Mode Lokal Browser (Belum Login)'}
+              </span>
+            </div>
+
+            {cloudStatus.signedIn ? (
+              <p className="text-xs leading-relaxed text-slate-500">
+                Akun: <span className="font-medium text-slate-700">{cloudStatus.userName}</span> (
+                {cloudStatus.userEmail}) ·{' '}
+                {cloudStatus.isAdmin
+                  ? 'Seluruh hasil pengisian peserta dari semua perangkat otomatis masuk ke tabel ini secara real-time.'
+                  : 'Hasil asesmen Anda tersimpan otomatis ke database cloud pusat dan langsung terlihat di dashboard admin.'}
+              </p>
+            ) : (
+              <p className="text-xs leading-relaxed text-slate-500">
+                Masuk dengan akun Google agar seluruh hasil peserta dari berbagai perangkat
+                tersinkronisasi otomatis dalam satu database cloud terpusat.
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {!cloudStatus.signedIn ? (
+              <GoogleSignInButton
+                onClick={onSignInCloud}
+                loading={cloudStatus.isLoggingIn}
+                label="Masuk dengan Google"
+              />
+            ) : (
+              <>
+                {cloudStatus.unsyncedLocalCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={onMigrateLocalToCloud}
+                    disabled={cloudStatus.isMigratingLocal}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    <CloudUpload className="h-3.5 w-3.5" />
+                    <span>
+                      {cloudStatus.isMigratingLocal
+                        ? 'Mengunggah...'
+                        : `Unggah ${cloudStatus.unsyncedLocalCount} Data Lokal ke Cloud`}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onSignOutCloud}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-rose-600 whitespace-nowrap shrink-0"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Keluar Akun</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Google Drive Folder Backup & Export Card */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <FolderSync className="h-4 w-4 shrink-0 text-slate-800" />
+              <h2 className="text-base font-semibold text-slate-900">
+                Cadangan Folder Google Drive
+              </h2>
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={`text-xs font-semibold ${
+                  driveStatus.connected ? 'text-emerald-700' : 'text-slate-500'
+                }`}
+              >
+                {driveStatus.connected ? 'Terhubung ke Google Drive' : 'Opsional (Admin)'}
               </span>
             </div>
 
@@ -452,8 +551,7 @@ export function DatabaseTab({
 
             {driveStatus.connected ? (
               <p className="text-xs text-slate-500">
-                Akun: <span className="font-medium text-slate-700">{driveStatus.userName}</span>{' '}
-                ({driveStatus.userEmail}) · File database:{' '}
+                File cadangan:{' '}
                 <span className="font-mono text-slate-700">{DRIVE_DB_FILENAME}</span>
                 {driveStatus.lastSyncedAt && (
                   <>
@@ -467,8 +565,8 @@ export function DatabaseTab({
               </p>
             ) : (
               <p className="text-xs text-slate-500">
-                Masuk dengan akun Google Anda untuk membaca dan menyimpan seluruh data asesmen DISC
-                langsung ke folder Google Drive di atas.
+                Hubungkan Google Drive untuk mencadangkan seluruh data gabungan dari cloud atau
+                mengunggah file CSV langsung ke folder Google Drive Anda.
               </p>
             )}
           </div>
@@ -478,7 +576,7 @@ export function DatabaseTab({
               <GoogleSignInButton
                 onClick={onConnectDrive}
                 loading={driveStatus.isLoggingIn}
-                label="Masuk dengan Google"
+                label="Hubungkan Google Drive"
               />
             ) : (
               <>
