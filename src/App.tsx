@@ -492,6 +492,7 @@ export default function App() {
   );
 
   const handleQuickSimulate = useCallback(() => {
+    if (!isAdmin) return;
     const simulated = generateSimulatedAnswers();
     setAnswers(simulated);
     if (!draft.participantName.trim()) {
@@ -515,7 +516,7 @@ export default function App() {
       'Simulasi 24 kotak M & L terisi',
       'Seluruh 24 kotak MMI Form A telah diisi otomatis. Klik Selesai & Simpan untuk melihat 3 grafik DISC.'
     );
-  }, [draft.participantName, pushToast]);
+  }, [draft.participantName, isAdmin, pushToast]);
 
   const handleClearAnswers = useCallback(() => {
     setAnswers({});
@@ -748,7 +749,9 @@ export default function App() {
       pushToast(
         'info',
         'Mode Database Cloud Aktif',
-        'Gunakan "Isi Simulasi Cepat" pada tab Kuesioner untuk mencoba pengiriman data langsung ke Cloud Database.'
+        isAdmin
+          ? 'Gunakan "Isi Simulasi Cepat" pada tab Kuesioner untuk mencoba pengiriman data langsung ke Cloud Database.'
+          : 'Silakan lengkapi 24 kotak pada tab Kuesioner untuk menyimpan hasil asesmen ke Cloud Database.'
       );
       switchTab('questionnaire');
       return;
@@ -761,7 +764,7 @@ export default function App() {
       'Data contoh lokal dimuat',
       `${samples.length} data peserta contoh ditambahkan ke penyimpanan lokal.`
     );
-  }, [authUser, pushToast, switchTab]);
+  }, [authUser, isAdmin, pushToast, switchTab]);
 
   const handleSaveWebhookUrl = useCallback((url: string) => {
     setWebhookUrl(url);
@@ -1043,6 +1046,7 @@ export default function App() {
           <QuestionnaireTab
             draft={draft}
             answers={answers}
+            isAdmin={isAdmin}
             onSelectChoice={handleSelectChoice}
             onQuickSimulate={handleQuickSimulate}
             onClearAnswers={handleClearAnswers}

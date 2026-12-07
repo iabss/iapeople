@@ -158,17 +158,25 @@ export function DatabaseTab({
   const [showScriptCode, setShowScriptCode] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
 
-  // Filtered rows
+  // Filtered rows (supports searching by participant name, role, ID, or recommended profession/job title)
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return records.filter((rec) => {
       const matchesProfile = profileFilter === 'ALL' || rec.profileType === profileFilter;
       if (!matchesProfile) return false;
       if (!q) return true;
+      const insight = DISC_PROFILES[rec.profileType];
+      const professionText = insight.suitableProfessions.join(' ').toLowerCase();
+      const jobTitleText = insight.recommendedJobLevels
+        .map((t) => `${t.level} ${t.titles.join(' ')}`)
+        .join(' ')
+        .toLowerCase();
       return (
         rec.participantName.toLowerCase().includes(q) ||
         rec.roleDepartment.toLowerCase().includes(q) ||
-        rec.id.toLowerCase().includes(q)
+        rec.id.toLowerCase().includes(q) ||
+        professionText.includes(q) ||
+        jobTitleText.includes(q)
       );
     });
   }, [records, searchQuery, profileFilter]);
@@ -1056,7 +1064,7 @@ export function DatabaseTab({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama peserta atau jabatan..."
+                placeholder="Cari nama, jabatan, atau profesi cocok..."
                 className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none"
               />
             </div>
@@ -1147,7 +1155,7 @@ export function DatabaseTab({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left">
+            <table className="w-full min-w-[980px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                   <th className="w-11 py-3 pl-5 pr-2">
@@ -1165,6 +1173,7 @@ export function DatabaseTab({
                   <th className="py-3 px-3">Jabatan / Divisi</th>
                   <th className="py-3 px-3">Skor CHANGE (M−L)</th>
                   <th className="py-3 px-3">Tipe Profil (G3)</th>
+                  <th className="py-3 px-3">Rekomendasi Profesi &amp; Level</th>
                   <th className="py-3 pl-3 pr-5 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -1173,6 +1182,8 @@ export function DatabaseTab({
                   const isSelected = selectedIds.has(rec.id);
                   const insight = DISC_PROFILES[rec.profileType];
                   const primaryHex = DIMENSION_META[insight.primary].hex;
+                  const topProfessions = insight.suitableProfessions.slice(0, 3).join(', ');
+                  const levelRange = insight.recommendedJobLevels.map((l) => l.level).join(' · ');
 
                   return (
                     <tr
@@ -1214,7 +1225,7 @@ export function DatabaseTab({
                           {rec.gender ? ` · ${rec.gender}` : ''}
                         </p>
                       </td>
-                      <td className="max-w-[200px] truncate py-3.5 px-3 text-slate-600">
+                      <td className="max-w-[180px] truncate py-3.5 px-3 text-slate-600">
                         {rec.roleDepartment || '—'}
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
@@ -1251,13 +1262,29 @@ export function DatabaseTab({
                           >
                             {rec.profileType}
                           </span>
-                          <span className="text-xs text-slate-600">{insight.archetype}</span>
+                          <span className="text-xs font-medium text-slate-700">
+                            {insight.classicalPattern}
+                          </span>
                         </div>
                         {rec.testFormat === 'MMI_FORM_A' && (
                           <p className="mt-0.5 font-mono text-[10px] text-slate-400">
                             Mask:{rec.publicProfileType} · Core:{rec.coreProfileType}
                           </p>
                         )}
+                      </td>
+                      <td className="max-w-[230px] py-3.5 px-3">
+                        <p
+                          className="truncate text-xs font-medium text-slate-800"
+                          title={insight.suitableProfessions.join(', ')}
+                        >
+                          {topProfessions}
+                        </p>
+                        <p
+                          className="mt-0.5 truncate text-[11px] text-slate-500"
+                          title={levelRange}
+                        >
+                          {levelRange}
+                        </p>
                       </td>
                       <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">

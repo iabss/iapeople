@@ -639,12 +639,37 @@ export function AnalysisTab({
         </div>
 
         <div className="border-y border-amber-300 bg-amber-300/90 px-6 py-2.5 text-center">
-          <h3 className="text-sm font-bold text-slate-950">Profesi yang cocok :</h3>
+          <h3 className="text-sm font-bold text-slate-950">
+            Profesi yang Cocok &amp; Rekomendasi Level Jabatan (Job Title) :
+          </h3>
         </div>
-        <div className="px-6 py-4 sm:px-8 sm:py-5">
-          <p className="mx-auto max-w-4xl text-center text-sm font-medium leading-relaxed text-slate-800">
-            {insight.suitableProfessions.join(', ')}.
+        <div className="px-6 py-5 sm:px-8">
+          <p className="text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Bidang / Fungsi Profesi Relevan
           </p>
+          <p className="mx-auto mt-1.5 max-w-4xl text-center text-sm font-semibold leading-relaxed text-slate-900">
+            {insight.suitableProfessions.join(' · ')}
+          </p>
+
+          <div className="mt-5 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60">
+            <div className="grid grid-cols-1 divide-y divide-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0">
+              {insight.recommendedJobLevels.map((tier) => (
+                <div key={tier.level} className="p-4">
+                  <p className="border-b border-slate-200 pb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
+                    {tier.level}
+                  </p>
+                  <ul className="mt-2.5 space-y-1.5 text-xs leading-snug text-slate-700">
+                    {tier.titles.map((title) => (
+                      <li key={title} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                        <span>{title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 

@@ -351,14 +351,36 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menuntut Kecepatan Tinggi',
     ],
     suitableProfessions: [
-      'CEO / Direktur Operasional',
-      'Entrepreneur / Business Owner',
-      'General Manager',
-      'Project Director',
-      'Sales Director',
-      'Corporate Turnaround Specialist',
-      'Management Consultant',
-      'Operations Manager',
+      'Business Development',
+      'Corporate Planning',
+      'Asset Management',
+      'Supply Management',
+      'Commercial & Turnaround Operations',
+      'General Management',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Supervisor / Asst. Manager',
+        titles: ['Business Development Lead', 'Project Coordinator', 'Area Operations Supervisor'],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Business Development Manager',
+          'Corporate Planning Manager',
+          'Asset Management Head',
+          'Operations Manager',
+        ],
+      },
+      {
+        level: 'VP / General Manager / Director',
+        titles: [
+          'VP Business Development',
+          'General Manager',
+          'Operations Director',
+          'Chief Executive Officer (CEO)',
+        ],
+      },
     ],
     strengths: [
       'Cepat membuat keputusan tegas dalam kondisi penuh tekanan dan ketidakpastian.',
@@ -412,14 +434,40 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Cenderung Terlalu Banyak Berjanji',
     ],
     suitableProfessions: [
+      'Business Development',
       'Public Relations (PR)',
-      'Marketing & Brand Manager',
-      'Sales Executive / Account Manager',
-      'Event Organizer',
-      'Trainer / Motivator',
-      'MC / Broadcaster',
-      'Customer Experience Lead',
-      'Community Manager',
+      'Marketing & Brand Communications',
+      'Client & Vendor Partnership',
+      'Training & Employer Branding',
+      'Customer Experience',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Business Development Executive',
+          'Account Executive',
+          'PR & Communications Officer',
+          'Marketing Officer',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Business Development',
+          'Key Account Supervisor',
+          'Corporate Trainer',
+          'Partnership Specialist',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Business Development Manager',
+          'Marketing & Brand Manager',
+          'Customer Experience Manager',
+        ],
+      },
     ],
     strengths: [
       'Mampu membangun relasi cepat dengan beragam pemangku kepentingan lintas divisi.',
@@ -473,14 +521,39 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menolak Perubahan Mendadak',
     ],
     suitableProfessions: [
-      'Human Resources (HR) / People Partner',
-      'Customer Service / Client Support',
-      'Counselor / Psikolog',
-      'Perawat / Tenaga Medis Pendukung',
-      'Guru / Pendidik',
-      'Office Administrator',
-      'Operations Support Specialist',
-      'Social Worker',
+      'Document Control',
+      'Logistik',
+      'Asset Management',
+      'Administration & Operations Support',
+      'Human Resources (HR / People Partner)',
+      'Customer & Vendor Support',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Document Control Officer',
+          'Staff Logistik',
+          'Asset Administration Staff',
+          'HR & General Affairs Officer',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Document Controller',
+          'Logistics Operations Supervisor',
+          'People Partner Specialist',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Operations Support Manager',
+          'HR Services Manager',
+          'Administration & GA Manager',
+        ],
+      },
     ],
     strengths: [
       'Konsisten dan tekun menyelesaikan pekerjaan dari awal hingga akhir tanpa banyak keluhan.',
@@ -534,15 +607,47 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Pesimistis saat Data Tidak Lengkap',
     ],
     suitableProfessions: [
-      'Planner (any function)',
-      'Engineer (Installation, Technical)',
-      'Technical/Research (Chemist Technician)',
-      'Academic',
-      'Statistician',
-      'Government Worker',
-      'IT Management',
-      'Prison Officer',
+      'Internal Auditor',
+      'Accounting',
+      'Data Center',
+      'Cost Controller',
+      'Compliance Management',
+      'Manajemen Risiko',
+      'Document Control',
+      'Corporate Planning',
       'Quality Controller',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Accounting Staff',
+          'Junior Internal Auditor',
+          'Data Center Engineer / Operator',
+          'Cost Control Analyst',
+          'Document Control Staff',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Accountant',
+          'Senior Internal Auditor',
+          'Data Center Specialist',
+          'Risk & Compliance Analyst',
+          'Cost Controller',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Accounting Manager',
+          'Internal Audit Manager',
+          'Data Center Operations Manager',
+          'Cost Control & Budgeting Manager',
+          'Quality Control Manager',
+        ],
+      },
     ],
     strengths: [
       'Ketelitian luar biasa dalam mengaudit data, prosedur, dan mengidentifikasi potensi risiko.',
@@ -597,14 +702,38 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Mengabaikan Peringatan Risiko',
     ],
     suitableProfessions: [
-      'Business Development Director',
-      'Chief Commercial Officer (CCO)',
-      'Startup Founder / Entrepreneur',
-      'Sales Leader',
-      'Change Management Consultant',
-      'Creative Director',
-      'Corporate Spokesperson',
-      'Agency Director',
+      'Business Development',
+      'Corporate Planning',
+      'Commercial Strategy',
+      'Strategic Partnerships',
+      'Sales & Expansion Leadership',
+      'Change Management',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Supervisor / Asst. Manager',
+        titles: [
+          'Business Development Lead',
+          'Strategic Expansion Supervisor',
+          'Commercial Team Lead',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Business Development Manager',
+          'Corporate Planning & Strategy Manager',
+          'Commercial & Sales Manager',
+        ],
+      },
+      {
+        level: 'VP / General Manager / Director',
+        titles: [
+          'VP Business Development',
+          'Chief Commercial Officer (CCO)',
+          'Corporate Planning Director',
+        ],
+      },
     ],
     strengths: [
       'Cepat menginisiasi terobosan baru sekaligus menggalang dukungan dari berbagai pihak.',
@@ -659,14 +788,38 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Emosional saat Target Terhambat',
     ],
     suitableProfessions: [
-      'Key Account Manager',
-      'Business Development Manager',
-      'Marketing Director',
-      'Recruiter / Talent Acquisition Lead',
-      'Public Speaker / Corporate Trainer',
-      'Real Estate / Investment Broker',
-      'Partnership Manager',
-      'Sales Consultant',
+      'Business Development',
+      'Financial Planner',
+      'Vendor & Client Negotiation',
+      'Sales & Key Account',
+      'Marketing & Commercial Partnership',
+      'Talent Acquisition',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Business Development Officer',
+          'Financial Planner / Wealth Advisor',
+          'Key Account Executive',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Business Development',
+          'Senior Financial Planner',
+          'Partnership Lead',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Business Development Manager',
+          'Key Account Manager',
+          'Commercial & Partnership Head',
+        ],
+      },
     ],
     strengths: [
       'Memiliki kemampuan presentasi dan negosiasi yang memikat sekaligus tegas menutup kesepakatan.',
@@ -721,14 +874,43 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Cenderung Menyendiri saat Tertekan',
     ],
     suitableProfessions: [
-      'Chief Technology Officer (CTO)',
-      'Chief Financial Officer (CFO)',
-      'Management / Strategy Consultant',
-      'Enterprise Architect',
-      'Engineering Manager',
-      'Risk & Compliance Director',
-      'Product Strategist',
-      'Investment Analyst',
+      'Corporate Planning',
+      'Manajemen Risiko',
+      'Finance',
+      'Cost Controller',
+      'Internal Auditor',
+      'Legal',
+      'Asset Management',
+      'Data Center Architecture',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Corporate Planning Specialist',
+          'Risk Management Specialist',
+          'Senior Financial Analyst',
+          'Cost Control Lead',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Corporate Planning Manager',
+          'Risk Management Manager',
+          'Finance & Cost Control Manager',
+          'Legal & Governance Manager',
+        ],
+      },
+      {
+        level: 'VP / General Manager / Director',
+        titles: [
+          'Chief Financial Officer (CFO)',
+          'VP Corporate Planning & Strategy',
+          'Head of Enterprise Risk',
+          'Chief Technology Officer (CTO)',
+        ],
+      },
     ],
     strengths: [
       'Mampu merancang strategi bisnis yang kuat secara logika sekaligus mengeksekusinya secara tegas.',
@@ -783,14 +965,44 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menjaga Jarak Sosial',
     ],
     suitableProfessions: [
-      'Internal Auditor / Senior Auditor',
-      'Data Scientist / Business Intelligence Lead',
-      'Financial Controller',
-      'Systems / Solutions Architect',
-      'Legal Counsel / Corporate Lawyer',
-      'Quality Assurance Manager',
-      'Actuary / Risk Analyst',
-      'R&D Lead',
+      'Internal Auditor',
+      'Legal',
+      'Compliance Management',
+      'Manajemen Risiko',
+      'Cost Controller',
+      'Finance',
+      'Corporate Planning',
+      'Data Center & IT Security',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Internal Auditor',
+          'Legal Officer',
+          'Risk & Compliance Officer',
+          'Financial & Cost Analyst',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Internal Auditor',
+          'Senior Legal Counsel',
+          'Cost Controller',
+          'Enterprise Risk Specialist',
+          'Data Center Security Engineer',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Internal Audit Manager',
+          'Legal & Compliance Manager',
+          'Financial Controller',
+          'Risk Management Head',
+        ],
+      },
     ],
     strengths: [
       'Keputusan strategis yang matang karena didukung riset, model risiko, dan uji logika.',
@@ -845,14 +1057,39 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menunda Percakapan Tidak Nyaman',
     ],
     suitableProfessions: [
-      'HR Business Partner / Employee Relations',
-      'Customer Success Manager',
-      'Counselor / Coach / Mentor',
-      'Learning & Development Specialist',
-      'Hospitality & Guest Relations',
-      'Public Relations / Community Lead',
-      'Healthcare / Patient Coordinator',
-      'Educator / Trainer',
+      'Human Resources (HRBP)',
+      'Customer & Client Relations',
+      'Training & Learning Development',
+      'Vendor Relations',
+      'Financial Planner (Client Advisory)',
+      'Employee Engagement',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'HR Officer',
+          'Client Relations Officer',
+          'Junior Financial Planner',
+          'L&D Coordinator',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'HR Business Partner',
+          'Client Advisory Specialist',
+          'Training & Development Lead',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'People & Culture Manager',
+          'Customer Success Manager',
+          'Employee Relations Manager',
+        ],
+      },
     ],
     strengths: [
       'Sangat peka terhadap dinamika tim dan mampu membuat setiap orang merasa dihargai.',
@@ -907,14 +1144,39 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Menarik Diri saat Suasana Panas',
     ],
     suitableProfessions: [
-      'Client Relationship Manager',
-      'HR Generalist / Onboarding Specialist',
-      'Team Coordinator / Scrum Master',
-      'Customer Support Team Lead',
-      'Account Coordinator',
-      'Teacher / Academic Advisor',
-      'Community Support Officer',
-      'Executive Assistant',
+      'Logistik',
+      'Supply Management',
+      'Vendor Coordination',
+      'HR Generalist',
+      'Customer Support',
+      'General Affairs & Office Management',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Staff Logistik & Distribusi',
+          'Supply Coordination Officer',
+          'Vendor Support Staff',
+          'HR Generalist',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Logistics Coordinator',
+          'Supply Chain Coordinator',
+          'Client Support Supervisor',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Vendor & Partner Operations Manager',
+          'HR Operations Manager',
+          'Client Services Manager',
+        ],
+      },
     ],
     strengths: [
       'Membangun iklim kerja yang stabil, terbuka, dan penuh rasa saling percaya.',
@@ -969,14 +1231,44 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Anti Perubahan',
     ],
     suitableProfessions: [
-      'Quality Control / Quality Assurance',
-      'Accounting & Tax Specialist',
-      'Compliance & Regulatory Officer',
-      'Document Control / Archivist',
-      'Laboratory Technician',
-      'Operations & SOP Analyst',
-      'Database Administrator',
-      'Inventory & Supply Chain Planner',
+      'Document Control',
+      'Accounting',
+      'Treasury',
+      'Staff Penagihan Vendor (AR/AP & Billing)',
+      'Logistik',
+      'Compliance Management',
+      'Asset Management',
+      'Data Center Operations',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Document Control Staff',
+          'Accounting & AP/AR Staff',
+          'Staff Penagihan Vendor (Billing & Collection)',
+          'Treasury Staff',
+          'Data Center Operations Staff',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Document Controller',
+          'Accounting Supervisor',
+          'Treasury Officer',
+          'Asset & Inventory Controller',
+          'Compliance Officer',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Document & Quality Control Manager',
+          'Treasury Operations Manager',
+          'Asset Management Manager',
+        ],
+      },
     ],
     strengths: [
       'Sangat konsisten mengeksekusi prosedur operasional standar tanpa menurunkan kualitas.',
@@ -1031,14 +1323,46 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Anti Perubahan',
     ],
     suitableProfessions: [
-      'Quality Controller / QA Engineer',
-      'Financial / Tax Accountant',
+      'Accounting',
+      'Finance',
+      'Treasury',
+      'Document Control',
+      'Compliance Management',
       'Internal Auditor',
-      'Systems Analyst',
-      'Planner (Operational / Production)',
-      'Research & Technical Specialist',
-      'Compliance Officer',
-      'IT Support / Infrastructure Specialist',
+      'Cost Controller',
+      'Data Center',
+      'Staff Penagihan Vendor (AR/AP & Reconcile)',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Accounting Staff',
+          'Finance & Treasury Officer',
+          'Staff Penagihan Vendor (AR/AP & Reconcile)',
+          'Document Control Specialist',
+          'Data Center Administrator',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Accountant',
+          'Treasury & Cashflow Specialist',
+          'Compliance Specialist',
+          'Cost Control Analyst',
+          'Internal Audit Specialist',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Finance & Accounting Manager',
+          'Treasury Manager',
+          'Compliance & Governance Manager',
+          'Data Center Manager',
+        ],
+      },
     ],
     strengths: [
       'Keahlian mendalam dalam menganalisis proses, menyusun dokumentasi, dan menjaga kepatuhan.',
@@ -1093,14 +1417,40 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Kurang Komunikatif secara Emosional',
     ],
     suitableProfessions: [
-      'Operations Manager / Plant Manager',
-      'Project Manager (Construction / Engineering)',
-      'Logistics & Supply Chain Manager',
-      'Production Supervisor',
-      'Field Operations Director',
-      'Business Owner / Franchise Operator',
-      'Facility Manager',
-      'Technical Delivery Manager',
+      'Logistik',
+      'Supply Management',
+      'Asset Management',
+      'Staff Penagihan Vendor (Collection & Settlement)',
+      'Cost Controller',
+      'Operations & Project Delivery',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Staff Logistik & Warehouse',
+          'Staff Penagihan Vendor (Collection)',
+          'Procurement / Supply Officer',
+          'Field Asset Officer',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Logistics & Warehouse Supervisor',
+          'Supply Management Supervisor',
+          'Collection & Vendor Billing Lead',
+          'Asset Operations Supervisor',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Supply Chain & Logistics Manager',
+          'Operations / Plant Manager',
+          'Asset & Facility Manager',
+        ],
+      },
     ],
     strengths: [
       'Stamina kerja tinggi: mampu menggabungkan inisiatif cepat dengan ketuntasan jangka panjang.',
@@ -1155,14 +1505,40 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Cenderung Bekerja Sendiri',
     ],
     suitableProfessions: [
-      'Operations Coordinator',
-      'Site / Warehouse Manager',
-      'Process Improvement Specialist',
-      'Technical Project Coordinator',
-      'Quality & Safety Officer (HSE)',
-      'Procurement Manager',
-      'Fleet / Distribution Supervisor',
-      'Team Lead Operasional',
+      'Supply Management',
+      'Logistik',
+      'Asset Management',
+      'Staff Penagihan Vendor',
+      'Procurement & Inventory Control',
+      'HSE & Quality Operations',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Staff Logistik',
+          'Supply & Procurement Staff',
+          'Staff Penagihan Vendor',
+          'Asset Inventory Staff',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Supply Management Coordinator',
+          'Warehouse & Distribution Supervisor',
+          'Asset Control Supervisor',
+          'Billing & Collection Coordinator',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Logistics & Distribution Manager',
+          'Procurement & Supply Manager',
+          'Operations Coordinator Head',
+        ],
+      },
     ],
     strengths: [
       'Mampu menjaga ketenangan tim sembari memastikan target tetap bergerak maju.',
@@ -1217,14 +1593,39 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Kelelahan karena Standar Ganda',
     ],
     suitableProfessions: [
-      'UI/UX Designer & Product Designer',
-      'Brand Strategist',
-      'Marketing Analyst',
-      'Corporate Communications Specialist',
-      'Management Trainer / Instructional Designer',
-      'Architect / Interior Designer',
-      'Digital Content Strategist',
-      'Product Marketing Manager',
+      'Business Development',
+      'Financial Planner',
+      'Corporate Planning',
+      'Product & Brand Strategy',
+      'Marketing Analytics',
+      'Corporate Communications',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Business Development Analyst',
+          'Financial Planner',
+          'Corporate Communications Officer',
+          'Marketing Analyst',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Financial Planner',
+          'Corporate Planning Analyst',
+          'Brand & Product Strategist',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Strategic Marketing Manager',
+          'Product Planning Manager',
+          'Advisory & Wealth Manager',
+        ],
+      },
     ],
     strengths: [
       'Mampu menerjemahkan data atau konsep teknis yang rumit menjadi presentasi yang menarik.',
@@ -1279,14 +1680,43 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Stres saat Diminta Spontan',
     ],
     suitableProfessions: [
-      'Business Analyst / Consultant',
-      'Technical Pre-Sales / Solutions Consultant',
-      'Market Research Analyst',
-      'Lecturer / Academic Researcher',
-      'Financial Advisor / Wealth Planner',
-      'Corporate Auditor & Governance Advisor',
-      'UX Researcher',
-      'Technical Writer / Policy Analyst',
+      'Financial Planner',
+      'Finance',
+      'Corporate Planning',
+      'Legal',
+      'Compliance Management',
+      'Internal Auditor',
+      'Business & Market Research',
+    ],
+    recommendedJobLevels: [
+      {
+        level: 'Staff / Officer',
+        titles: [
+          'Financial Planner',
+          'Finance Analyst',
+          'Legal & Compliance Analyst',
+          'Junior Corporate Planner',
+          'Internal Auditor',
+        ],
+      },
+      {
+        level: 'Supervisor / Senior Specialist',
+        titles: [
+          'Senior Financial Planner',
+          'Senior Corporate Planning Specialist',
+          'Legal & Regulatory Advisor',
+          'Audit & Governance Consultant',
+        ],
+      },
+      {
+        level: 'Manager / Dept. Head',
+        titles: [
+          'Corporate Planning Manager',
+          'Financial Advisory Manager',
+          'Legal & Compliance Head',
+          'Audit Advisory Manager',
+        ],
+      },
     ],
     strengths: [
       'Mampu membangun kredibilitas tinggi melalui argumen yang akurat sekaligus menarik didengar.',
@@ -1335,7 +1765,8 @@ function doPost(e) {
         'MOST D', 'MOST I', 'MOST S', 'MOST C',
         'LEAST D', 'LEAST I', 'LEAST S', 'LEAST C',
         'CHANGE D', 'CHANGE I', 'CHANGE S', 'CHANGE C',
-        'Profil Mask (G1)', 'Profil Core (G2)', 'Profil Mirror (G3)', 'Arketipe'
+        'Profil Mask (G1)', 'Profil Core (G2)', 'Profil Mirror (G3)', 'Pola Klasik', 'Arketipe',
+        'Rekomendasi Profesi', 'Rekomendasi Level Jabatan'
       ];
       for (var b = 1; b <= 24; b++) {
         headers.push('No' + b + '_M');
@@ -1369,7 +1800,10 @@ function doPost(e) {
       data.publicProfileType || '',
       data.coreProfileType || '',
       data.profileType || '',
-      data.archetype || ''
+      data.classicalPattern || '',
+      data.archetype || '',
+      data.suitableProfessions || '',
+      data.recommendedJobLevels || ''
     ];
 
     for (var i = 1; i <= 24; i++) {

@@ -489,6 +489,11 @@ export function buildTextSummary(record: AssessmentRecord): string {
     'PROFESI YANG COCOK:',
     `  ${insight.suitableProfessions.join(', ')}.`,
     '',
+    'REKOMENDASI LEVEL & JOB TITLE:',
+    ...insight.recommendedJobLevels.map(
+      (tier) => `  • ${tier.level}: ${tier.titles.join(', ')}`
+    ),
+    '',
     'KEKUATAN UTAMA:',
     ...insight.strengths.map((s) => `  • ${s}`),
     '',
@@ -547,12 +552,18 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     'Profil Mask (G1)',
     'Profil Core (G2)',
     'Profil Mirror (G3)',
+    'Pola Klasik',
     'Arketipe Profil',
+    'Rekomendasi Profesi',
+    'Rekomendasi Level Jabatan',
     ...blockHeaders,
   ];
 
   const rows = records.map((rec, index) => {
     const insight = DISC_PROFILES[rec.profileType];
+    const jobLevelsText = insight.recommendedJobLevels
+      .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
+      .join(' | ');
     const blockValues: Array<string | number> = [];
     for (let b = 1; b <= 24; b++) {
       const ans = rec.answers[b];
@@ -590,7 +601,10 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
       rec.publicProfileType,
       rec.coreProfileType,
       rec.profileType,
+      insight.classicalPattern,
       insight.archetype,
+      insight.suitableProfessions.join(', '),
+      jobLevelsText,
       ...blockValues,
     ]
       .map(escapeCsvCell)
@@ -647,7 +661,12 @@ export async function sendRecordToWebhook(
     publicProfileType: record.publicProfileType,
     coreProfileType: record.coreProfileType,
     profileType: record.profileType,
+    classicalPattern: insight.classicalPattern,
     archetype: insight.archetype,
+    suitableProfessions: insight.suitableProfessions.join(', '),
+    recommendedJobLevels: insight.recommendedJobLevels
+      .map((tier) => `${tier.level}: ${tier.titles.join(', ')}`)
+      .join(' | '),
     answers: record.answers,
   };
 

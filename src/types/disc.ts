@@ -86,6 +86,11 @@ export interface AssessmentRecord {
   answers: DiscAnswerMap; // Block 1..24 -> { most, least }
 }
 
+export interface RecommendedJobLevel {
+  level: string;
+  titles: string[];
+}
+
 export interface DiscProfileInsight {
   code: ProfileCode;
   classicalPattern: string;
@@ -98,6 +103,7 @@ export interface DiscProfileInsight {
   traits: string[];
   underPressureTraits: string[];
   suitableProfessions: string[];
+  recommendedJobLevels: RecommendedJobLevel[];
   strengths: string[];
   communication: string[];
   blindSpots: string[];

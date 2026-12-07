@@ -7,6 +7,7 @@ import { countCompletedBlocks, formatIndonesianDate } from '../utils/discEngine'
 interface QuestionnaireTabProps {
   draft: ParticipantDraft;
   answers: DiscAnswerMap;
+  isAdmin: boolean;
   onSelectChoice: (blockId: number, kind: 'most' | 'least', optionIndex: number) => void;
   onQuickSimulate: () => void;
   onClearAnswers: () => void;
@@ -19,6 +20,7 @@ type QuestionFilter = 'all' | 'incomplete';
 export function QuestionnaireTab({
   draft,
   answers,
+  isAdmin,
   onSelectChoice,
   onQuickSimulate,
   onClearAnswers,
@@ -144,14 +146,16 @@ export function QuestionnaireTab({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={onQuickSimulate}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap shrink-0"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-              <span>Isi Simulasi Cepat</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onQuickSimulate}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                <span>Isi Simulasi Cepat</span>
+              </button>
+            )}
 
             {Object.keys(answers).length > 0 && (
               <button
