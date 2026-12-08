@@ -348,27 +348,42 @@ export interface BehavioralContinuumAnalysis {
 
 export type TeamRoleKey = 'driver' | 'influencer' | 'stabilizer' | 'analyzer';
 
+export interface TeamRoleAssignee {
+  recordId: string;
+  roleTag: string;
+  name: string;
+  profileCode: ProfileCode;
+  colorHex: string;
+  fitScore: number;
+}
+
 export interface TeamRoleRecommendation {
   key: TeamRoleKey;
   title: string;
+  shortTitle: string;
   subtitle: string;
-  primaryAssignee: {
-    recordId: string;
-    roleTag: string;
-    name: string;
-    profileCode: ProfileCode;
-    colorHex: string;
-    fitScore: number;
-  };
-  secondaryAssignee: {
-    recordId: string;
-    roleTag: string;
-    name: string;
-    profileCode: ProfileCode;
-    colorHex: string;
-    fitScore: number;
-  } | null;
+  primaryAssignee: TeamRoleAssignee;
+  secondaryAssignee: TeamRoleAssignee | null;
+  supportingAssignees: TeamRoleAssignee[];
   rationale: string;
+}
+
+export interface MemberRoleAssignment {
+  recordId: string;
+  roleTag: string;
+  name: string;
+  profileCode: ProfileCode;
+  archetype: string;
+  isLeader: boolean;
+  colorHex: string;
+  primaryRoleKey: TeamRoleKey;
+  primaryRoleTitle: string;
+  primaryFitScore: number;
+  secondaryRoleKey: TeamRoleKey;
+  secondaryRoleTitle: string;
+  secondaryFitScore: number;
+  assignmentTier: 'Peran Utama' | 'Pendamping' | 'Kontributor Pendukung';
+  contributionNote: string;
 }
 
 export interface TeamAlignmentWorksheetRow {
@@ -408,6 +423,7 @@ export interface TeamComparisonReport {
     summary: string;
   };
   roleMatrix: TeamRoleRecommendation[];
+  memberRoleAssignments: MemberRoleAssignment[];
   suggestedWorksheetRows: TeamAlignmentWorksheetRow[];
 }
 

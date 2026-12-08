@@ -7,9 +7,11 @@ import type {
   ContinuumKey,
   ContinuumPin,
   DiscDimension,
+  MemberRoleAssignment,
   SavedTeamComparisonWorksheet,
   TeamAlignmentWorksheetRow,
   TeamComparisonReport,
+  TeamRoleAssignee,
   TeamRoleKey,
   TeamRoleRecommendation,
 } from '../types/disc';
@@ -464,10 +466,35 @@ function buildBlindspotAlerts(
   return alerts;
 }
 
-function buildRoleMatrix(
+const ROLE_SHORT_LABELS: Record<TeamRoleKey, string> = {
+  driver: 'Driver (Pengambil Keputusan & Target)',
+  influencer: 'Influencer (Ideasi & Komunikasi)',
+  stabilizer: 'Stabilizer (Ritme & Eksekusi Harian)',
+  analyzer: 'Analyzer (Kualitas, Data & Risiko)',
+};
+
+const ROLE_CONTRIBUTION_PHRASES: Record<TeamRoleKey, string> = {
+  driver: 'mempercepat eksekusi target, mengambil keputusan taktis, dan mendorong penyelesaian hambatan',
+  influencer: 'memantik ideasi, menjaga energi kolaborasi, dan memperkuat komunikasi lintas unit',
+  stabilizer: 'merawat ritme operasional harian, konsistensi tindak lanjut, dan keharmonisan kerja tim',
+  analyzer: 'memverifikasi akurasi data, menjaga kepatuhan standar/SOP, dan mendeteksi dini potensi risiko',
+};
+
+function formatAssigneeList(list: TeamRoleAssignee[]): string {
+  if (list.length === 0) return '';
+  const labels = list.map((item) => `[${item.roleTag}] ${item.name} (${item.profileCode})`);
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} dan ${labels[1]}`;
+  return `${labels.slice(0, -1).join(', ')}, serta ${labels[labels.length - 1]}`;
+}
+
+function buildRoleMatrixAndMemberAssignments(
   allEntries: ComparisonParticipantEntry[],
   continuumByRecord: Map<string, Record<ContinuumKey, number>>
-): TeamRoleRecommendation[] {
+): {
+  roleMatrix: TeamRoleRecommendation[];
+  memberRoleAssignments: MemberRoleAssignment[];
+} {
   const scoreMemberForRole = (entry: ComparisonParticipantEntry, role: TeamRoleKey): number => {
     const g3 = getRecordMetrics(entry.record).graph3;
     const c = continuumByRecord.get(entry.record.id)!;
@@ -523,54 +550,116 @@ function buildRoleMatrix(
     );
   };
 
+  const allRoleKeys: TeamRoleKey[] = ['driver', 'influencer', 'stabilizer', 'analyzer'];
+
+  // Precompute per-member scores across all 4 roles so every single member has a guaranteed primary role
+  const scoresByRecord = new Map<
+    string,
+    Array<{ roleKey: TeamRoleKey; fitScore: number }>
+  >();
+  const bestRoleByRecord = new Map<string, TeamRoleKey>();
+
+  for (const entry of allEntries) {
+    const rankedRoles = allRoleKeys
+      .map((roleKey) => ({ roleKey, fitScore: scoreMemberForRole(entry, roleKey) }))
+      .sort((a, b) => b.fitScore - a.fitScore);
+    scoresByRecord.set(entry.record.id, rankedRoles);
+    bestRoleByRecord.set(entry.record.id, rankedRoles[0].roleKey);
+  }
+
+  const toAssignee = (
+    entry: ComparisonParticipantEntry,
+    fitScore: number
+  ): TeamRoleAssignee => ({
+    recordId: entry.record.id,
+    roleTag: entry.roleTag,
+    name: entry.record.participantName,
+    profileCode: entry.record.profileType,
+    colorHex: entry.colorHex,
+    fitScore,
+  });
+
   const roleDefs: Array<{
     key: TeamRoleKey;
     title: string;
+    shortTitle: string;
     subtitle: string;
     buildRationale: (
       primary: ComparisonParticipantEntry,
-      secondary: ComparisonParticipantEntry | null
+      secondary: ComparisonParticipantEntry | null,
+      supporting: TeamRoleAssignee[]
     ) => string;
   }> = [
     {
       key: 'driver',
       title: 'Pengambil Keputusan & Pendorong Target (Driver)',
+      shortTitle: 'Driver',
       subtitle: 'Menetapkan arah, memutus kebuntuan, dan menjaga urgensi eksekusi target.',
-      buildRationale: (p, s) =>
+      buildRationale: (p, s, sup) =>
         `[${p.roleTag}] ${p.record.participantName} (${p.record.profileType} · ${DISC_PROFILES[p.record.profileType].archetype}) memiliki dorongan hasil dan ketegasan tertinggi di formasi ini${
-          s ? `, didukung oleh [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) sebagai pendamping akselerasi.` : '.'
+          s
+            ? `, didukung oleh [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) sebagai pendamping akselerasi`
+            : ''
+        }${
+          sup.length > 0
+            ? `, dengan kontributor pendukung ${formatAssigneeList(sup)}.`
+            : '.'
         }`,
     },
     {
       key: 'influencer',
       title: 'Ideasi & Komunikasi Eksternal (Influencer)',
+      shortTitle: 'Influencer',
       subtitle: 'Membangun persuasi, presentasi lintas unit, dan memantik energi ideasi tim.',
-      buildRationale: (p, s) =>
+      buildRationale: (p, s, sup) =>
         `[${p.roleTag}] ${p.record.participantName} (${p.record.profileType} · ${DISC_PROFILES[p.record.profileType].archetype}) paling menonjol dalam energi ekspresif, persuasi, dan keterbukaan relasi${
-          s ? `, dengan [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) sebagai rekan kolaborasi komunikasi.` : '.'
+          s
+            ? `, dengan [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) sebagai rekan kolaborasi komunikasi`
+            : ''
+        }${
+          sup.length > 0
+            ? `, diperkuat oleh ${formatAssigneeList(sup)} untuk dukungan presentasi dan relasi.`
+            : '.'
         }`,
     },
     {
       key: 'stabilizer',
       title: 'Penjaga Ritme & Eksekusi Harian (Stabilizer)',
+      shortTitle: 'Stabilizer',
       subtitle: 'Merawat konsistensi operasional, follow-through harian, dan keharmonisan tim.',
-      buildRationale: (p, s) =>
+      buildRationale: (p, s, sup) =>
         `[${p.roleTag}] ${p.record.participantName} (${p.record.profileType} · ${DISC_PROFILES[p.record.profileType].archetype}) unggul dalam kesabaran, ketekunan proses, dan kepekaan terhadap ritme tim${
-          s ? `, bersama [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) sebagai penopang stabilitas.` : '.'
+          s
+            ? `, bersama [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) sebagai penopang stabilitas`
+            : ''
+        }${
+          sup.length > 0
+            ? `, didukung pula oleh ${formatAssigneeList(sup)} dalam eksekusi rutin.`
+            : '.'
         }`,
     },
     {
       key: 'analyzer',
       title: 'Kontrol Kualitas, Data & Mitigasi Risiko (Analyzer)',
+      shortTitle: 'Analyzer',
       subtitle: 'Memastikan akurasi data, kepatuhan standar/SOP, dan deteksi dini potensi risiko.',
-      buildRationale: (p, s) =>
+      buildRationale: (p, s, sup) =>
         `[${p.roleTag}] ${p.record.participantName} (${p.record.profileType} · ${DISC_PROFILES[p.record.profileType].archetype}) memiliki ketelitian, daya uji kritis, dan kedisiplinan standar tertinggi${
-          s ? `, diperkuat oleh [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) dalam review mutu.` : '.'
+          s
+            ? `, diperkuat oleh [${s.roleTag}] ${s.record.participantName} (${s.record.profileType}) dalam tinjauan mutu`
+            : ''
+        }${
+          sup.length > 0
+            ? `, bersama ${formatAssigneeList(sup)} sebagai pendukung verifikasi detail.`
+            : '.'
         }`,
     },
   ];
 
-  return roleDefs.map((def) => {
+  const primaryIds = new Set<string>();
+  const secondaryIds = new Set<string>();
+
+  const roleMatrix: TeamRoleRecommendation[] = roleDefs.map((def) => {
     const ranked = allEntries
       .map((entry) => ({
         entry,
@@ -581,31 +670,95 @@ function buildRoleMatrix(
     const primary = ranked[0];
     const secondary = ranked[1] ?? null;
 
+    primaryIds.add(primary.entry.record.id);
+    if (secondary) secondaryIds.add(secondary.entry.record.id);
+
+    // Include remaining members whose natural #1 role is this role, or whose fitScore is >= 55%
+    const supportingAssignees: TeamRoleAssignee[] = ranked
+      .slice(2)
+      .filter(
+        (item) =>
+          bestRoleByRecord.get(item.entry.record.id) === def.key || item.fitScore >= 55
+      )
+      .map((item) => toAssignee(item.entry, item.fitScore));
+
     return {
       key: def.key,
       title: def.title,
+      shortTitle: def.shortTitle,
       subtitle: def.subtitle,
-      primaryAssignee: {
-        recordId: primary.entry.record.id,
-        roleTag: primary.entry.roleTag,
-        name: primary.entry.record.participantName,
-        profileCode: primary.entry.record.profileType,
-        colorHex: primary.entry.colorHex,
-        fitScore: primary.fitScore,
-      },
-      secondaryAssignee: secondary
-        ? {
-            recordId: secondary.entry.record.id,
-            roleTag: secondary.entry.roleTag,
-            name: secondary.entry.record.participantName,
-            profileCode: secondary.entry.record.profileType,
-            colorHex: secondary.entry.colorHex,
-            fitScore: secondary.fitScore,
-          }
-        : null,
-      rationale: def.buildRationale(primary.entry, secondary ? secondary.entry : null),
+      primaryAssignee: toAssignee(primary.entry, primary.fitScore),
+      secondaryAssignee: secondary ? toAssignee(secondary.entry, secondary.fitScore) : null,
+      supportingAssignees,
+      rationale: def.buildRationale(
+        primary.entry,
+        secondary ? secondary.entry : null,
+        supportingAssignees
+      ),
     };
   });
+
+  // Build explicit 100% per-member role mapping (all N participants in formation order)
+  const memberRoleAssignments: MemberRoleAssignment[] = allEntries.map((entry) => {
+    const rankedRoles = scoresByRecord.get(entry.record.id)!;
+    const bestRole = rankedRoles[0];
+    const secondRole = rankedRoles[1];
+    const profileInsight = DISC_PROFILES[entry.record.profileType];
+
+    // Check if this member is #1 or #2 in any role in the matrix
+    const primaryHeld = roleMatrix.find((r) => r.primaryAssignee.recordId === entry.record.id);
+    const secondaryHeld = roleMatrix.find(
+      (r) => r.secondaryAssignee?.recordId === entry.record.id
+    );
+
+    const assignmentTier: MemberRoleAssignment['assignmentTier'] = primaryHeld
+      ? 'Peran Utama'
+      : secondaryHeld && secondaryHeld.key === bestRole.roleKey
+      ? 'Pendamping'
+      : 'Kontributor Pendukung';
+
+    const effectivePrimaryKey = primaryHeld ? primaryHeld.key : bestRole.roleKey;
+    const effectivePrimaryScore = primaryHeld
+      ? primaryHeld.primaryAssignee.fitScore
+      : bestRole.fitScore;
+
+    const effectiveSecondary =
+      rankedRoles.find((r) => r.roleKey !== effectivePrimaryKey) ?? secondRole;
+
+    const primaryShortTitle = roleMatrix.find((r) => r.key === effectivePrimaryKey)!.shortTitle;
+    const secondaryShortTitle = roleMatrix.find((r) => r.key === effectiveSecondary.roleKey)!.shortTitle;
+
+    const tierLeadIn =
+      assignmentTier === 'Peran Utama'
+        ? `Memimpin peran ${primaryShortTitle}`
+        : assignmentTier === 'Pendamping'
+        ? `Mendampingi peran ${primaryShortTitle}`
+        : secondaryHeld && secondaryHeld.key !== effectivePrimaryKey
+        ? `Berperan sebagai kontributor ${primaryShortTitle} (sekaligus pendamping darurat ${secondaryHeld.shortTitle})`
+        : `Berperan sebagai kontributor pendukung ${primaryShortTitle}`;
+
+    const contributionNote = `${tierLeadIn} untuk ${ROLE_CONTRIBUTION_PHRASES[effectivePrimaryKey]}; dapat pula membantu fungsi ${secondaryShortTitle} (${effectiveSecondary.fitScore}%).`;
+
+    return {
+      recordId: entry.record.id,
+      roleTag: entry.roleTag,
+      name: entry.record.participantName,
+      profileCode: entry.record.profileType,
+      archetype: profileInsight.archetype,
+      isLeader: entry.isLeader,
+      colorHex: entry.colorHex,
+      primaryRoleKey: effectivePrimaryKey,
+      primaryRoleTitle: ROLE_SHORT_LABELS[effectivePrimaryKey],
+      primaryFitScore: effectivePrimaryScore,
+      secondaryRoleKey: effectiveSecondary.roleKey,
+      secondaryRoleTitle: ROLE_SHORT_LABELS[effectiveSecondary.roleKey],
+      secondaryFitScore: effectiveSecondary.fitScore,
+      assignmentTier,
+      contributionNote,
+    };
+  });
+
+  return { roleMatrix, memberRoleAssignments };
 }
 
 /**
@@ -853,7 +1006,10 @@ export function evaluateTeamComparison(
       ? `Formasi 1 Pimpinan + ${members.length} Anggota ini mencakup seluruh 4 kuadran DISC secara lengkap dengan tingkat keseimbangan sinergi ${synergyScore}% dan keselarasan kepemimpinan ${alignmentScore}%.`
       : `Formasi 1 Pimpinan + ${members.length} Anggota ini memiliki tingkat kompatibilitas ${compatibilityScore}% (${compatibilityLevel}) dengan ${coveredQuadrants}/4 kuadran terisi; perhatian utama diperlukan pada area blindspot kuadran ${missingLabels.join(', ')} dan penyelarasan kontinum yang kontras.`;
 
-  const roleMatrix = buildRoleMatrix(allEntries, continuumByRecord);
+  const { roleMatrix, memberRoleAssignments } = buildRoleMatrixAndMemberAssignments(
+    allEntries,
+    continuumByRecord
+  );
 
   // Auto-generate suggested 1-6 Team Alignment Worksheet ranked by largest spreadWidth
   const sortedContinuaForWorksheet = [...continua].sort((a, b) => b.spreadWidth - a.spreadWidth);
@@ -887,6 +1043,7 @@ export function evaluateTeamComparison(
       summary: compatibilitySummary,
     },
     roleMatrix,
+    memberRoleAssignments,
     suggestedWorksheetRows,
   };
 }

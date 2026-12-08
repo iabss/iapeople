@@ -1088,27 +1088,36 @@ export function ComparisonTab({
             </div>
           </section>
 
-          {/* 4. MATRIKS PEMBAGIAN PERAN TIM (HALAMAN 4) */}
-          <section className="print-page-break-before print-break-inside-avoid print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-100 px-6 py-4 print:px-4 print:py-2.5">
-              <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
-                Matriks Pembagian Peran Tim
-              </h2>
-              <p className="text-xs text-slate-500 print:text-[10px]">
-                Pemetaan otomatis pemegang peran utama dan pendamping berdasarkan profil DISC tim.
-              </p>
+          {/* 4. MATRIKS PEMBAGIAN PERAN TIM & PEMETAAN SELURUH ANGGOTA (HALAMAN 4) */}
+          <section className="print-page-break-before print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="print-avoid-break-after flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+              <div>
+                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+                  Matriks Pembagian Peran Tim
+                </h2>
+                <p className="text-xs text-slate-500 print:text-[10px]">
+                  Pemetaan otomatis pemegang peran utama, pendamping, dan kontributor pendukung
+                  untuk seluruh {report.allEntries.length} anggota tim.
+                </p>
+              </div>
+              <span className="font-mono text-xs font-semibold text-slate-700 print:text-[10px] shrink-0">
+                {report.memberRoleAssignments.length}/{report.allEntries.length} Terpetakan
+              </span>
             </div>
 
+            {/* A. 4 Peran Kunci Tim (Utama · Pendamping · Pendukung Lainnya) */}
             <div className="print-overflow-visible overflow-x-auto">
               <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[10px]">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[9px]">
-                    <th className="px-6 py-2.5 print:w-[24%] print:px-3 print:py-2">Peran Kunci</th>
-                    <th className="px-4 py-2.5 print:w-[22%] print:px-2.5 print:py-2">
+                    <th className="px-6 py-2.5 print:w-[22%] print:px-3 print:py-2">Peran Kunci</th>
+                    <th className="px-4 py-2.5 print:w-[20%] print:px-2.5 print:py-2">
                       Pemegang Peran Utama
                     </th>
-                    <th className="px-4 py-2.5 print:w-[20%] print:px-2.5 print:py-2">Pendamping</th>
-                    <th className="px-6 py-2.5 print:w-[34%] print:px-3 print:py-2">
+                    <th className="px-4 py-2.5 print:w-[25%] print:px-2.5 print:py-2">
+                      Pendamping &amp; Pendukung
+                    </th>
+                    <th className="px-6 py-2.5 print:w-[33%] print:px-3 print:py-2">
                       Dasar Rekomendasi
                     </th>
                   </tr>
@@ -1145,32 +1154,63 @@ export function ComparisonTab({
                           </div>
                         </button>
                       </td>
-                      <td className="px-4 py-3.5 min-w-[165px] print:min-w-0 print:px-2.5 print:py-2">
-                        {role.secondaryAssignee ? (
-                          <button
-                            type="button"
-                            onClick={() => onViewDetail(role.secondaryAssignee!.recordId)}
-                            className="flex items-center gap-2 text-left hover:underline"
-                          >
-                            <span
-                              className="inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[9px]"
-                              style={{ backgroundColor: role.secondaryAssignee.colorHex }}
+                      <td className="px-4 py-3.5 min-w-[210px] print:min-w-0 print:px-2.5 print:py-2">
+                        <div className="space-y-2 print:space-y-1">
+                          {role.secondaryAssignee ? (
+                            <button
+                              type="button"
+                              onClick={() => onViewDetail(role.secondaryAssignee!.recordId)}
+                              className="flex items-center gap-2 text-left hover:underline"
                             >
-                              {role.secondaryAssignee.roleTag}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-medium text-slate-800">
-                                {role.secondaryAssignee.name}
+                              <span
+                                className="inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[9px]"
+                                style={{ backgroundColor: role.secondaryAssignee.colorHex }}
+                              >
+                                {role.secondaryAssignee.roleTag}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="font-medium text-slate-800">
+                                  {role.secondaryAssignee.name}
+                                </p>
+                                <p className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[9px]">
+                                  Pendamping · {role.secondaryAssignee.profileCode} ·{' '}
+                                  {role.secondaryAssignee.fitScore}%
+                                </p>
+                              </div>
+                            </button>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+
+                          {role.supportingAssignees.length > 0 && (
+                            <div className="border-t border-slate-100 pt-1.5 print:pt-1">
+                              <p className="text-[10px] font-semibold text-slate-400 print:text-[8.5px]">
+                                Pendukung lainnya ({role.supportingAssignees.length}):
                               </p>
-                              <p className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[9px]">
-                                {role.secondaryAssignee.profileCode} ·{' '}
-                                {role.secondaryAssignee.fitScore}%
-                              </p>
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {role.supportingAssignees.map((sup) => (
+                                  <button
+                                    key={sup.recordId}
+                                    type="button"
+                                    onClick={() => onViewDetail(sup.recordId)}
+                                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50/70 px-1.5 py-0.5 text-[11px] text-slate-700 hover:border-slate-300 hover:text-indigo-700 print:px-1 print:text-[9px]"
+                                  >
+                                    <span
+                                      className="inline-flex h-3.5 min-w-[18px] items-center justify-center rounded px-0.5 font-mono text-[9px] font-bold text-white print:text-[8px]"
+                                      style={{ backgroundColor: sup.colorHex }}
+                                    >
+                                      {sup.roleTag}
+                                    </span>
+                                    <span className="font-medium">{sup.name}</span>
+                                    <span className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[8.5px]">
+                                      {sup.fitScore}%
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
                             </div>
-                          </button>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-3.5 text-slate-600 leading-relaxed min-w-[220px] print:min-w-0 print:px-3 print:py-2 print:leading-snug">
                         {role.rationale}
@@ -1180,10 +1220,105 @@ export function ComparisonTab({
                 </tbody>
               </table>
             </div>
+
+            {/* B. Pemetaan Peran Seluruh Anggota Tim (100% Terpetakan — Semua N Orang) */}
+            <div className="border-t border-slate-200">
+              <div className="print-avoid-break-after flex items-baseline justify-between gap-2 bg-slate-50/60 px-6 py-3 print:px-4 print:py-2">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 print:text-[10.5px]">
+                    Pemetaan Peran Seluruh Anggota Tim ({report.memberRoleAssignments.length} Orang)
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-500 print:text-[9.5px]">
+                    Rincian peran utama, peran pendukung, dan kontribusi spesifik setiap orang dalam
+                    formasi ini agar tidak ada anggota yang terlewat.
+                  </p>
+                </div>
+              </div>
+
+              <div className="print-overflow-visible overflow-x-auto">
+                <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[9.5px]">
+                  <thead>
+                    <tr className="border-y border-slate-200 bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[8.5px]">
+                      <th className="px-6 py-2 print:w-[24%] print:px-3 print:py-1.5">
+                        Anggota &amp; Profil
+                      </th>
+                      <th className="px-4 py-2 print:w-[21%] print:px-2.5 print:py-1.5">
+                        Peran Utama
+                      </th>
+                      <th className="px-4 py-2 print:w-[19%] print:px-2.5 print:py-1.5">
+                        Peran Pendukung
+                      </th>
+                      <th className="px-6 py-2 print:w-[36%] print:px-3 print:py-1.5">
+                        Kontribusi Spesifik dalam Tim
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {report.memberRoleAssignments.map((member) => (
+                      <tr key={member.recordId} className="align-top hover:bg-slate-50/50">
+                        <td className="px-6 py-2.5 min-w-[200px] print:min-w-0 print:px-3 print:py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onViewDetail(member.recordId)}
+                            className="flex items-start gap-2 text-left hover:underline"
+                          >
+                            <span
+                              className="mt-0.5 inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[8.5px]"
+                              style={{ backgroundColor: member.colorHex }}
+                            >
+                              {member.roleTag}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900">{member.name}</p>
+                              <p className="font-mono text-[10px] text-slate-500 print:text-[8.5px]">
+                                {member.profileCode} · {member.archetype}
+                              </p>
+                            </div>
+                          </button>
+                        </td>
+                        <td className="px-4 py-2.5 min-w-[175px] print:min-w-0 print:px-2.5 print:py-1.5">
+                          <p className="font-semibold text-slate-900">{member.primaryRoleTitle}</p>
+                          <p className="mt-0.5 font-mono text-[10px] tabular-nums print:text-[8.5px]">
+                            <span
+                              className={
+                                member.assignmentTier === 'Peran Utama'
+                                  ? 'font-bold text-emerald-700'
+                                  : member.assignmentTier === 'Pendamping'
+                                  ? 'font-semibold text-indigo-700'
+                                  : 'font-medium text-slate-600'
+                              }
+                            >
+                              {member.assignmentTier}
+                            </span>
+                            <span className="mx-1 text-slate-300">·</span>
+                            <span className="font-semibold text-slate-700">
+                              {member.primaryFitScore}%
+                            </span>
+                          </p>
+                        </td>
+                        <td className="px-4 py-2.5 min-w-[160px] print:min-w-0 print:px-2.5 print:py-1.5">
+                          <p className="font-medium text-slate-700">{member.secondaryRoleTitle}</p>
+                          <p className="mt-0.5 font-mono text-[10px] text-slate-400 tabular-nums print:text-[8.5px]">
+                            Kecocokan {member.secondaryFitScore}%
+                          </p>
+                        </td>
+                        <td className="px-6 py-2.5 text-slate-600 leading-relaxed min-w-[230px] print:min-w-0 print:px-3 print:py-1.5 print:leading-snug">
+                          {member.contributionNote}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>
 
           {/* 5. LEMBAR KERJA REFLEKSI TIM (PERINGKAT 1–6) */}
-          <section className="print-overflow-visible rounded-xl border border-slate-200 bg-white">
+          <section
+            className={`print-overflow-visible rounded-xl border border-slate-200 bg-white ${
+              report.allEntries.length >= 5 ? 'print-page-break-before' : ''
+            }`}
+          >
             <div className="print-avoid-break-after flex flex-col gap-3 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between print:px-4 print:py-2.5">
               <div>
                 <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
