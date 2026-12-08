@@ -114,30 +114,30 @@ const CONTINUUM_DEFINITIONS: ContinuumDefinition[] = [
     rightPoleIndo: 'Hati-hati & Teliti',
     focusTitle: 'Keseimbangan Eksekusi Cepat vs. Kontrol Risiko (Daring–Careful)',
     leaderLeftVsRightMembers:
-      'Kasi cenderung bergerak cepat dan berani mengambil risiko (Daring), sedangkan mayoritas anggota lebih berhati-hati (Careful). Kasi perlu menyediakan kriteria batas risiko yang jelas agar anggota tidak merasa terburu-buru tanpa data.',
+      'Pimpinan cenderung bergerak cepat dan berani mengambil risiko (Daring), sedangkan mayoritas anggota lebih berhati-hati (Careful). Pimpinan perlu menyediakan kriteria batas risiko yang jelas agar anggota tidak merasa terburu-buru tanpa data.',
     leaderRightVsLeftMembers:
-      'Kasi cenderung sangat teliti dan penuh pertimbangan (Careful), sementara mayoritas anggota lebih berani bereksperimen (Daring). Kasi perlu memberi ruang uji coba terukur (pilot project) agar inisiatif anggota tidak terasa terhambat.',
+      'Pimpinan cenderung sangat teliti dan penuh pertimbangan (Careful), sementara mayoritas anggota lebih berani bereksperimen (Daring). Pimpinan perlu memberi ruang uji coba terukur (pilot project) agar inisiatif anggota tidak terasa terhambat.',
     alignedLeftNote:
-      'Kasi dan mayoritas anggota sama-sama cenderung Daring — sangat kuat dalam akselerasi dan inovasi, namun tim perlu checklist verifikasi wajib sebelum eksekusi final.',
+      'Pimpinan dan mayoritas anggota sama-sama cenderung Daring — sangat kuat dalam akselerasi dan inovasi, namun tim perlu checklist verifikasi wajib sebelum eksekusi final.',
     alignedRightNote:
-      'Kasi dan mayoritas anggota sama-sama cenderung Careful — kualitas dan mitigasi risiko sangat terjaga, namun perlu tenggat keputusan tegas agar tidak terjebak analisis berkepanjangan.',
+      'Pimpinan dan mayoritas anggota sama-sama cenderung Careful — kualitas dan mitigasi risiko sangat terjaga, namun perlu tenggat keputusan tegas agar tidak terjebak analisis berkepanjangan.',
     alignedMidNote:
-      'Posisi Kasi dan mayoritas anggota relatif seimbang pada skala Daring–Careful, memudahkan adaptasi antara fase eksperimen dan fase kontrol kualitas.',
+      'Posisi Pimpinan dan mayoritas anggota relatif seimbang pada skala Daring–Careful, memudahkan adaptasi antara fase eksperimen dan fase kontrol kualitas.',
     peerContrastTemplate: (leftTag, rightTag) =>
       `${leftTag} sangat Daring (progresif) sedangkan ${rightTag} sangat Careful (teliti) — pasangan ini sangat ideal untuk saling melengkapi jika disepakati tahap ideasi terlebih dahulu sebelum tahap audit detail.`,
     strategiesDivergent: [
       'Pisahkan rapat "Eksplorasi Ide" (ruang untuk sisi Daring) dari rapat "Validasi & Mitigasi Risiko" (ruang untuk sisi Careful).',
       'Tetapkan ambang batas keputusan (mana keputusan cepat yang boleh langsung dieksekusi vs keputusan strategis yang wajib review data).',
-      'Jadikan anggota Careful sebagai reviewer pra-rilis dan anggota Daring sebagai penggerak pilot/uji coba awal.',
+      'Jadikan anggota Careful sebagai peninjau prarilis dan anggota Daring sebagai penggerak uji coba awal (pilot).',
     ],
     strategiesLeftCluster: [
-      'Pasang "Pre-Mortem Checklist" 5 menit sebelum proyek diluncurkan untuk menutup potensi celah risiko.',
-      'Tunjuk satu orang secara bergilir sebagai "Devil’s Advocate" guna menguji asumsi optimistis tim.',
+      'Pasang daftar periksa prarilis (Pre-Mortem Checklist) 5 menit sebelum proyek diluncurkan untuk menutup potensi celah risiko.',
+      'Tunjuk satu orang secara bergilir sebagai penguji kritis (Devil’s Advocate) guna menguji asumsi optimistis tim.',
       'Dokumentasikan keputusan penting beserta indikator evaluasi agar kecepatan tetap terukur.',
     ],
     strategiesRightCluster: [
       'Gunakan prinsip "80% data cukup untuk keputusan operasional" agar tim tidak menunda eksekusi terlalu lama.',
-      'Tetapkan batas waktu (time-box) pada setiap fase analisis dan review dokumen.',
+      'Tetapkan batas waktu tegas (time-box) pada setiap fase analisis dan tinjauan dokumen.',
       'Dorong eksperimen skala kecil dengan risiko terbatas untuk membangun keberanian iteratif.',
     ],
     strategiesBalanced: [
@@ -155,15 +155,15 @@ const CONTINUUM_DEFINITIONS: ContinuumDefinition[] = [
     rightPoleIndo: 'Terbuka & Percaya',
     focusTitle: 'Kepercayaan Tim & Kualitas Tantangan Kritis (Skeptical–Accepting)',
     leaderLeftVsRightMembers:
-      'Kasi cenderung kritis dan menguji argumen (Skeptical), sementara mayoritas anggota lebih terbuka dan kooperatif (Accepting). Kasi perlu menyampaikan pertanyaan kritis dengan nada konstruktif agar anggota tidak menangkapnya sebagai ketidakpercayaan.',
+      'Pimpinan cenderung kritis dan menguji argumen (Skeptical), sementara mayoritas anggota lebih terbuka dan kooperatif (Accepting). Pimpinan perlu menyampaikan pertanyaan kritis dengan nada konstruktif agar anggota tidak menangkapnya sebagai ketidakpercayaan.',
     leaderRightVsLeftMembers:
-      'Kasi cenderung terbuka dan mudah memberi kepercayaan (Accepting), sementara mayoritas anggota lebih kritis dan menuntut bukti objektif (Skeptical). Kasi perlu menyajikan data pendukung sejak awal ketika mengarahkan perubahan.',
+      'Pimpinan cenderung terbuka dan mudah memberi kepercayaan (Accepting), sementara mayoritas anggota lebih kritis dan menuntut bukti objektif (Skeptical). Pimpinan perlu menyajikan data pendukung sejak awal ketika mengarahkan perubahan.',
     alignedLeftNote:
-      'Kasi dan mayoritas anggota sama-sama Skeptical — standar objektivitas dan ketajaman analisis tinggi, namun perlu perhatian pada apresiasi positif agar iklim kerja tetap hangat.',
+      'Pimpinan dan mayoritas anggota sama-sama Skeptical — standar objektivitas dan ketajaman analisis tinggi, namun perlu perhatian pada apresiasi positif agar iklim kerja tetap hangat.',
     alignedRightNote:
-      'Kasi dan mayoritas anggota sama-sama Accepting — kolaborasi terasa harmonis dan suportif, namun tim perlu melatih pertanyaan kritis agar asumsi lemah tetap terdeteksi.',
+      'Pimpinan dan mayoritas anggota sama-sama Accepting — kolaborasi terasa harmonis dan suportif, namun tim perlu melatih pertanyaan kritis agar asumsi lemah tetap terdeteksi.',
     alignedMidNote:
-      'Kasi dan anggota berada pada keseimbangan sehat antara keterbukaan dan daya kritis, memudahkan diskusi yang jujur tanpa memicu defensif.',
+      'Pimpinan dan anggota berada pada keseimbangan sehat antara keterbukaan dan daya kritis, memudahkan diskusi yang jujur tanpa memicu defensif.',
     peerContrastTemplate: (leftTag, rightTag) =>
       `${leftTag} cenderung Skeptical (menguji celah) sedangkan ${rightTag} cenderung Accepting (membangun kepercayaan) — luruskan ekspektasi bahwa pertanyaan kritis ditujukan pada proses/data, bukan personal.`,
     strategiesDivergent: [
@@ -196,15 +196,15 @@ const CONTINUUM_DEFINITIONS: ContinuumDefinition[] = [
     rightPoleIndo: 'Reflektif & Terukur',
     focusTitle: 'Ritme Komunikasi & Ruang Kolaborasi (Outgoing–Private)',
     leaderLeftVsRightMembers:
-      'Kasi cenderung ekspresif dan suka berdiskusi langsung (Outgoing), sedangkan mayoritas anggota lebih reflektif dan butuh waktu berpikir tenang (Private). Kasi perlu membagikan agenda rapat lebih awal agar anggota Private dapat memberi masukan optimal.',
+      'Pimpinan cenderung ekspresif dan suka berdiskusi langsung (Outgoing), sedangkan mayoritas anggota lebih reflektif dan butuh waktu berpikir tenang (Private). Pimpinan perlu membagikan agenda rapat lebih awal agar anggota Private dapat memberi masukan optimal.',
     leaderRightVsLeftMembers:
-      'Kasi cenderung tenang dan berkomunikasi seperlunya (Private), sementara mayoritas anggota energik melalui diskusi terbuka (Outgoing). Kasi perlu menyediakan sesi check-in interaktif singkat agar anggota tetap merasa terhubung dan didengar.',
+      'Pimpinan cenderung tenang dan berkomunikasi seperlunya (Private), sementara mayoritas anggota energik melalui diskusi terbuka (Outgoing). Pimpinan perlu menyediakan sesi check-in interaktif singkat agar anggota tetap merasa terhubung dan didengar.',
     alignedLeftNote:
-      'Kasi dan mayoritas anggota sama-sama Outgoing — rapat sangat hidup dan cepat membangun jejaring, namun perlu catatan tertulis (notulensi/action items) agar diskusi tidak melebar.',
+      'Pimpinan dan mayoritas anggota sama-sama Outgoing — rapat sangat hidup dan cepat membangun jejaring, namun perlu catatan tertulis (notulensi/action items) agar diskusi tidak melebar.',
     alignedRightNote:
-      'Kasi dan mayoritas anggota sama-sama Private — tim fokus bekerja mendalam tanpa banyak distraksi, namun perlu jadwal sinkronisasi berkala agar informasi penting tidak tersimpan di silo masing-masing.',
+      'Pimpinan dan mayoritas anggota sama-sama Private — tim fokus bekerja mendalam tanpa banyak distraksi, namun perlu jadwal sinkronisasi berkala agar informasi penting tidak tersimpan di silo masing-masing.',
     alignedMidNote:
-      'Kasi dan anggota memiliki proporsi energi komunikasi yang seimbang antara diskusi verbal dan kerja reflektif mandiri.',
+      'Pimpinan dan anggota memiliki proporsi energi komunikasi yang seimbang antara diskusi verbal dan kerja reflektif mandiri.',
     peerContrastTemplate: (leftTag, rightTag) =>
       `${leftTag} sangat Outgoing (berpikir sambil berbicara) sedangkan ${rightTag} sangat Private (berpikir mendalam sebelum berbicara) — atur giliran bicara dalam rapat agar ide ${rightTag} tidak tertutupi.`,
     strategiesDivergent: [
@@ -237,15 +237,15 @@ const CONTINUUM_DEFINITIONS: ContinuumDefinition[] = [
     rightPoleIndo: 'Cepat & Berorientasi Target',
     focusTitle: 'Tempo Kerja, Tenggat & Prioritas Timeline (Patient–Driven)',
     leaderLeftVsRightMembers:
-      'Kasi cenderung menjaga ritme kerja yang stabil dan bertahap (Patient), sementara mayoritas anggota bertempo cepat dan mengejar hasil segera (Driven). Kasi perlu menetapkan target jangka pendek yang jelas agar energi anggota tersalurkan produktif.',
+      'Pimpinan cenderung menjaga ritme kerja yang stabil dan bertahap (Patient), sementara mayoritas anggota bertempo cepat dan mengejar hasil segera (Driven). Pimpinan perlu menetapkan target jangka pendek yang jelas agar energi anggota tersalurkan produktif.',
     leaderRightVsLeftMembers:
-      'Kasi cenderung bertempo sangat cepat dan berorientasi target ketat (Driven), sementara mayoritas anggota bekerja paling optimal pada ritme teratur (Patient). Kasi perlu memetakan prioritas secara jelas agar tidak semua tugas dilabeli "darurat".',
+      'Pimpinan cenderung bertempo sangat cepat dan berorientasi target ketat (Driven), sementara mayoritas anggota bekerja paling optimal pada ritme teratur (Patient). Pimpinan perlu memetakan prioritas secara jelas agar tidak semua tugas dilabeli "darurat".',
     alignedLeftNote:
-      'Kasi dan mayoritas anggota sama-sama Patient — ritme tim sangat stabil, minim burnout, dan konsisten dalam pelayanan, namun perlu pemicu urgensi saat menghadapi target ketat.',
+      'Pimpinan dan mayoritas anggota sama-sama Patient — ritme tim sangat stabil, minim burnout, dan konsisten dalam pelayanan, namun perlu pemicu urgensi saat menghadapi target ketat.',
     alignedRightNote:
-      'Kasi dan mayoritas anggota sama-sama Driven — kecepatan eksekusi dan ambisi hasil sangat tinggi, namun Kasi perlu menjaga jeda pemulihan agar kualitas dan energi tim tidak terkuras.',
+      'Pimpinan dan mayoritas anggota sama-sama Driven — kecepatan eksekusi dan ambisi hasil sangat tinggi, namun Pimpinan perlu menjaga jeda pemulihan agar kualitas dan energi tim tidak terkuras.',
     alignedMidNote:
-      'Tempo kerja Kasi dan mayoritas anggota berada di zona seimbang antara konsistensi harian dan dorongan pencapaian target.',
+      'Tempo kerja Pimpinan dan mayoritas anggota berada di zona seimbang antara konsistensi harian dan dorongan pencapaian target.',
     peerContrastTemplate: (leftTag, rightTag) =>
       `${rightTag} sangat Driven (bertempo cepat) sedangkan ${leftTag} sangat Patient (bertempo stabil) — perlu pembagian timeline, milestone, dan definisi "prioritas utama" yang sangat jelas.`,
     strategiesDivergent: [
@@ -278,20 +278,20 @@ const CONTINUUM_DEFINITIONS: ContinuumDefinition[] = [
     rightPoleIndo: 'Lugas & Langsung ke Inti',
     focusTitle: 'Gaya Umpan Balik & Penyelesaian Konflik (Tactful–Frank)',
     leaderLeftVsRightMembers:
-      'Kasi cenderung menyampaikan koreksi secara halus dan diplomatis (Tactful), sedangkan mayoritas anggota lebih suka arahan lugas langsung ke pokok masalah (Frank). Kasi perlu mempertegas ekspektasi agar pesan koreksi tidak terlewat.',
+      'Pimpinan cenderung menyampaikan koreksi secara halus dan diplomatis (Tactful), sedangkan mayoritas anggota lebih suka arahan lugas langsung ke pokok masalah (Frank). Pimpinan perlu mempertegas ekspektasi agar pesan koreksi tidak terlewat.',
     leaderRightVsLeftMembers:
-      'Kasi cenderung berbicara lugas dan langsung ke inti (Frank), sementara mayoritas anggota lebih peka terhadap nuansa penyampaian (Tactful). Kasi perlu memberi konteks tujuan positif sebelum menyampaikan koreksi langsung.',
+      'Pimpinan cenderung berbicara lugas dan langsung ke inti (Frank), sementara mayoritas anggota lebih peka terhadap nuansa penyampaian (Tactful). Pimpinan perlu memberi konteks tujuan positif sebelum menyampaikan koreksi langsung.',
     alignedLeftNote:
-      'Kasi dan mayoritas anggota sama-sama Tactful — hubungan antaranggota sangat terjaga dan minim konflik terbuka, namun perlu keberanian mengangkat masalah sensitif sebelum berlarut.',
+      'Pimpinan dan mayoritas anggota sama-sama Tactful — hubungan antaranggota sangat terjaga dan minim konflik terbuka, namun perlu keberanian mengangkat masalah sensitif sebelum berlarut.',
     alignedRightNote:
-      'Kasi dan mayoritas anggota sama-sama Frank — komunikasi sangat efisien dan transparan tanpa basa-basi, namun tetap perlu menjaga empati ketika berinteraksi dengan pihak eksternal.',
+      'Pimpinan dan mayoritas anggota sama-sama Frank — komunikasi sangat efisien dan transparan tanpa basa-basi, namun tetap perlu menjaga empati ketika berinteraksi dengan pihak eksternal.',
     alignedMidNote:
-      'Gaya umpan balik Kasi dan tim berada di titik seimbang antara kejujuran lugas dan kepedulian interpersonal.',
+      'Gaya umpan balik Pimpinan dan tim berada di titik seimbang antara kejujuran lugas dan kepedulian interpersonal.',
     peerContrastTemplate: (leftTag, rightTag) =>
       `${rightTag} sangat Frank (langsung ke inti) sedangkan ${leftTag} sangat Tactful (diplomatis) — sepakati norma umpan balik agar kelugasan tidak disalahartikan sebagai kemarahan dan kehalusan tidak dianggap keraguan.`,
     strategiesDivergent: [
       'Gunakan formula umpan balik "Konteks → Fakta Lugas → Solusi Bersama" agar jelas sekaligus tetap menghargai perasaan.',
-      'Lakukan koreksi individu secara 1-on-1 (privat), bukan di forum terbuka, terutama bagi anggota Tactful.',
+      'Lakukan koreksi individu secara empat mata (1-on-1), bukan di forum terbuka, terutama bagi anggota Tactful.',
       'Minta konfirmasi ulang ("Apa poin kunci yang kita sepakati?") agar pesan halus tidak menimbulkan multitafsir.',
     ],
     strategiesLeftCluster: [
@@ -319,31 +319,31 @@ const CONTINUUM_DEFINITIONS: ContinuumDefinition[] = [
     rightPoleIndo: 'Tegas & Kuat Pendirian',
     focusTitle: 'Otoritas Keputusan & Mekanisme Debat Sehat (Accommodating–Strong-willed)',
     leaderLeftVsRightMembers:
-      'Kasi cenderung fleksibel dan mencari konsensus (Accommodating), sementara mayoritas anggota memiliki pendirian sangat kuat (Strong-willed). Kasi perlu menetapkan mekanisme pengambilan keputusan final agar diskusi tidak berlarut menjadi tarik-menarik opini.',
+      'Pimpinan cenderung fleksibel dan mencari konsensus (Accommodating), sementara mayoritas anggota memiliki pendirian sangat kuat (Strong-willed). Pimpinan perlu menetapkan mekanisme pengambilan keputusan final agar diskusi tidak berlarut menjadi tarik-menarik opini.',
     leaderRightVsLeftMembers:
-      'Kasi cenderung tegas dan kuat pendirian (Strong-willed), sementara mayoritas anggota cenderung mengalah dan menyesuaikan diri (Accommodating). Kasi perlu aktif memancing pendapat alternatif agar anggota tidak sekadar "ikut saja" padahal melihat risiko.',
+      'Pimpinan cenderung tegas dan kuat pendirian (Strong-willed), sementara mayoritas anggota cenderung mengalah dan menyesuaikan diri (Accommodating). Pimpinan perlu aktif memancing pendapat alternatif agar anggota tidak sekadar "ikut saja" padahal melihat risiko.',
     alignedLeftNote:
-      'Kasi dan mayoritas anggota sama-sama Accommodating — tim sangat kompak dan minim friksi ego, namun perlu ketegasan dalam mempertahankan batas kapasitas kerja saat menerima permintaan dari luar unit.',
+      'Pimpinan dan mayoritas anggota sama-sama Accommodating — tim sangat kompak dan minim friksi ego, namun perlu ketegasan dalam mempertahankan batas kapasitas kerja saat menerima permintaan dari luar unit.',
     alignedRightNote:
-      'Kasi dan mayoritas anggota sama-sama Strong-willed — daya juang dan komitmen tim sangat tinggi, namun Kasi perlu memfasilitasi aturan debat sehat agar perbedaan pendapat cepat berujung pada komitmen bersama.',
+      'Pimpinan dan mayoritas anggota sama-sama Strong-willed — daya juang dan komitmen tim sangat tinggi, namun Pimpinan perlu memfasilitasi aturan debat sehat agar perbedaan pendapat cepat berujung pada komitmen bersama.',
     alignedMidNote:
       'Komposisi ketegasan dan fleksibilitas di dalam tim cukup proporsional, mendukung negosiasi yang sehat antara prinsip dan adaptasi.',
     peerContrastTemplate: (leftTag, rightTag) =>
-      `${rightTag} sangat Strong-willed (tegas mempertahankan argumen) sedangkan ${leftTag} sangat Accommodating (mudah mengalah) — Kasi perlu memastikan suara ${leftTag} tetap terakomodasi dalam pengambilan keputusan.`,
+      `${rightTag} sangat Strong-willed (tegas mempertahankan argumen) sedangkan ${leftTag} sangat Accommodating (mudah mengalah) — Pimpinan perlu memastikan suara ${leftTag} tetap terakomodasi dalam pengambilan keputusan.`,
     strategiesDivergent: [
-      'Gunakan prinsip "Disagree and Commit": semua boleh berargumen sebelum putusan, tetapi satu suara setelah Kasi mengetok keputusan.',
+      'Gunakan prinsip "Disagree and Commit": semua boleh berargumen sebelum putusan, tetapi satu suara setelah Pimpinan mengetok keputusan.',
       'Mintalah pendapat anggota Accommodating lebih dahulu dalam rapat sebelum anggota Strong-willed mengemukakan posisi tegasnya.',
       'Definisikan batas kewenangan masing-masing peran (RACI) agar adu argumen tidak terjadi di area yang sama.',
     ],
     strategiesLeftCluster: [
       'Latih tim menetapkan prioritas tegas ("berani berkata belum bisa sekarang") ketika beban kerja melebihi kapasitas.',
-      'Pastikan Kasi menutup setiap diskusi dengan keputusan eksplisit, bukan kesimpulan mengambang.',
+      'Pastikan Pimpinan menutup setiap diskusi dengan keputusan eksplisit, bukan kesimpulan mengambang.',
       'Gunakan data dan SLA sebagai dasar negosiasi saat menghadapi tekanan dari unit eksternal.',
     ],
     strategiesRightCluster: [
       'Terapkan aturan debat berbasis kriteria objektif (dampak, biaya, risiko) agar tidak berubah menjadi adu ego.',
       'Gunakan waktu jeda (cooling-off) singkat bila diskusi memanas, lalu kembali dengan opsi solusi tertulis.',
-      'Tegaskan mandat Kasi sebagai pemutus akhir (tie-breaker) saat dua opsi kuat sama-sama memiliki dasar logis.',
+      'Tegaskan mandat Pimpinan sebagai pemutus akhir (tie-breaker) saat dua opsi kuat sama-sama memiliki dasar logis.',
     ],
     strategiesBalanced: [
       'Jaga mekanisme keputusan transparan: mana area konsensus tim dan mana area hak prerogatif pimpinan.',
@@ -439,7 +439,7 @@ function buildBlindspotAlerts(
       severity: 'medium',
       title: 'Kecenderungan Kuat pada Orientasi Tugas (Task-Heavy)',
       message:
-        'Pusat gravitasi tim condong kuat ke sisi Tugas (D/C). Pastikan Kasi mengalokasikan waktu khusus untuk membangun kedekatan relasional dan koordinasi lintas pemangku kepentingan.',
+        'Pusat gravitasi tim condong kuat ke sisi Tugas (D/C). Pastikan Pimpinan mengalokasikan waktu khusus untuk membangun kedekatan relasional dan koordinasi lintas pemangku kepentingan.',
     });
   } else if (avgX > 0.38 && alerts.length < 4) {
     alerts.push({
@@ -609,7 +609,7 @@ function buildRoleMatrix(
 }
 
 /**
- * Generates the complete Dynamic Team Compatibility Report for 1 Leader (Kasi) vs 1..N Members.
+ * Generates the complete Dynamic Team Compatibility Report for 1 Leader (Pimpinan) vs 1..N Members.
  */
 export function evaluateTeamComparison(
   leaderRecord: AssessmentRecord,
@@ -625,7 +625,7 @@ export function evaluateTeamComparison(
   }> = [
     {
       record: leaderRecord,
-      roleTag: 'Kasi',
+      roleTag: 'Pimpinan',
       isLeader: true,
       colorHex: LEADER_COLOR_HEX,
     },
@@ -745,22 +745,22 @@ export function evaluateTeamComparison(
         : `Seimbang (${def.leftPole}/${def.rightPole})`;
 
     if (leaderSide === 'left' && (majoritySide === 'right' || rightMembers.length > leftMembers.length)) {
-      leaderVsMembersAnalysis = `Kasi (${shortName(leaderPin.name)}) cenderung ${def.leftPole} (${leaderPin.score}), sementara ${rightMembers.length} dari ${memberPins.length} anggota cenderung ${def.rightPole}. ${def.leaderLeftVsRightMembers}`;
+      leaderVsMembersAnalysis = `Pimpinan (${shortName(leaderPin.name)}) cenderung ${def.leftPole} (${leaderPin.score}), sementara ${rightMembers.length} dari ${memberPins.length} anggota cenderung ${def.rightPole}. ${def.leaderLeftVsRightMembers}`;
       strategies = def.strategiesDivergent;
     } else if (
       leaderSide === 'right' &&
       (majoritySide === 'left' || leftMembers.length > rightMembers.length)
     ) {
-      leaderVsMembersAnalysis = `Kasi (${shortName(leaderPin.name)}) cenderung ${def.rightPole} (${leaderPin.score}), sementara ${leftMembers.length} dari ${memberPins.length} anggota cenderung ${def.leftPole}. ${def.leaderRightVsLeftMembers}`;
+      leaderVsMembersAnalysis = `Pimpinan (${shortName(leaderPin.name)}) cenderung ${def.rightPole} (${leaderPin.score}), sementara ${leftMembers.length} dari ${memberPins.length} anggota cenderung ${def.leftPole}. ${def.leaderRightVsLeftMembers}`;
       strategies = def.strategiesDivergent;
     } else if (leaderSide === 'left' && majoritySide === 'left') {
-      leaderVsMembersAnalysis = `Kasi (${shortName(leaderPin.name)}) dan mayoritas anggota (${leftMembers.length}/${memberPins.length}) sama-sama berada di kutub ${def.leftPole}. ${def.alignedLeftNote}`;
+      leaderVsMembersAnalysis = `Pimpinan (${shortName(leaderPin.name)}) dan mayoritas anggota (${leftMembers.length}/${memberPins.length}) sama-sama berada di kutub ${def.leftPole}. ${def.alignedLeftNote}`;
       strategies = def.strategiesLeftCluster;
     } else if (leaderSide === 'right' && majoritySide === 'right') {
-      leaderVsMembersAnalysis = `Kasi (${shortName(leaderPin.name)}) dan mayoritas anggota (${rightMembers.length}/${memberPins.length}) sama-sama berada di kutub ${def.rightPole}. ${def.alignedRightNote}`;
+      leaderVsMembersAnalysis = `Pimpinan (${shortName(leaderPin.name)}) dan mayoritas anggota (${rightMembers.length}/${memberPins.length}) sama-sama berada di kutub ${def.rightPole}. ${def.alignedRightNote}`;
       strategies = def.strategiesRightCluster;
     } else {
-      leaderVsMembersAnalysis = `Kasi (${shortName(leaderPin.name)}) berada di zona ${leaderPoleName} (${leaderPin.score}) dengan rata-rata anggota di titik ${Math.round(memberAvg)}. ${def.alignedMidNote}`;
+      leaderVsMembersAnalysis = `Pimpinan (${shortName(leaderPin.name)}) berada di zona ${leaderPoleName} (${leaderPin.score}) dengan rata-rata anggota di titik ${Math.round(memberAvg)}. ${def.alignedMidNote}`;
       strategies = spreadWidth >= 38 ? def.strategiesDivergent : def.strategiesBalanced;
     }
 
@@ -770,9 +770,9 @@ export function evaluateTeamComparison(
       const m = memberPins[0];
       const gap = Math.abs(leaderPin.score - m.score);
       if (gap >= 30) {
-        peerToPeerAnalysis = `Formasi 1-on-1 dengan selisih lebar (${gap} poin) antara [Kasi] ${shortName(leaderPin.name)} dan [A1] ${shortName(m.name)} — perbedaan kutub ini sangat produktif bila ekspektasi gaya kerja disepakati sejak awal.`;
+        peerToPeerAnalysis = `Formasi 1-on-1 dengan selisih lebar (${gap} poin) antara [Pimpinan] ${shortName(leaderPin.name)} dan [A1] ${shortName(m.name)} — perbedaan kutub ini sangat produktif bila ekspektasi gaya kerja disepakati sejak awal.`;
       } else {
-        peerToPeerAnalysis = `Formasi 1-on-1 dengan keselarasan tinggi (selisih ${gap} poin) antara [Kasi] ${shortName(leaderPin.name)} dan [A1] ${shortName(m.name)} — koordinasi berjalan mulus, namun tetap perlu sudut pandang pembanding dari luar saat keputusan besar.`;
+        peerToPeerAnalysis = `Formasi 1-on-1 dengan keselarasan tinggi (selisih ${gap} poin) antara [Pimpinan] ${shortName(leaderPin.name)} dan [A1] ${shortName(m.name)} — koordinasi berjalan mulus, namun tetap perlu sudut pandang pembanding dari luar saat keputusan besar.`;
       }
     } else {
       const sortedMembers = [...memberPins].sort((a, b) => a.score - b.score);
@@ -792,7 +792,7 @@ export function evaluateTeamComparison(
             : memberAvg > 56
             ? `kutub ${def.rightPole}`
             : 'zona tengah yang seimbang';
-        peerToPeerAnalysis = `Seluruh anggota (${memberPins.map((m) => m.roleTag).join(', ')}) mengelompok relatif rapat di ${peerClusterPole} (rentang hanya ${peerGap} poin) — kolaborasi antar-anggota cenderung minim gesekan gaya kerja.`;
+        peerToPeerAnalysis = `Seluruh anggota (${memberPins.map((m) => m.roleTag).join(', ')}) mengelompok relatif rapat di ${peerClusterPole} (rentang hanya ${peerGap} poin) — kolaborasi antaranggota cenderung minim gesekan gaya kerja.`;
       }
     }
 
@@ -850,8 +850,8 @@ export function evaluateTeamComparison(
   const missingLabels = quadrantSpread.filter((q) => q.count === 0).map((q) => q.shortLabel);
   const compatibilitySummary =
     missingLabels.length === 0
-      ? `Formasi 1 Kasi + ${members.length} Anggota ini mencakup seluruh 4 kuadran DISC secara lengkap dengan tingkat keseimbangan sinergi ${synergyScore}% dan keselarasan kepemimpinan ${alignmentScore}%.`
-      : `Formasi 1 Kasi + ${members.length} Anggota ini memiliki tingkat kompatibilitas ${compatibilityScore}% (${compatibilityLevel}) dengan ${coveredQuadrants}/4 kuadran terisi; perhatian utama diperlukan pada area blindspot kuadran ${missingLabels.join(', ')} dan penyelarasan kontinum yang kontras.`;
+      ? `Formasi 1 Pimpinan + ${members.length} Anggota ini mencakup seluruh 4 kuadran DISC secara lengkap dengan tingkat keseimbangan sinergi ${synergyScore}% dan keselarasan kepemimpinan ${alignmentScore}%.`
+      : `Formasi 1 Pimpinan + ${members.length} Anggota ini memiliki tingkat kompatibilitas ${compatibilityScore}% (${compatibilityLevel}) dengan ${coveredQuadrants}/4 kuadran terisi; perhatian utama diperlukan pada area blindspot kuadran ${missingLabels.join(', ')} dan penyelarasan kontinum yang kontras.`;
 
   const roleMatrix = buildRoleMatrix(allEntries, continuumByRecord);
 
@@ -864,7 +864,7 @@ export function evaluateTeamComparison(
         rank: idx + 1,
         focusArea: def.focusTitle,
         continuumKey: c.key,
-        ownerTag: idx === 0 ? 'Kasi & Seluruh Tim' : 'Kasi',
+        ownerTag: idx === 0 ? 'Pimpinan & Seluruh Tim' : 'Pimpinan',
         agreementNote: c.managementStrategies[0],
       };
     }
@@ -874,7 +874,7 @@ export function evaluateTeamComparison(
     leader,
     members,
     allEntries,
-    formationLabel: `Formasi Tim: 1 Kasi + ${members.length} Anggota`,
+    formationLabel: `Formasi Tim: 1 Pimpinan + ${members.length} Anggota`,
     quadrantSpread,
     blindspotAlerts,
     continua,

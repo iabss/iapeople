@@ -91,6 +91,32 @@ export interface RecommendedJobLevel {
   titles: string[];
 }
 
+export interface JobPriorityItem {
+  rank: 1 | 2 | 3;
+  title: string;
+  level: string;
+  matchScore: number; // 0..100
+  rationale: string;
+}
+
+export type CurrentRoleFitStatus =
+  | 'Sudah Sangat Sesuai'
+  | 'Sudah Sesuai'
+  | 'Cukup Sesuai · Perlu Penyesuaian'
+  | 'Belum Sesuai · Perlu Penyelarasan'
+  | 'Belum Diisi';
+
+export interface JobRecommendationEvaluation {
+  prioritizedRoles: JobPriorityItem[];
+  topFunctionPriority: string;
+  currentRoleText: string;
+  currentRoleStatus: CurrentRoleFitStatus;
+  currentRoleFitScore: number | null; // null if roleDepartment is empty
+  currentRoleVerdict: string;
+  currentRoleActionRecommendation: string;
+  detectedRoleCategory: string;
+}
+
 export interface EntrepreneurAssessment {
   hasPotential: boolean;
   tier: 'Sangat Potensial' | 'Potensial' | 'Berkembang';
@@ -271,7 +297,7 @@ export interface ToastMessage {
 
 export interface ComparisonParticipantEntry {
   record: AssessmentRecord;
-  roleTag: string; // 'Kasi' or 'A1', 'A2', ...
+  roleTag: string; // 'Pimpinan' or 'A1', 'A2', ...
   isLeader: boolean;
   colorHex: string;
   point: CircumplexPoint;
@@ -296,7 +322,7 @@ export type ContinuumKey =
 
 export interface ContinuumPin {
   recordId: string;
-  roleTag: string; // 'Kasi', 'A1', 'A2', ...
+  roleTag: string; // 'Pimpinan', 'A1', 'A2', ...
   name: string;
   profileCode: ProfileCode;
   isLeader: boolean;

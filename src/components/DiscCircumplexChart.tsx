@@ -375,7 +375,7 @@ export function DiscCircumplexChart({
               })}
             </g>
           )}
-          {/* Comparison Mode (1 Leader / Kasi + N Members A1..An) */}
+          {/* Comparison Mode (1 Pimpinan + N Anggota A1..An) */}
           {mode === 'comparison' && (
             <g>
               {/* Draw Members first so Leader dot stays clearly on top */}
@@ -422,16 +422,17 @@ export function DiscCircumplexChart({
                   );
                 })}
 
-              {/* Leader (Kasi) — Solid Large Black Dot + Floating Name Label */}
+              {/* Leader (Pimpinan) — Solid Large Black Dot + Floating Name Label */}
               {comparisonEntries
                 .filter((e) => e.isLeader)
                 .map((leader) => {
                   const px = CX + leader.displayX * R;
                   const py = CY - leader.displayY * R;
                   const isHovered = hoveredComparison?.record.id === leader.record.id;
-                  const firstName = leader.record.participantName.trim().split(/\s+/)[0] || 'Kasi';
-                  const tagText = `Kasi · ${firstName.slice(0, 12)}`;
-                  const pillWidth = Math.max(66, tagText.length * 6.2 + 14);
+                  const firstName =
+                    leader.record.participantName.trim().split(/\s+/)[0] || 'Pimpinan';
+                  const tagText = `Pimpinan · ${firstName.slice(0, 12)}`;
+                  const pillWidth = Math.max(76, tagText.length * 6.0 + 14);
                   // Keep floating name pill inside SVG viewBox
                   const labelAbove = py > CY - R + 32;
                   const pillY = labelAbove ? py - 34 : py + 18;
@@ -471,12 +472,12 @@ export function DiscCircumplexChart({
                         x={px}
                         y={py + 3.5}
                         textAnchor="middle"
-                        fontSize="9.5"
+                        fontSize="9"
                         fontWeight="800"
                         fill="#FFFFFF"
                         className="pointer-events-none"
                       >
-                        Kasi
+                        Lead
                       </text>
 
                       {/* Crisp Name Tag Label for Leader */}

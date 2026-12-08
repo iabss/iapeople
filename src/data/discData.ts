@@ -85,7 +85,7 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
     options: [
       { index: 0, dimension: 'S', text: 'Mudah bergaul, ramah, mudah setuju' },
       { index: 1, dimension: 'I', text: 'Mempercayai, percaya pada orang lain' },
-      { index: 2, dimension: 'D', text: 'Petualang, suka mengambil resiko' },
+      { index: 2, dimension: 'D', text: 'Petualang, suka mengambil risiko' },
       { index: 3, dimension: 'C', text: 'Penuh toleransi, menghormati orang lain' },
     ],
   },
@@ -122,7 +122,7 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
       { index: 0, dimension: 'C', text: 'Menahan diri, bisa hidup tanpa memiliki' },
       { index: 1, dimension: 'I', text: 'Membeli karena dorongan hasrat / impulse' },
       { index: 2, dimension: 'S', text: 'Akan menunggu, tanpa tekanan' },
-      { index: 3, dimension: 'D', text: 'Akan membeli apa yg diinginkan' },
+      { index: 3, dimension: 'D', text: 'Akan membeli apa yang diinginkan' },
     ],
   },
   {
@@ -201,8 +201,8 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
     id: 14,
     options: [
       { index: 0, dimension: 'D', text: 'Ingin kemajuan / peningkatan' },
-      { index: 1, dimension: 'S', text: 'Puas dgn keadaan. Tenang / Mudah puas' },
-      { index: 2, dimension: 'I', text: 'Menunjukkan perasaan dgn terbuka' },
+      { index: 1, dimension: 'S', text: 'Puas dengan keadaan. Tenang / Mudah puas' },
+      { index: 2, dimension: 'I', text: 'Menunjukkan perasaan dengan terbuka' },
       { index: 3, dimension: 'C', text: 'Rendah hati, sederhana' },
     ],
   },
@@ -221,7 +221,7 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
       { index: 0, dimension: 'C', text: 'Mengelola waktu dengan efisien' },
       { index: 1, dimension: 'D', text: 'Sering terburu-buru, merasa ditekan' },
       { index: 2, dimension: 'I', text: 'Hal-hal sosial adalah penting' },
-      { index: 3, dimension: 'S', text: 'Suka menyelesaikan hal yg sudah dimulai' },
+      { index: 3, dimension: 'S', text: 'Suka menyelesaikan hal yang sudah dimulai' },
     ],
   },
   {
@@ -245,9 +245,9 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
   {
     id: 19,
     options: [
-      { index: 0, dimension: 'S', text: 'Menolak perubahan yg mendadak' },
+      { index: 0, dimension: 'S', text: 'Menolak perubahan yang mendadak' },
       { index: 1, dimension: 'I', text: 'Cenderung terlalu banyak berjanji' },
-      { index: 2, dimension: 'C', text: 'Mundur apabila berada dibawah tekanan' },
+      { index: 2, dimension: 'C', text: 'Mundur apabila berada di bawah tekanan' },
       { index: 3, dimension: 'D', text: 'Tidak takut untuk berkelahi' },
     ],
   },
@@ -272,10 +272,10 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
   {
     id: 22,
     options: [
-      { index: 0, dimension: 'I', text: 'Penyemangat / pendukung yg baik' },
-      { index: 1, dimension: 'S', text: 'Pendengar yg baik' },
-      { index: 2, dimension: 'C', text: 'Penganalisa yg baik' },
-      { index: 3, dimension: 'D', text: 'Pendelegasi yg baik / pandai membagi tugas' },
+      { index: 0, dimension: 'I', text: 'Penyemangat / pendukung yang baik' },
+      { index: 1, dimension: 'S', text: 'Pendengar yang baik' },
+      { index: 2, dimension: 'C', text: 'Penganalisis yang baik' },
+      { index: 3, dimension: 'D', text: 'Pendelegasi yang baik / pandai membagi tugas' },
     ],
   },
   {
@@ -293,7 +293,7 @@ export const DISC_BLOCKS: DiscQuestionBlock[] = [
       { index: 0, dimension: 'S', text: 'Dapat dipercaya dan diandalkan' },
       { index: 1, dimension: 'I', text: 'Kreatif, unik' },
       { index: 2, dimension: 'D', text: 'Berorientasi pada hasil / profit / untung' },
-      { index: 3, dimension: 'C', text: 'Memegang teguh standar yg tinggi, akurat' },
+      { index: 3, dimension: 'C', text: 'Memegang teguh standar yang tinggi, akurat' },
     ],
   },
 ];
@@ -430,7 +430,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Terlalu Optimistis / Berlebihan',
       'Mudah Bosan pada Rutinitas',
       'Menghindari Konfrontasi Langsung',
-      'Kurang Terorganisir',
+      'Kurang Terorganisasi',
       'Cenderung Terlalu Banyak Berjanji',
     ],
     suitableProfessions: [
@@ -587,7 +587,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
     overview:
       'Individu dengan profil C murni mengandalkan logika, akurasi data, dan kerangka sistematis dalam setiap pekerjaan. Mereka sangat menghargai kualitas, kepatuhan pada standar, serta keputusan yang dapat dipertanggungjawabkan secara objektif.',
     personalityDescription:
-      'Seorang yang praktis, cakap dan unik. Ia orang yang mampu menilai diri sendiri dan kritis terhadap dirinya dan orang lain. Ia menyukai hal yang detil dan logis; secara alamiah ia sangat analitis. Karena menyimpan informasi, ia meneliti isu berulang-ulang kali. Ia cenderung malu dan tertutup; ia hati-hati dalam membuat keputusan yang berdasarkan pada logika, bukan emosi, selalu menggunakan pertanyaan "bagaimana dan mengapa". Ia mengerjakan sesuatu dengan sistematis dan akurat. Ia rapi dan terorganisir sebab ia merasa bahwa keadaan berantakan sama dengan mutu yang rendah; demikian juga, rapi dan teratur merupakan mutu yang tinggi. Sangat teliti dalam segala sesuatu seperti halnya dalam pekerjaan dan penggunaan waktunya. Ia merencanakan dan mengorganisir semua sisi kehidupannya. Kelambanan sangat mengganggunya dan tak dapat ditolerir.',
+      'Seorang yang praktis, cakap, dan unik. Ia orang yang mampu menilai diri sendiri serta kritis terhadap dirinya dan orang lain. Ia menyukai hal yang detail dan logis; secara alamiah ia sangat analitis. Karena menyimpan informasi, ia meneliti isu berulang-ulang kali. Ia cenderung malu dan tertutup; ia hati-hati dalam membuat keputusan yang berdasarkan logika, bukan emosi, serta selalu menggunakan pertanyaan "bagaimana dan mengapa". Ia mengerjakan sesuatu dengan sistematis dan akurat. Ia rapi dan terorganisasi sebab ia merasa bahwa keadaan berantakan sama dengan mutu yang rendah; demikian juga, rapi dan teratur merupakan mutu yang tinggi. Sangat teliti dalam segala sesuatu seperti halnya dalam pekerjaan dan penggunaan waktunya. Ia merencanakan dan mengorganisasi semua sisi kehidupannya. Kelambanan sangat mengganggunya dan tak dapat ditoleransi.',
     traits: [
       'Pendiam',
       'Anti Kritik',
@@ -1259,7 +1259,7 @@ export const DISC_PROFILES: Record<ProfileCode, DiscProfileInsight> = {
       'Sistematik & Prosedural',
       'Stabil & Tenang',
       'Konsisten pada Kualitas',
-      'Rapi & Terorganisir',
+      'Rapi & Terorganisasi',
       'Sabar & Tekun',
       'Dapat Diandalkan',
       'Hati-hati dalam Bertindak',

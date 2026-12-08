@@ -150,6 +150,12 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidAdminRoleUpdate(data) {
+      return data.roleDepartment is string &&
+        data.roleDepartment.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidAdminUser(data) {
       return data.keys().hasAll(['email', 'addedBy', 'createdAt']) &&
         data.keys().hasOnly(['email', 'addedBy', 'createdAt']) &&
@@ -230,21 +236,18 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      // Update: Action-based update preserving immutable assessment scores and identity fields
+      // Update: Strictly Administrator-only roleDepartment update preserving immutable assessment scores and identity fields
       allow update: if isAuthenticatedUser() &&
+        isAdmin() &&
         isValidId(assessmentId) &&
-        isValidAssessment(incoming()) &&
         incoming().id == existing().id &&
         incoming().ownerId == existing().ownerId &&
         incoming().submittedByEmail == existing().submittedByEmail &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        (
-          (
-            (isAdmin() || existing().ownerId == request.auth.uid) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['participantName', 'gender', 'roleDepartment', 'updatedAt'])
-          )
-        );
+        incoming().diff(existing()).affectedKeys().hasOnly(['roleDepartment', 'updatedAt']) &&
+        isValidAdminRoleUpdate(incoming()) &&
+        (existing().testFormat != 'MMI_FORM_A' || isValidAssessment(incoming()));
 
       // Delete: Admin can delete any record; authenticated owner can delete their own record
       allow delete: if isValidId(assessmentId) &&

@@ -6,12 +6,15 @@ import type {
   CircumplexPoint,
   CircumplexPriorityKey,
   CircumplexPriorityMeta,
+  CurrentRoleFitStatus,
   DiscAnswerMap,
   DiscDimension,
   DiscGraphMetrics,
   DiscScores,
   EntrepreneurAssessment,
   GenderOption,
+  JobPriorityItem,
+  JobRecommendationEvaluation,
   PeopleOrientationMetrics,
   PersonalCircumplexReport,
   ProfileCode,
@@ -499,7 +502,7 @@ export function evaluatePeopleOrientation(record: AssessmentRecord): PeopleOrien
 
   if (dynamicPeopleHighlights.length === 0) {
     dynamicPeopleHighlights.push(
-      'Keseimbangan skor antar-dimensi membuat peserta fleksibel menyesuaikan gaya interaksi—mampu berkomunikasi hangat maupun berfokus objektif pada target sesuai kebutuhan lawan bicara.'
+      'Keseimbangan skor antardimensi membuat peserta fleksibel menyesuaikan gaya interaksi—mampu berkomunikasi hangat maupun berfokus objektif pada target sesuai kebutuhan lawan bicara.'
     );
   }
 
@@ -1215,6 +1218,614 @@ export function getEffectiveRecommendedJobLevels(
   return tiers;
 }
 
+interface RoleDemandProfile {
+  label: string;
+  keywords: string[];
+  weights: Record<DiscDimension, number>;
+}
+
+const ROLE_DEMAND_PROFILES: RoleDemandProfile[] = [
+  {
+    label: 'Audit Investigatif & Pengendalian Risiko Strategis',
+    keywords: [
+      'investigatif',
+      'investigasi',
+      'forensik',
+      'fraud',
+      'anti fraud',
+      'pengawasan khusus',
+    ],
+    weights: { D: 0.35, I: 0.05, S: 0.1, C: 0.5 },
+  },
+  {
+    label: 'IT Audit, Sistem Informasi & Manajemen Risiko TI',
+    keywords: [
+      'it audit',
+      'audit it',
+      'audit ti',
+      'cyber',
+      'keamanan informasi',
+      'information security',
+      'it governance',
+      'cobit',
+      'tata kelola ti',
+    ],
+    weights: { D: 0.18, I: 0.07, S: 0.2, C: 0.55 },
+  },
+  {
+    label: 'Internal Audit Operasional & Manajemen Sistem',
+    keywords: [
+      'internal audit',
+      'audit operasional',
+      'manajemen sistem',
+      'auditor',
+      'audit',
+      'spi',
+      'pengawas',
+      'kepatuhan',
+      'compliance',
+      'quality assurance',
+      'qa',
+      'qc',
+      'iso',
+      'risk',
+      'risiko',
+      'pengendalian mutu',
+      'sop',
+    ],
+    weights: { D: 0.16, I: 0.08, S: 0.28, C: 0.48 },
+  },
+  {
+    label: 'Teknologi Informasi (IT), Data & Rekayasa Sistem',
+    keywords: [
+      'it ',
+      ' it',
+      'teknologi informasi',
+      'software',
+      'developer',
+      'engineer',
+      'programmer',
+      'data',
+      'system analyst',
+      'sysadmin',
+      'devops',
+      'erp',
+      'arsitek sistem',
+      'infrastructure',
+      'jaringan',
+      'teknik',
+      'r&d',
+      'riset',
+    ],
+    weights: { D: 0.18, I: 0.08, S: 0.22, C: 0.52 },
+  },
+  {
+    label: 'Keuangan, Akuntansi, Pajak & Legal',
+    keywords: [
+      'finance',
+      'keuangan',
+      'accounting',
+      'akuntansi',
+      'akuntan',
+      'pajak',
+      'tax',
+      'treasury',
+      'anggaran',
+      'budget',
+      'controller',
+      'legal',
+      'hukum',
+      'aktuaria',
+      'underwriting',
+    ],
+    weights: { D: 0.14, I: 0.06, S: 0.28, C: 0.52 },
+  },
+  {
+    label: 'People & System Development, SDM & Organisasi',
+    keywords: [
+      'people and system',
+      'people & system',
+      'system development',
+      'organization development',
+      'od',
+      'hr',
+      'hc',
+      'sdm',
+      'human resource',
+      'human capital',
+      'talent',
+      'training',
+      'learning',
+      'pelatihan',
+      'pengembangan organisasi',
+      'pengembangan sdm',
+      'rekrutmen',
+      'recruitment',
+      'personalia',
+    ],
+    weights: { D: 0.14, I: 0.34, S: 0.32, C: 0.2 },
+  },
+  {
+    label: 'Pengembangan Bisnis, Komersial & Ekspansi',
+    keywords: [
+      'business development',
+      'bizdev',
+      'commercial',
+      'komersial',
+      'sales',
+      'penjualan',
+      'marketing',
+      'pemasaran',
+      'brand',
+      'account manager',
+      'account executive',
+      'kemitraan',
+      'partnership',
+      'ekspansi',
+      'public relations',
+      'pr ',
+      'humas',
+      'komunikasi',
+      'event',
+      'creative',
+      'kreatif',
+    ],
+    weights: { D: 0.3, I: 0.45, S: 0.13, C: 0.12 },
+  },
+  {
+    label: 'Manajemen Umum, Strategi & Kepemimpinan Eksekutif',
+    keywords: [
+      'ceo',
+      'coo',
+      'cfo',
+      'direktur',
+      'director',
+      'vp',
+      'vice president',
+      'general manager',
+      'gm ',
+      'kepala divisi',
+      'kadiv',
+      'dept. head',
+      'department head',
+      'division head',
+      'corporate planning',
+      'strategi',
+      'strategy',
+      'founder',
+      'owner',
+      'wirausaha',
+      'entrepreneur',
+      'intrapreneur',
+      'turnaround',
+      'kepala cabang',
+      'branch manager',
+      'pimpinan',
+    ],
+    weights: { D: 0.44, I: 0.22, S: 0.12, C: 0.22 },
+  },
+  {
+    label: 'Operasional, Proyek, Aset & Rantai Pasok',
+    keywords: [
+      'operations',
+      'operasional',
+      'project',
+      'proyek',
+      'pmo',
+      'supply chain',
+      'supply management',
+      'logistik',
+      'procurement',
+      'pengadaan',
+      'asset management',
+      'aset',
+      'produksi',
+      'production',
+      'plant',
+      'distribusi',
+      'area',
+      'supervisor',
+      'koordinator',
+      'coordinator',
+      'manager',
+      'manajer',
+      'kepala bagian',
+      'kabag',
+      'kepala seksi',
+      'kepala unit',
+    ],
+    weights: { D: 0.34, I: 0.16, S: 0.26, C: 0.24 },
+  },
+  {
+    label: 'Layanan Pelanggan, Administrasi & Dukungan Operasional',
+    keywords: [
+      'customer service',
+      'customer care',
+      'layanan',
+      'pelayanan',
+      'front office',
+      'back office',
+      'administrasi',
+      'admin',
+      'sekretaris',
+      'general affairs',
+      'ga ',
+      'support',
+      'helpdesk',
+      'operasional harian',
+      'staf',
+      'staff',
+      'officer',
+      'pelaksana',
+    ],
+    weights: { D: 0.1, I: 0.24, S: 0.44, C: 0.22 },
+  },
+];
+
+function detectSeniorityBucket(roleText: string): 0 | 1 | 2 | null {
+  const lower = ` ${roleText.toLowerCase()} `;
+  if (
+    /\b(ceo|coo|cfo|cto|cio|cco|direktur|director|vp|vice president|general manager|gm|founder|owner|kepala divisi|kadiv|chief)\b/.test(
+      lower
+    )
+  ) {
+    return 2;
+  }
+  if (
+    /\b(manager|manajer|dept\.?\s*head|department head|head of|kepala bagian|kabag|kepala cabang|kepala unit|lead|pimpinan|senior)\b/.test(
+      lower
+    )
+  ) {
+    return 1;
+  }
+  if (
+    /\b(supervisor|spv|asst\.?\s*manager|assistant manager|coordinator|koordinator|officer|analyst|analis|specialist|spesialis|auditor|staf|staff|admin|engineer|developer|pelaksana)\b/.test(
+      lower
+    )
+  ) {
+    return 0;
+  }
+  return null;
+}
+
+function scoreTitleAgainstProfile(
+  title: string,
+  tierIndex: number,
+  record: AssessmentRecord,
+  detectedSeniority: 0 | 1 | 2 | null
+): number {
+  const metrics = getRecordMetrics(record);
+  const g3 = metrics.graph3;
+  const intensity: Record<DiscDimension, number> = {
+    D: graphPointToIntensity(g3.D),
+    I: graphPointToIntensity(g3.I),
+    S: graphPointToIntensity(g3.S),
+    C: graphPointToIntensity(g3.C),
+  };
+
+  const lower = ` ${title.toLowerCase()} `;
+  // Find best matching functional demand profile for this specific job title
+  let matchedDemand: RoleDemandProfile | null = null;
+  let bestKeywordHits = 0;
+
+  for (const profile of ROLE_DEMAND_PROFILES) {
+    let hits = 0;
+    for (const kw of profile.keywords) {
+      if (lower.includes(kw)) hits += kw.length > 5 ? 2 : 1;
+    }
+    if (hits > bestKeywordHits) {
+      bestKeywordHits = hits;
+      matchedDemand = profile;
+    }
+  }
+
+  // Base fit from weighted alignment of participant's actual DISC intensities
+  let fit: number;
+  if (matchedDemand) {
+    const weighted =
+      intensity.D * matchedDemand.weights.D +
+      intensity.I * matchedDemand.weights.I +
+      intensity.S * matchedDemand.weights.S +
+      intensity.C * matchedDemand.weights.C;
+    // Calibrate into realistic 65..96% range since these titles already belong to the participant's DISC profile
+    fit = 58 + weighted * 0.42;
+  } else {
+    const insight = DISC_PROFILES[record.profileType];
+    const primaryScore = intensity[insight.primary];
+    const secondaryScore = insight.secondary ? intensity[insight.secondary] : primaryScore;
+    fit = 60 + (primaryScore * 0.6 + secondaryScore * 0.4) * 0.36;
+  }
+
+  // Behavioral indicator adjustment (Spesialis vs Generalis & Extrovert vs Introvert)
+  const indicators = evaluateBehavioralIndicators(record);
+  const isSpecialistTitle =
+    /\b(audit|analyst|analis|specialist|spesialis|engineer|architect|legal|tax|pajak|compliance|qa|qc|risiko|risk|it |data|system)\b/.test(
+      lower
+    );
+  const isGeneralistTitle =
+    /\b(general manager|director|direktur|vp|ceo|operations|business development|corporate planning|project|owner|entrepreneur|intrapreneur|branch|area|head)\b/.test(
+      lower
+    );
+
+  if (indicators.roleScope === 'Spesialis' && isSpecialistTitle) fit += 4.5;
+  if (indicators.roleScope === 'Generalis' && isGeneralistTitle) fit += 4.5;
+
+  // Seniority alignment bonus: align priority with participant's current seniority or natural D+I leadership pull
+  if (detectedSeniority !== null) {
+    if (tierIndex === detectedSeniority) fit += 4;
+    else if (tierIndex === Math.min(2, detectedSeniority + 1)) fit += 1.5;
+  } else {
+    // When current role isn't specified, favor middle management tier for balanced leadership profiles,
+    // top tier for very strong D/DI/DC, and specialist/lead tier for strong C/SC/S.
+    const leadershipDrive = g3.D * 0.65 + g3.I * 0.25;
+    if (leadershipDrive >= 3.2 && tierIndex === 2) fit += 3;
+    else if (leadershipDrive >= 0.5 && tierIndex === 1) fit += 3;
+    else if (leadershipDrive < 0.5 && tierIndex === 0) fit += 2.5;
+  }
+
+  return Math.round(Math.max(62, Math.min(97, fit)));
+}
+
+function buildPriorityRationale(
+  title: string,
+  tierLevel: string,
+  record: AssessmentRecord,
+  rank: 1 | 2 | 3
+): string {
+  const insight = DISC_PROFILES[record.profileType];
+  const circumplex = evaluatePersonalCircumplex(record);
+  const indicators = evaluateBehavioralIndicators(record);
+  const priorityLabel = `${circumplex.naturalPoint.primaryPriority.label} (${circumplex.naturalPoint.primaryPriority.indonesianLabel})`;
+
+  if (rank === 1) {
+    return `Paling selaras dengan profil ${insight.code} (${insight.archetype}), prioritas utama ${priorityLabel}, serta orientasi peran ${indicators.roleScope} pada level ${tierLevel}.`;
+  }
+  if (rank === 2) {
+    return `Alternatif kuat yang memanfaatkan kekuatan ${insight.classicalPattern} dan energi sosial ${indicators.socialEnergy} untuk menghasilkan dampak optimal pada posisi ${title}.`;
+  }
+  return `Pilihan strategis jangka menengah untuk pengembangan karier yang tetap selaras dengan pola kerja alami (${record.coreProfileType}) dan kekuatan aktual (${record.profileType}).`;
+}
+
+/**
+ * Evaluates (1) Top 3 Most Recommended Job Title Priorities and
+ * (2) Whether the participant's current position (roleDepartment) is already aligned or needs adjustment.
+ */
+export function evaluateJobPriorityAndCurrentFit(
+  record: AssessmentRecord
+): JobRecommendationEvaluation {
+  const insight = DISC_PROFILES[record.profileType];
+  const effectiveLevels = getEffectiveRecommendedJobLevels(record);
+  const entrepreneur = evaluateEntrepreneurPotential(record);
+  const displayedProfessions = entrepreneur.hasPotential
+    ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
+    : insight.suitableProfessions;
+
+  const currentRoleText = (record.roleDepartment || '').trim();
+  const detectedSeniority = currentRoleText ? detectSeniorityBucket(currentRoleText) : null;
+
+  // Score every title in effectiveLevels and pick diverse Top 3 Priorities
+  const scoredCandidates: Array<{
+    title: string;
+    level: string;
+    tierIndex: number;
+    score: number;
+  }> = [];
+
+  effectiveLevels.forEach((tier, tierIndex) => {
+    tier.titles.forEach((title, titleIdx) => {
+      const score =
+        scoreTitleAgainstProfile(title, tierIndex, record, detectedSeniority) - titleIdx * 0.4;
+      scoredCandidates.push({
+        title,
+        level: tier.level,
+        tierIndex,
+        score,
+      });
+    });
+  });
+
+  scoredCandidates.sort((a, b) => b.score - a.score);
+
+  // Pick Top 3 ensuring clean variety (avoid duplicate titles, max 2 from same tier when >= 2 tiers exist)
+  const picked: typeof scoredCandidates = [];
+  const tierCounts: Record<number, number> = {};
+  for (const cand of scoredCandidates) {
+    if (picked.length >= 3) break;
+    if (picked.some((p) => p.title.toLowerCase() === cand.title.toLowerCase())) continue;
+    if (effectiveLevels.length >= 2 && (tierCounts[cand.tierIndex] || 0) >= 2) continue;
+    picked.push(cand);
+    tierCounts[cand.tierIndex] = (tierCounts[cand.tierIndex] || 0) + 1;
+  }
+
+  // Fallback fill if fewer than 3
+  for (const cand of scoredCandidates) {
+    if (picked.length >= 3) break;
+    if (!picked.some((p) => p.title.toLowerCase() === cand.title.toLowerCase())) {
+      picked.push(cand);
+    }
+  }
+
+  const prioritizedRoles: JobPriorityItem[] = picked.slice(0, 3).map((item, idx) => {
+    const rank = (idx + 1) as 1 | 2 | 3;
+    return {
+      rank,
+      title: item.title,
+      level: item.level,
+      matchScore: Math.round(item.score),
+      rationale: buildPriorityRationale(item.title, item.level, record, rank),
+    };
+  });
+
+  const topFunctionPriority = displayedProfessions[0] || insight.suitableProfessions[0] || 'Manajemen';
+
+  // Evaluate Current Position Fit (roleDepartment)
+  if (!currentRoleText) {
+    return {
+      prioritizedRoles,
+      topFunctionPriority,
+      currentRoleText: '',
+      currentRoleStatus: 'Belum Diisi',
+      currentRoleFitScore: null,
+      detectedRoleCategory: 'Belum teridentifikasi',
+      currentRoleVerdict:
+        'Kolom Jabatan / Divisi saat ini belum diisi pada tab Identitas sehingga kecocokan posisi aktual belum dapat dievaluasi secara otomatis.',
+      currentRoleActionRecommendation: `Acuan utama penempatan atau pengembangan karier dapat langsung merujuk pada Prioritas 1 (${prioritizedRoles[0]?.title || topFunctionPriority}) dan Prioritas 2 (${prioritizedRoles[1]?.title || topFunctionPriority}).`,
+    };
+  }
+
+  const metrics = getRecordMetrics(record);
+  const g3 = metrics.graph3;
+  const g1 = metrics.graph1;
+  const g2 = metrics.graph2;
+
+  const intensityG3: Record<DiscDimension, number> = {
+    D: graphPointToIntensity(g3.D),
+    I: graphPointToIntensity(g3.I),
+    S: graphPointToIntensity(g3.S),
+    C: graphPointToIntensity(g3.C),
+  };
+  const intensityG1: Record<DiscDimension, number> = {
+    D: graphPointToIntensity(g1.D),
+    I: graphPointToIntensity(g1.I),
+    S: graphPointToIntensity(g1.S),
+    C: graphPointToIntensity(g1.C),
+  };
+  const intensityG2: Record<DiscDimension, number> = {
+    D: graphPointToIntensity(g2.D),
+    I: graphPointToIntensity(g2.I),
+    S: graphPointToIntensity(g2.S),
+    C: graphPointToIntensity(g2.C),
+  };
+
+  const lowerRole = ` ${currentRoleText.toLowerCase()} `;
+
+  // 1. Check direct lexical match with participant's own recommended job titles & professions
+  const allRecommendedStrings = [
+    ...displayedProfessions,
+    ...effectiveLevels.flatMap((t) => t.titles),
+  ].map((s) => s.toLowerCase());
+
+  const roleTokens = currentRoleText
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((tok) => tok.length >= 3 && !['dan', 'the', 'divisi', 'bagian', 'unit', 'tim', 'sub', 'staf', 'staff', 'pt', 'cv'].includes(tok));
+
+  let directLexicalMatch = false;
+  for (const recStr of allRecommendedStrings) {
+    if (
+      roleTokens.some(
+        (tok) =>
+          tok.length >= 4 &&
+          recStr.includes(tok) &&
+          !['manager', 'manajer', 'head', 'lead', 'director', 'direktur', 'supervisor', 'officer'].includes(tok)
+      )
+    ) {
+      directLexicalMatch = true;
+      break;
+    }
+  }
+
+  // 2. Match functional demand profile
+  let bestDemand: RoleDemandProfile | null = null;
+  let bestHits = 0;
+  for (const demand of ROLE_DEMAND_PROFILES) {
+    let hits = 0;
+    for (const kw of demand.keywords) {
+      if (lowerRole.includes(kw)) {
+        hits += kw.length > 6 ? 3 : 2;
+      }
+    }
+    if (hits > bestHits) {
+      bestHits = hits;
+      bestDemand = demand;
+    }
+  }
+
+  const computeWeightedIntensity = (
+    src: Record<DiscDimension, number>,
+    w: Record<DiscDimension, number>
+  ) => src.D * w.D + src.I * w.I + src.S * w.S + src.C * w.C;
+
+  let rawFit: number;
+  let maskFit: number;
+  let coreFit: number;
+  let detectedRoleCategory: string;
+
+  if (bestDemand) {
+    detectedRoleCategory = bestDemand.label;
+    rawFit = computeWeightedIntensity(intensityG3, bestDemand.weights);
+    maskFit = computeWeightedIntensity(intensityG1, bestDemand.weights);
+    coreFit = computeWeightedIntensity(intensityG2, bestDemand.weights);
+
+    // Normalize: typical weighted intensity sits around 35..82; map smoothly to 36..95
+    rawFit = 28 + rawFit * 0.78 + (directLexicalMatch ? 11 : 0);
+    maskFit = 28 + maskFit * 0.78 + (directLexicalMatch ? 11 : 0);
+    coreFit = 28 + coreFit * 0.78 + (directLexicalMatch ? 11 : 0);
+  } else if (directLexicalMatch) {
+    detectedRoleCategory = topFunctionPriority;
+    rawFit = 82;
+    maskFit = 82;
+    coreFit = 80;
+  } else {
+    // Unknown custom division name — evaluate baseline adaptability from Mask vs Core alignment
+    detectedRoleCategory = 'Fungsi Umum / Khusus Instansi';
+    const avgTop = Math.max(intensityG3.D, intensityG3.I, intensityG3.S, intensityG3.C);
+    const maskCoreDiff =
+      (Math.abs(g1.D - g2.D) +
+        Math.abs(g1.I - g2.I) +
+        Math.abs(g1.S - g2.S) +
+        Math.abs(g1.C - g2.C)) /
+      4;
+    rawFit = 68 + (avgTop - 60) * 0.15 - Math.max(0, maskCoreDiff - 2.2) * 3.5;
+    maskFit = rawFit;
+    coreFit = rawFit;
+  }
+
+  const currentRoleFitScore = Math.round(Math.max(35, Math.min(96, rawFit)));
+  const isAdaptingHeavily = maskFit - coreFit >= 10;
+
+  let currentRoleStatus: CurrentRoleFitStatus;
+  let currentRoleVerdict: string;
+  let currentRoleActionRecommendation: string;
+
+  const top1 = prioritizedRoles[0];
+  const top2 = prioritizedRoles[1];
+
+  if (currentRoleFitScore >= 78) {
+    currentRoleStatus = 'Sudah Sangat Sesuai';
+    currentRoleVerdict = `Posisi saat ini ("${currentRoleText}" · kategori ${detectedRoleCategory}) sudah sangat sesuai dengan kekuatan alami profil ${insight.code} (${insight.archetype}). Tuntutan utama peran ini selaras dengan pola perilaku aktual peserta sehingga potensi kinerja tinggi dapat dicapai secara berkelanjutan.`;
+    currentRoleActionRecommendation = isAdaptingHeavily
+      ? `Pertahankan peserta pada jalur posisi ini, namun pantau beban adaptasi Mask (G1) terhadap Core (G2) agar ritme kerja tetap sehat. Untuk jenjang pengembangan berikutnya, arahkan menuju ${top1?.title || topFunctionPriority}.`
+      : `Pertahankan dan perluas mandat strategis pada jalur saat ini. Peserta siap diberi tanggung jawab lebih besar menuju jalur prioritas ${top1?.title || topFunctionPriority}${top2 ? ` atau ${top2.title}` : ''}.`;
+  } else if (currentRoleFitScore >= 64) {
+    currentRoleStatus = 'Sudah Sesuai';
+    currentRoleVerdict = `Posisi saat ini ("${currentRoleText}" · kategori ${detectedRoleCategory}) sudah sesuai dengan profil ${insight.code} (${insight.archetype}), meskipun sebagian aspek pekerjaan tetap memerlukan penyesuaian gaya kerja agar hasil lebih maksimal.`;
+    currentRoleActionRecommendation = isAdaptingHeavily
+      ? `Posisi masih layak dipertahankan, tetapi saat ini peserta cukup banyak mengerahkan energi adaptasi (Mask G1 berbeda dari Core G2). Perkuat dukungan tim pada area yang bukan kekuatan alami dan pertimbangkan pengayaan peran menuju ${top1?.title || topFunctionPriority}.`
+      : `Posisi dapat dipertahankan dengan optimalisasi pembagian tugas agar porsi pekerjaan utama lebih banyak memanfaatkan kekuatan ${insight.classicalPattern}. Jalur penguatan yang paling direkomendasikan adalah ${top1?.title || topFunctionPriority}.`;
+  } else if (currentRoleFitScore >= 52) {
+    currentRoleStatus = 'Cukup Sesuai · Perlu Penyesuaian';
+    currentRoleVerdict = `Posisi saat ini ("${currentRoleText}" · kategori ${detectedRoleCategory}) baru cukup sesuai dan belum sepenuhnya memaksimalkan potensi alami profil ${insight.code} (${insight.archetype}). Peserta berpotensi membutuhkan energi adaptasi tambahan dalam rutinitas harian.`;
+    currentRoleActionRecommendation = `Disarankan melakukan penyesuaian ruang lingkup tugas (job crafting) agar selaras dengan kekuatan dominan peserta, atau menyiapkan transisi bertahap menuju Prioritas 1 (${top1?.title || topFunctionPriority}) maupun Prioritas 2 (${top2?.title || topFunctionPriority}).`;
+  } else {
+    currentRoleStatus = 'Belum Sesuai · Perlu Penyelarasan';
+    currentRoleVerdict = `Posisi saat ini ("${currentRoleText}" · kategori ${detectedRoleCategory}) belum sesuai dengan kecenderungan perilaku utama profil ${insight.code} (${insight.archetype}). Jika dipertahankan jangka panjang tanpa penyesuaian peran, risiko kelelahan adaptasi dan kurang optimalnya kontribusi cukup tinggi.`;
+    currentRoleActionRecommendation = `Direkomendasikan evaluasi penempatan atau rotasi terencana ke fungsi yang lebih selaras, dengan prioritas utama pada ${top1?.title || topFunctionPriority}${top2 ? ` atau ${top2.title}` : ''} (bidang ${topFunctionPriority}).`;
+  }
+
+  return {
+    prioritizedRoles,
+    topFunctionPriority,
+    currentRoleText,
+    currentRoleStatus,
+    currentRoleFitScore,
+    currentRoleVerdict,
+    currentRoleActionRecommendation,
+    detectedRoleCategory,
+  };
+}
+
 export function countCompletedBlocks(answers: DiscAnswerMap): number {
   let count = 0;
   for (const block of DISC_BLOCKS) {
@@ -1460,6 +2071,7 @@ export function buildTextSummary(record: AssessmentRecord): string {
   const circumplex = evaluatePersonalCircumplex(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
+  const jobEvaluation = evaluateJobPriorityAndCurrentFit(record);
   const metrics = getRecordMetrics(record);
 
   const lines = [
@@ -1509,9 +2121,9 @@ export function buildTextSummary(record: AssessmentRecord): string {
     `  Catatan Posisi             : ${circumplex.shiftSummary}`,
     '',
     'GAMBARAN KEPRIBADIAN:',
-    `  1. Kepribadian yang biasa ditunjukan (${publicInsight.classicalPattern} · G1):`,
+    `  1. Kepribadian yang biasa ditunjukkan (${publicInsight.classicalPattern} · G1):`,
     ...publicInsight.traits.map((t) => `     - ${t}`),
-    `  2. Kepribadian ketika dibawah tekanan (${coreInsight.classicalPattern} · G2):`,
+    `  2. Kepribadian ketika di bawah tekanan (${coreInsight.classicalPattern} · G2):`,
     ...coreInsight.underPressureTraits.map((t) => `     - ${t}`),
     `  3. Kepribadian asli yang tersembunyi (${insight.classicalPattern} · G3):`,
     ...insight.traits.map((t) => `     - ${t}`),
@@ -1530,6 +2142,19 @@ export function buildTextSummary(record: AssessmentRecord): string {
     '  Sorotan Dinamis Skor Peserta:',
     ...peopleOrientation.dynamicPeopleHighlights.map((h) => `    • ${h}`),
     `  Lingkungan Tim Ideal: ${peopleProfile.idealEnvironment}`,
+    '',
+    'PRIORITAS REKOMENDASI JABATAN UTAMA:',
+    ...jobEvaluation.prioritizedRoles.map(
+      (p) => `  Prioritas ${p.rank} (${p.matchScore}%): ${p.title} [${p.level}] — ${p.rationale}`
+    ),
+    '',
+    'EVALUASI KESESUAIAN POSISI JABATAN SAAT INI:',
+    `  Posisi Saat Ini : ${jobEvaluation.currentRoleText || '(Belum diisi)'}`,
+    `  Status          : ${jobEvaluation.currentRoleStatus}${
+      jobEvaluation.currentRoleFitScore !== null ? ` (${jobEvaluation.currentRoleFitScore}%)` : ''
+    }`,
+    `  Evaluasi        : ${jobEvaluation.currentRoleVerdict}`,
+    `  Rekomendasi     : ${jobEvaluation.currentRoleActionRecommendation}`,
     '',
     'PROFESI YANG COCOK:',
     `  ${[

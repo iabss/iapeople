@@ -11,6 +11,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
   type DocumentData,
@@ -384,6 +385,24 @@ export async function createAssessmentInFirestore(
   }
 }
 
+export async function updateAssessmentRoleInFirestore(
+  id: string,
+  roleDepartment: string
+): Promise<string> {
+  const safeId = sanitizeDocumentId(id);
+  const cleanRole = roleDepartment.trim().slice(0, 160);
+  const path = `${ASSESSMENTS_COLLECTION}/${safeId}`;
+  try {
+    await updateDoc(doc(db, ASSESSMENTS_COLLECTION, safeId), {
+      roleDepartment: cleanRole,
+      updatedAt: serverTimestamp(),
+    });
+    return cleanRole;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function deleteAssessmentFromFirestore(id: string): Promise<void> {
   const path = `${ASSESSMENTS_COLLECTION}/${id}`;
   try {
@@ -519,12 +538,16 @@ function docToTeamComparison(docId: string, data: DocumentData): SavedTeamCompar
   const rows: TeamAlignmentWorksheetRow[] = [];
   for (let i = 0; i < 6; i++) {
     const r = rawRows[i] as Partial<TeamAlignmentWorksheetRow> | undefined;
+    const rawOwner = typeof r?.ownerTag === 'string' ? r.ownerTag : 'Seluruh Tim';
     rows.push({
       rank: typeof r?.rank === 'number' ? r.rank : i + 1,
       focusArea: typeof r?.focusArea === 'string' ? r.focusArea : `Prioritas #${i + 1}`,
       continuumKey: typeof r?.continuumKey === 'string' ? r.continuumKey : '',
-      ownerTag: typeof r?.ownerTag === 'string' ? r.ownerTag : 'Seluruh Tim',
-      agreementNote: typeof r?.agreementNote === 'string' ? r.agreementNote : '',
+      ownerTag: rawOwner.replace(/\bKasi\b/gi, 'Pimpinan'),
+      agreementNote:
+        typeof r?.agreementNote === 'string'
+          ? r.agreementNote.replace(/\bKasi\b/gi, 'Pimpinan')
+          : '',
     });
   }
 

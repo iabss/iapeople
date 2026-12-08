@@ -44,6 +44,7 @@ import {
   listAdminsFromFirestore,
   removeAdminFromFirestore,
   subscribeToAssessments,
+  updateAssessmentRoleInFirestore,
   uploadLocalRecordsToFirestore,
   type AdminUserEntry,
 } from './utils/firestoreDb';
@@ -833,6 +834,51 @@ export default function App() {
     [authUser, isAdmin, pushToast]
   );
 
+  const handleUpdateRoleDepartment = useCallback(
+    async (recordId: string, nextRole: string): Promise<boolean> => {
+      if (!authUser || !isAdmin) {
+        pushToast(
+          'error',
+          'Akses khusus Administrator',
+          'Hanya Administrator yang dapat mengubah jabatan peserta.'
+        );
+        return false;
+      }
+
+      const trimmedRole = nextRole.trim().slice(0, 160);
+      try {
+        const savedRole = await updateAssessmentRoleInFirestore(recordId, trimmedRole);
+        setCloudRecords((prev) =>
+          prev.map((item) =>
+            item.id === recordId ? { ...item, roleDepartment: savedRole } : item
+          )
+        );
+        pushToast(
+          'success',
+          'Jabatan peserta diperbarui',
+          savedRole
+            ? `Posisi jabatan diperbarui menjadi "${savedRole}". Evaluasi kesesuaian dan prioritas jabatan telah diperbarui otomatis.`
+            : 'Posisi jabatan dikosongkan dan disimpan ke database cloud.'
+        );
+        if (isDriveConnected) {
+          const nextRecords = records.map((item) =>
+            item.id === recordId ? { ...item, roleDepartment: savedRole } : item
+          );
+          void writeRecordsToDrive(nextRecords, 'Cadangan Google Drive diperbarui');
+        }
+        return true;
+      } catch (err) {
+        pushToast(
+          'error',
+          'Gagal memperbarui jabatan',
+          formatUserFriendlyFirestoreError(err, 'Pastikan akun Anda memiliki hak akses Administrator.')
+        );
+        return false;
+      }
+    },
+    [authUser, isAdmin, isDriveConnected, pushToast, records, writeRecordsToDrive]
+  );
+
   const verifiedAdmin = Boolean(authUser && isAdmin);
 
   const visibleNavTabs = useMemo(
@@ -1100,7 +1146,9 @@ export default function App() {
           <AnalysisTab
             record={activeRecord}
             allRecords={records}
+            isAdmin={verifiedAdmin}
             onSelectRecord={(id) => setActiveRecordId(id)}
+            onUpdateRoleDepartment={handleUpdateRoleDepartment}
             onStartNewAssessment={handleStartNewAssessment}
             onGoToDatabase={() => switchTab('database')}
             onCopySuccess={() =>
@@ -1139,6 +1187,7 @@ export default function App() {
             onUploadCsvToDrive={handleUploadCsvToDrive}
             onSaveWebhookUrl={handleSaveWebhookUrl}
             onViewDetail={handleViewDetail}
+            onUpdateRoleDepartment={handleUpdateRoleDepartment}
             onDeleteSingle={handleDeleteSingle}
             onDeleteBulk={handleDeleteBulk}
             onResetAll={handleResetAll}

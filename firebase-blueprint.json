@@ -187,13 +187,13 @@
           "minLength": 1,
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Assessment record ID of the selected Kasi/Leader."
+          "description": "Assessment record ID of the selected Pimpinan (Leader)."
         },
         "leaderName": {
           "type": "string",
           "minLength": 1,
           "maxLength": 120,
-          "description": "Display name of the selected Kasi/Leader."
+          "description": "Display name of the selected Pimpinan (Leader)."
         },
         "memberIds": {
           "type": "array",

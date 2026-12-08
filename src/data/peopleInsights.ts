@@ -278,7 +278,7 @@ export const PEOPLE_STRENGTH_PROFILES: Record<ProfileCode, PeopleStrengthProfile
     leadershipStyle: 'Kepemimpinan Konsultatif & Berbasis Kredibilitas',
     peopleStrengths: [
       'Membangun kepercayaan kuat dengan klien, auditor, maupun manajemen lewat penjelasan berbasis data yang jernih dan santun.',
-      'Mampu menerjemahkan aturan, angka keuangan, atau analisis risiko rumit menjadi rekomendasi praktis yang dipahami tim non-teknis.',
+      'Mampu menerjemahkan aturan, angka keuangan, atau analisis risiko rumit menjadi rekomendasi praktis yang dipahami tim nonteknis.',
       'Menyampaikan kritik atau koreksi standar secara diplomatis sehingga orang lain terdorong memperbaiki mutu tanpa merasa diserang.',
       'Peka terhadap kebutuhan pemangku kepentingan sekaligus disiplin memastikan setiap janji tim didukung data valid.',
     ],
