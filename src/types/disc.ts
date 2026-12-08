@@ -270,6 +270,35 @@ export interface PeopleStrengthProfile {
   motivationDrivers: string[];
 }
 
+export type LeadershipFactorKey = 'manusia' | 'teknis' | 'proses';
+
+export type LeadershipFactorLevel =
+  | 'Sangat Kuat'
+  | 'Kuat'
+  | 'Moderat'
+  | 'Perlu Penguatan';
+
+export interface LeadershipFactorScore {
+  key: LeadershipFactorKey;
+  order: 1 | 2 | 3;
+  label: string; // 'Manusia' | 'Teknis' | 'Proses'
+  fullLabel: string; // '1. Faktor Manusia' etc.
+  basisDimensions: string; // 'I + S' | 'C + D' | 'S + C'
+  colorHex: string;
+  score: number; // 0..100
+  level: LeadershipFactorLevel;
+  summary: string;
+}
+
+export interface IndividualLeadershipProfile {
+  factors: [LeadershipFactorScore, LeadershipFactorScore, LeadershipFactorScore]; // [Manusia, Teknis, Proses]
+  dominantFactor: LeadershipFactorScore;
+  lowestFactor: LeadershipFactorScore;
+  leadershipStyle: string;
+  synthesis: string;
+  developmentNote: string;
+}
+
 export interface DiscProfileInsight {
   code: ProfileCode;
   classicalPattern: string;
@@ -394,6 +423,54 @@ export interface TeamAlignmentWorksheetRow {
   agreementNote: string;
 }
 
+export interface TeamLeadershipMemberRow {
+  recordId: string;
+  roleTag: string;
+  name: string;
+  profileCode: ProfileCode;
+  isLeader: boolean;
+  colorHex: string;
+  manusia: number;
+  teknis: number;
+  proses: number;
+  dominantFactorKey: LeadershipFactorKey;
+  dominantFactorLabel: string;
+  leadershipStyle: string;
+}
+
+export interface TeamLeadershipFactorSummary {
+  key: LeadershipFactorKey;
+  order: 1 | 2 | 3;
+  label: string;
+  basisDimensions: string;
+  colorHex: string;
+  teamAverage: number;
+  leaderScore: number;
+  membersAverage: number;
+  topHolder: {
+    recordId: string;
+    roleTag: string;
+    name: string;
+    score: number;
+    colorHex: string;
+  };
+  strongCount: number; // count of members with score >= 65
+  gapAlert: string | null;
+}
+
+export interface TeamLeadershipComparison {
+  factorSummaries: [
+    TeamLeadershipFactorSummary,
+    TeamLeadershipFactorSummary,
+    TeamLeadershipFactorSummary
+  ];
+  memberRows: TeamLeadershipMemberRow[];
+  dominantTeamFactor: LeadershipFactorKey;
+  weakestTeamFactor: LeadershipFactorKey;
+  leaderVsTeamNote: string;
+  balanceRecommendation: string;
+}
+
 export interface TeamComparisonReport {
   leader: ComparisonParticipantEntry;
   members: ComparisonParticipantEntry[];
@@ -409,6 +486,7 @@ export interface TeamComparisonReport {
     tags: string[];
   }>;
   blindspotAlerts: BlindspotAlert[];
+  leadershipComparison: TeamLeadershipComparison;
   continua: BehavioralContinuumAnalysis[];
   compatibilityScore: number;
   compatibilityLevel:

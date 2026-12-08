@@ -13,8 +13,11 @@ import type {
   DiscScores,
   EntrepreneurAssessment,
   GenderOption,
+  IndividualLeadershipProfile,
   JobPriorityItem,
   JobRecommendationEvaluation,
+  LeadershipFactorLevel,
+  LeadershipFactorScore,
   PeopleOrientationMetrics,
   PersonalCircumplexReport,
   ProfileCode,
@@ -514,6 +517,131 @@ export function evaluatePeopleOrientation(record: AssessmentRecord): PeopleOrien
     dominantOrientation,
     paceLabel,
     dynamicPeopleHighlights: dynamicPeopleHighlights.slice(0, 3),
+  };
+}
+
+function resolveLeadershipFactorLevel(score: number): LeadershipFactorLevel {
+  if (score >= 75) return 'Sangat Kuat';
+  if (score >= 60) return 'Kuat';
+  if (score >= 42) return 'Moderat';
+  return 'Perlu Penguatan';
+}
+
+export function evaluateLeadershipFactors(
+  record: AssessmentRecord
+): IndividualLeadershipProfile {
+  const metrics = getRecordMetrics(record);
+  const peopleProfile = PEOPLE_STRENGTH_PROFILES[record.profileType];
+
+  // Kombinasi bobot 65% Grafik 3 (Mirror / Aktual) + 35% Grafik 2 (Core / Alami)
+  const norm = (v: number) => ((Math.max(-8, Math.min(8, v)) + 8) / 16) * 100;
+  const dN = norm(metrics.graph3.D * 0.65 + metrics.graph2.D * 0.35);
+  const iN = norm(metrics.graph3.I * 0.65 + metrics.graph2.I * 0.35);
+  const sN = norm(metrics.graph3.S * 0.65 + metrics.graph2.S * 0.35);
+  const cN = norm(metrics.graph3.C * 0.65 + metrics.graph2.C * 0.35);
+
+  const calibrate = (weighted: number, primaryHigh: number) => {
+    const boost = primaryHigh >= 68 ? 4 : primaryHigh >= 58 ? 2 : 0;
+    return Math.max(18, Math.min(96, Math.round(50 + (weighted - 50) * 1.32 + boost)));
+  };
+
+  // 1. Faktor Manusia (I + S): empati, komunikasi persuasif, motivasi & pemberdayaan tim
+  const manusiaScore = calibrate(iN * 0.56 + sN * 0.44, Math.max(iN, sN));
+  // 2. Faktor Teknis (C + D): ketajaman analisis, standar mutu, pemecahan masalah & eksekusi target
+  const teknisScore = calibrate(cN * 0.54 + dN * 0.46, Math.max(cN, dN));
+  // 3. Faktor Proses (S + C): keteraturan alur kerja, kepatuhan SOP, konsistensi ritme & perencanaan
+  const prosesScore = calibrate(sN * 0.52 + cN * 0.48, Math.max(sN, cN));
+
+  const manusiaLevel = resolveLeadershipFactorLevel(manusiaScore);
+  const teknisLevel = resolveLeadershipFactorLevel(teknisScore);
+  const prosesLevel = resolveLeadershipFactorLevel(prosesScore);
+
+  const manusiaFactor: LeadershipFactorScore = {
+    key: 'manusia',
+    order: 1,
+    label: 'Manusia',
+    fullLabel: '1. Faktor Manusia',
+    basisDimensions: 'I + S',
+    colorHex: '#059669',
+    score: manusiaScore,
+    level: manusiaLevel,
+    summary:
+      manusiaScore >= 75
+        ? 'Sangat kuat membangun kepercayaan, empati, motivasi, serta menyatukan kolaborasi lintas anggota tim.'
+        : manusiaScore >= 60
+        ? 'Mampu membina relasi kerja yang hangat, mendengarkan tim, dan menjaga keterlibatan anggota secara konsisten.'
+        : manusiaScore >= 42
+        ? 'Cukup adaptif berinteraksi dengan tim, namun cenderung lebih mengutamakan objektivitas tugas dibanding kedekatan relasi.'
+        : 'Berorientasi tinggi pada hasil dan fakta; perlu upaya sadar untuk memberi apresiasi personal serta mendengarkan perspektif tim.',
+  };
+
+  const teknisFactor: LeadershipFactorScore = {
+    key: 'teknis',
+    order: 2,
+    label: 'Teknis',
+    fullLabel: '2. Faktor Teknis',
+    basisDimensions: 'C + D',
+    colorHex: '#4F46E5',
+    score: teknisScore,
+    level: teknisLevel,
+    summary:
+      teknisScore >= 75
+        ? 'Sangat tajam dalam pemecahan masalah kompleks, menjaga standar mutu, dan mengambil keputusan tegas berbasis fakta.'
+        : teknisScore >= 60
+        ? 'Andal menetapkan target kinerja, menguji kelayakan teknis, serta mengarahkan tim berdasarkan standar objektif.'
+        : teknisScore >= 42
+        ? 'Memiliki kapasitas teknis memadai, dan tampil lebih optimal bila didampingi data atau mitra analitis saat keputusan rumit.'
+        : 'Kekuatan utama lebih pada relasi atau kestabilan; perlu dukungan rekan teknis/analitis untuk audit detail dan keputusan berisiko tinggi.',
+  };
+
+  const prosesFactor: LeadershipFactorScore = {
+    key: 'proses',
+    order: 3,
+    label: 'Proses',
+    fullLabel: '3. Faktor Proses',
+    basisDimensions: 'S + C',
+    colorHex: '#0284C7',
+    score: prosesScore,
+    level: prosesLevel,
+    summary:
+      prosesScore >= 75
+        ? 'Sangat disiplin merancang SOP, menjaga ketertiban alur kerja, dan memastikan eksekusi rutin berjalan stabil tanpa celah.'
+        : prosesScore >= 60
+        ? 'Konsisten merawat keteraturan jadwal, tindak lanjut harian, dan kepatuhan prosedur kerja di dalam tim.'
+        : prosesScore >= 42
+        ? 'Cukup mampu mengikuti kerangka kerja utama, meski cenderung lebih nyaman bergerak dinamis dibanding rutinitas detail.'
+        : 'Bergerak cepat dan responsif pada perubahan, namun rentan melewati dokumentasi atau konsistensi SOP bila tidak dibantu sistem kontrol.',
+  };
+
+  const factors: [LeadershipFactorScore, LeadershipFactorScore, LeadershipFactorScore] = [
+    manusiaFactor,
+    teknisFactor,
+    prosesFactor,
+  ];
+
+  const ranked = [...factors].sort((a, b) => b.score - a.score);
+  const dominantFactor = ranked[0];
+  const secondFactor = ranked[1];
+  const lowestFactor = ranked[2];
+
+  const synthesis = `Kepemimpinan peserta bertumpu paling kuat pada Faktor ${dominantFactor.label} (${dominantFactor.score}% · ${dominantFactor.level}), ditopang oleh Faktor ${secondFactor.label} (${secondFactor.score}%), yang mencerminkan ${peopleProfile.leadershipStyle.toLowerCase()}.`;
+
+  const devTips: Record<'manusia' | 'teknis' | 'proses', string> = {
+    manusia:
+      'Tingkatkan porsi komunikasi empatik, sesi umpan balik personal, dan apresiasi atas kontribusi tim agar arahan kerja lebih mudah diterima.',
+    teknis:
+      'Perkuat ketajaman pengambilan keputusan berbasis data serta keberanian menetapkan tolok ukur kinerja yang tegas dan terukur.',
+    proses:
+      'Bangun kebiasaan dokumentasi, daftar periksa (checklist) berkala, dan jadwal evaluasi rutin agar eksekusi tim tetap terjaga konsistensinya.',
+  };
+
+  return {
+    factors,
+    dominantFactor,
+    lowestFactor,
+    leadershipStyle: peopleProfile.leadershipStyle,
+    synthesis,
+    developmentNote: `Fokus penyeimbangan pada Faktor ${lowestFactor.label} (${lowestFactor.score}%): ${devTips[lowestFactor.key]}`,
   };
 }
 
@@ -2072,6 +2200,7 @@ export function buildTextSummary(record: AssessmentRecord): string {
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const jobEvaluation = evaluateJobPriorityAndCurrentFit(record);
+  const leadershipFactors = evaluateLeadershipFactors(record);
   const metrics = getRecordMetrics(record);
 
   const lines = [
@@ -2137,6 +2266,12 @@ export function buildTextSummary(record: AssessmentRecord): string {
     `  Ritme Interaksi  : ${peopleOrientation.paceLabel} (Cepat ${peopleOrientation.activePacePercent}% vs Terukur ${peopleOrientation.measuredPacePercent}%)`,
     `  Peran Tim Optimal: ${peopleProfile.teamRole}`,
     `  Gaya Kepemimpinan: ${peopleProfile.leadershipStyle}`,
+    '  Faktor Kepemimpinan (1. Manusia · 2. Teknis · 3. Proses):',
+    ...leadershipFactors.factors.map(
+      (f) => `    ${f.order}. ${f.label} (${f.basisDimensions}): ${f.score}% [${f.level}] — ${f.summary}`
+    ),
+    `  Kesimpulan Kepemimpinan: ${leadershipFactors.synthesis}`,
+    `  Catatan Penyeimbangan  : ${leadershipFactors.developmentNote}`,
     '  Kekuatan Utama terhadap People:',
     ...peopleProfile.peopleStrengths.map((p) => `    • ${p}`),
     '  Sorotan Dinamis Skor Peserta:',

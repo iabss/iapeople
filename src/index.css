@@ -95,22 +95,23 @@
     page-break-inside: avoid;
   }
 
-  /* Ensure Recharts SVG charts scale smoothly inside A4 print columns without clipping */
+  /* Ensure Recharts SVG charts scale smoothly inside A4 print columns without collapsing */
   .recharts-responsive-container {
     width: 100% !important;
+    min-height: 150px !important;
   }
 
   .recharts-wrapper {
     width: 100% !important;
     max-width: 100% !important;
-    height: 100% !important;
     margin: 0 auto !important;
   }
 
   .recharts-surface {
     width: 100% !important;
     max-width: 100% !important;
-    height: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   .print-watermark-layer {

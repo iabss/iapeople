@@ -7,15 +7,24 @@ import type {
   ContinuumKey,
   ContinuumPin,
   DiscDimension,
+  LeadershipFactorKey,
   MemberRoleAssignment,
   SavedTeamComparisonWorksheet,
   TeamAlignmentWorksheetRow,
   TeamComparisonReport,
+  TeamLeadershipComparison,
+  TeamLeadershipFactorSummary,
+  TeamLeadershipMemberRow,
   TeamRoleAssignee,
   TeamRoleKey,
   TeamRoleRecommendation,
 } from '../types/disc';
-import { computeCircumplexPoint, getRecordMetrics, isValidWebhookUrl } from './discEngine';
+import {
+  computeCircumplexPoint,
+  evaluateLeadershipFactors,
+  getRecordMetrics,
+  isValidWebhookUrl,
+} from './discEngine';
 
 export const LEADER_COLOR_HEX = '#0F172A';
 
@@ -656,9 +665,6 @@ function buildRoleMatrixAndMemberAssignments(
     },
   ];
 
-  const primaryIds = new Set<string>();
-  const secondaryIds = new Set<string>();
-
   const roleMatrix: TeamRoleRecommendation[] = roleDefs.map((def) => {
     const ranked = allEntries
       .map((entry) => ({
@@ -669,9 +675,6 @@ function buildRoleMatrixAndMemberAssignments(
 
     const primary = ranked[0];
     const secondary = ranked[1] ?? null;
-
-    primaryIds.add(primary.entry.record.id);
-    if (secondary) secondaryIds.add(secondary.entry.record.id);
 
     // Include remaining members whose natural #1 role is this role, or whose fitScore is >= 55%
     const supportingAssignees: TeamRoleAssignee[] = ranked
@@ -1011,6 +1014,8 @@ export function evaluateTeamComparison(
     continuumByRecord
   );
 
+  const leadershipComparison = buildTeamLeadershipComparison(leader, members, allEntries);
+
   // Auto-generate suggested 1-6 Team Alignment Worksheet ranked by largest spreadWidth
   const sortedContinuaForWorksheet = [...continua].sort((a, b) => b.spreadWidth - a.spreadWidth);
   const suggestedWorksheetRows: TeamAlignmentWorksheetRow[] = sortedContinuaForWorksheet.map(
@@ -1033,6 +1038,7 @@ export function evaluateTeamComparison(
     formationLabel: `Formasi Tim: 1 Pimpinan + ${members.length} Anggota`,
     quadrantSpread,
     blindspotAlerts,
+    leadershipComparison,
     continua,
     compatibilityScore,
     compatibilityLevel,
@@ -1045,6 +1051,171 @@ export function evaluateTeamComparison(
     roleMatrix,
     memberRoleAssignments,
     suggestedWorksheetRows,
+  };
+}
+
+const LEADERSHIP_FACTOR_META: Array<{
+  key: LeadershipFactorKey;
+  order: 1 | 2 | 3;
+  label: string;
+  basisDimensions: string;
+  colorHex: string;
+  gapHint: string;
+}> = [
+  {
+    key: 'manusia',
+    order: 1,
+    label: 'Manusia',
+    basisDimensions: 'I + S',
+    colorHex: '#059669',
+    gapHint:
+      'Belum ada figur dominan pada faktor Manusia; jadwalkan sesi sinkronisasi personal, apresiasi tim, dan umpan balik dua arah secara berkala.',
+  },
+  {
+    key: 'teknis',
+    order: 2,
+    label: 'Teknis',
+    basisDimensions: 'C + D',
+    colorHex: '#4F46E5',
+    gapHint:
+      'Kekuatan teknis dan ketegasan analitis tim relatif terbatas; perjelas kriteria mutu, standar keputusan berbasis data, dan peninjauan risiko sebelum eksekusi.',
+  },
+  {
+    key: 'proses',
+    order: 3,
+    label: 'Proses',
+    basisDimensions: 'S + C',
+    colorHex: '#0284C7',
+    gapHint:
+      'Penjaga konsistensi alur dan SOP tim masih minim; tetapkan daftar periksa rutin, dokumentasi serah terima, dan ritme evaluasi mingguan.',
+  },
+];
+
+function buildTeamLeadershipComparison(
+  leader: ComparisonParticipantEntry,
+  members: ComparisonParticipantEntry[],
+  allEntries: ComparisonParticipantEntry[]
+): TeamLeadershipComparison {
+  const memberRows: TeamLeadershipMemberRow[] = allEntries.map((entry) => {
+    const profile = evaluateLeadershipFactors(entry.record);
+    const [fManusia, fTeknis, fProses] = profile.factors;
+    return {
+      recordId: entry.record.id,
+      roleTag: entry.roleTag,
+      name: entry.record.participantName,
+      profileCode: entry.record.profileType,
+      isLeader: entry.isLeader,
+      colorHex: entry.colorHex,
+      manusia: fManusia.score,
+      teknis: fTeknis.score,
+      proses: fProses.score,
+      dominantFactorKey: profile.dominantFactor.key,
+      dominantFactorLabel: profile.dominantFactor.label,
+      leadershipStyle: profile.leadershipStyle,
+    };
+  });
+
+  const leaderRow = memberRows.find((r) => r.isLeader) ?? memberRows[0];
+  const nonLeaderRows = memberRows.filter((r) => !r.isLeader);
+
+  const buildFactorSummary = (
+    meta: (typeof LEADERSHIP_FACTOR_META)[number]
+  ): TeamLeadershipFactorSummary => {
+    const key = meta.key;
+    const teamAverage = Math.round(
+      memberRows.reduce((sum, r) => sum + r[key], 0) / Math.max(1, memberRows.length)
+    );
+    const leaderScore = leaderRow[key];
+    const membersAverage = Math.round(
+      nonLeaderRows.reduce((sum, r) => sum + r[key], 0) / Math.max(1, nonLeaderRows.length)
+    );
+    const sorted = [...memberRows].sort((a, b) => {
+      if (b[key] !== a[key]) return b[key] - a[key];
+      return a.isLeader ? -1 : 1;
+    });
+    const top = sorted[0];
+    const strongCount = memberRows.filter((r) => r[key] >= 65).length;
+    const gapAlert =
+      strongCount === 0 || teamAverage < 48 ? meta.gapHint : null;
+
+    return {
+      key,
+      order: meta.order,
+      label: meta.label,
+      basisDimensions: meta.basisDimensions,
+      colorHex: meta.colorHex,
+      teamAverage,
+      leaderScore,
+      membersAverage,
+      topHolder: {
+        recordId: top.recordId,
+        roleTag: top.roleTag,
+        name: top.name,
+        score: top[key],
+        colorHex: top.colorHex,
+      },
+      strongCount,
+      gapAlert,
+    };
+  };
+
+  const summaries: [
+    TeamLeadershipFactorSummary,
+    TeamLeadershipFactorSummary,
+    TeamLeadershipFactorSummary
+  ] = [
+    buildFactorSummary(LEADERSHIP_FACTOR_META[0]),
+    buildFactorSummary(LEADERSHIP_FACTOR_META[1]),
+    buildFactorSummary(LEADERSHIP_FACTOR_META[2]),
+  ];
+
+  const rankedByTeamAvg = [...summaries].sort((a, b) => b.teamAverage - a.teamAverage);
+  const dominantTeam = rankedByTeamAvg[0];
+  const weakestTeam = rankedByTeamAvg[rankedByTeamAvg.length - 1];
+
+  // Compare Leader vs Members average across the 3 factors
+  const leaderFactorList: Array<{ label: string; leader: number; members: number; diff: number }> =
+    summaries.map((s) => ({
+      label: s.label,
+      leader: s.leaderScore,
+      members: s.membersAverage,
+      diff: s.leaderScore - s.membersAverage,
+    }));
+
+  const biggestGap = [...leaderFactorList].sort(
+    (a, b) => Math.abs(b.diff) - Math.abs(a.diff)
+  )[0];
+
+  const leaderDominantLabel = leaderRow.dominantFactorLabel;
+  let leaderVsTeamNote: string;
+
+  if (Math.abs(biggestGap.diff) >= 15) {
+    const direction =
+      biggestGap.diff > 0
+        ? `lebih tinggi +${biggestGap.diff} poin dibanding rata-rata anggota (${biggestGap.members}%)`
+        : `lebih rendah ${biggestGap.diff} poin dibanding rata-rata anggota (${biggestGap.members}%)`;
+    leaderVsTeamNote = `[Pimpinan] ${leader.record.participantName} paling bertumpu pada faktor ${leaderDominantLabel} (${leaderRow[leaderRow.dominantFactorKey]}%). Selisih terbesar terlihat pada faktor ${biggestGap.label} (${biggestGap.leader}%), ${direction}, sehingga penyelarasan ekspektasi pada aspek ${biggestGap.label.toLowerCase()} sangat disarankan.`;
+  } else {
+    leaderVsTeamNote = `Profil kepemimpinan [Pimpinan] ${leader.record.participantName} (dominan ${leaderDominantLabel}, ${leaderRow[leaderRow.dominantFactorKey]}%) relatif selaras dengan rata-rata ${members.length} anggota di ketiga faktor (Manusia ${summaries[0].membersAverage}%, Teknis ${summaries[1].membersAverage}%, Proses ${summaries[2].membersAverage}%).`;
+  }
+
+  const spread = dominantTeam.teamAverage - weakestTeam.teamAverage;
+  const anchorText = summaries
+    .map((s) => `${s.order}. ${s.label} → [${s.topHolder.roleTag}] ${s.topHolder.name} (${s.topHolder.score}%)`)
+    .join('; ');
+
+  const balanceRecommendation =
+    spread >= 12
+      ? `Secara kolektif tim unggul pada faktor ${dominantTeam.label} (rata-rata ${dominantTeam.teamAverage}%), sementara faktor ${weakestTeam.label} (${weakestTeam.teamAverage}%) menjadi area yang perlu diperkuat melalui pendelegasian penanggung jawab: ${anchorText}.`
+      : `Keseimbangan tiga faktor kepemimpinan tim tergolong merata (rentang ${weakestTeam.teamAverage}%–${dominantTeam.teamAverage}%). Optimalkan peran penggerak tiap faktor: ${anchorText}.`;
+
+  return {
+    factorSummaries: summaries,
+    memberRows,
+    dominantTeamFactor: dominantTeam.key,
+    weakestTeamFactor: weakestTeam.key,
+    leaderVsTeamNote,
+    balanceRecommendation,
   };
 }
 

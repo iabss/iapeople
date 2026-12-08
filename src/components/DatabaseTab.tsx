@@ -1312,7 +1312,12 @@ export function DatabaseTab({
                           );
                         }}
                       />
-                      <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={42}>
+                      <Bar
+                        dataKey="count"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={42}
+                        isAnimationActive={false}
+                      >
                         {aggregateStats.distribution.map((entry) => (
                           <Cell key={entry.code} fill={entry.fill} />
                         ))}

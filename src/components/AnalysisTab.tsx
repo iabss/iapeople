@@ -19,8 +19,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   PolarAngleAxis,
   PolarGrid,
   PolarRadiusAxis,
@@ -40,6 +38,7 @@ import {
   evaluateBehavioralIndicators,
   evaluateEntrepreneurPotential,
   evaluateJobPriorityAndCurrentFit,
+  evaluateLeadershipFactors,
   evaluatePeopleOrientation,
   evaluatePersonalCircumplex,
   evaluateProfileValidity,
@@ -97,6 +96,7 @@ function CompactDiscGraphColumn({
   traitHeading,
   traits,
 }: CompactDiscGraphColumnProps) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const insight = DISC_PROFILES[profileCode];
   const chartData = DIMENSION_ORDER.map((dim) => ({
     dimension: dim,
@@ -105,6 +105,25 @@ function CompactDiscGraphColumn({
     raw: rawScores[dim],
     hex: DIMENSION_META[dim].hex,
   }));
+
+  // Pure inline SVG coordinates (guaranteed crisp in both screen & PDF print without ResizeObserver collapse)
+  const padLeft = 30;
+  const padRight = 244;
+  const padTop = 14;
+  const padBottom = 130;
+  const plotHeight = padBottom - padTop;
+  const yTicks = [8, 4, 0, -4, -8];
+  const getY = (val: number) =>
+    Number((padTop + ((8 - Math.max(-8, Math.min(8, val))) / 16) * plotHeight).toFixed(2));
+  const getX = (idx: number) => 52 + idx * 58;
+
+  const plottedPoints = chartData.map((item, idx) => ({
+    ...item,
+    cx: getX(idx),
+    cy: getY(item.value),
+  }));
+  const polylinePoints = plottedPoints.map((p) => `${p.cx},${p.cy}`).join(' ');
+  const hoveredPoint = hoveredIdx !== null ? plottedPoints[hoveredIdx] : null;
 
   return (
     <div className="flex flex-col justify-between p-5 sm:p-6 print:p-3">
@@ -130,71 +149,148 @@ function CompactDiscGraphColumn({
           </div>
         </div>
 
-        {/* Minimal Line Chart */}
-        <div className="mt-3 h-44 w-full print:mt-2 print:h-32">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 10, right: 12, left: -22, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-              <XAxis
-                dataKey="dimension"
-                tick={{ fill: '#0F172A', fontSize: 12, fontWeight: 700, fontFamily: 'IBM Plex Mono' }}
-                axisLine={{ stroke: '#E2E8F0' }}
-                tickLine={false}
+        {/* Crisp Vector DISC Curve (Pure SVG — 100% Reliable in Browser & PDF Print) */}
+        <div
+          className="relative mt-3 h-44 w-full print:mt-2 print:h-32"
+          onMouseLeave={() => setHoveredIdx(null)}
+        >
+          <svg
+            viewBox="0 0 260 154"
+            className="block h-full w-full overflow-visible"
+            role="img"
+            aria-label={`Grafik ${label} (${profileCode})`}
+          >
+            {/* Horizontal Gridlines & Y-Axis Ticks */}
+            {yTicks.map((tick) => {
+              const y = getY(tick);
+              const isMidline = tick === 0;
+              return (
+                <g key={tick}>
+                  <line
+                    x1={padLeft}
+                    y1={y}
+                    x2={padRight}
+                    y2={y}
+                    stroke={isMidline ? '#334155' : '#E2E8F0'}
+                    strokeWidth={isMidline ? 1.25 : 0.85}
+                    strokeDasharray={isMidline ? '3.5 3' : '2.5 2.5'}
+                  />
+                  <text
+                    x={padLeft - 6}
+                    y={y + 3}
+                    textAnchor="end"
+                    fill={isMidline ? '#334155' : '#94A3B8'}
+                    fontSize="9.5"
+                    fontWeight={isMidline ? '700' : '500'}
+                    fontFamily="'IBM Plex Mono', monospace"
+                  >
+                    {tick > 0 ? `+${tick}` : tick}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Vertical Column Guides */}
+            {plottedPoints.map((pt) => (
+              <line
+                key={`v-${pt.dimension}`}
+                x1={pt.cx}
+                y1={padTop}
+                x2={pt.cx}
+                y2={padBottom}
+                stroke="#F1F5F9"
+                strokeWidth={0.9}
               />
-              <YAxis
-                domain={[-8, 8]}
-                ticks={[-8, -4, 0, 4, 8]}
-                tick={{ fill: '#94A3B8', fontSize: 10, fontFamily: 'IBM Plex Mono' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const item = payload[0].payload as (typeof chartData)[number];
-                  return (
-                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm">
-                      <p className="text-xs font-semibold text-slate-900">{item.fullName}</p>
-                      <p className="mt-0.5 font-mono text-xs font-bold tabular-nums text-slate-900">
-                        Grafik: {formatSignedNumber(item.value)}
-                      </p>
-                      <p className="font-mono text-[11px] tabular-nums text-slate-500">
-                        {rawPrefix}:{' '}
-                        {rawPrefix === 'CHANGE' ? formatSignedNumber(item.raw) : item.raw}
-                      </p>
-                    </div>
-                  );
-                }}
-              />
-              <ReferenceLine y={0} stroke="#334155" strokeWidth={1.25} strokeDasharray="3 3" />
-              <Line
-                type="linear"
-                dataKey="value"
-                stroke={strokeColor}
-                strokeWidth={2}
-                dot={(props) => {
-                  const { cx, cy, payload } = props as {
-                    cx?: number;
-                    cy?: number;
-                    payload?: (typeof chartData)[number];
-                  };
-                  if (cx === undefined || cy === undefined || !payload) return <g />;
-                  return (
-                    <circle
-                      key={payload.dimension}
-                      cx={cx}
-                      cy={cy}
-                      r={4.5}
-                      fill={payload.hex}
-                      stroke="#FFFFFF"
-                      strokeWidth={1.75}
-                    />
-                  );
-                }}
-                activeDot={{ r: 6, strokeWidth: 2, stroke: '#0F172A' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+            ))}
+
+            {/* Baseline Border */}
+            <line
+              x1={padLeft}
+              y1={padBottom}
+              x2={padRight}
+              y2={padBottom}
+              stroke="#CBD5E1"
+              strokeWidth={1}
+            />
+
+            {/* Main DISC Curve Polyline */}
+            <polyline
+              fill="none"
+              stroke={strokeColor}
+              strokeWidth={2.25}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={polylinePoints}
+            />
+
+            {/* Data Dots, Value Labels & X-Axis Labels */}
+            {plottedPoints.map((pt, idx) => {
+              const isHovered = hoveredIdx === idx;
+              const labelY =
+                pt.value >= 5.5
+                  ? pt.cy + 14
+                  : pt.value <= -5.5
+                  ? pt.cy - 9
+                  : pt.value >= 0
+                  ? pt.cy - 9
+                  : pt.cy + 14;
+
+              return (
+                <g
+                  key={pt.dimension}
+                  className="cursor-pointer"
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                >
+                  {/* Invisible wider hit area for smooth desktop hover */}
+                  <circle cx={pt.cx} cy={pt.cy} r={14} fill="transparent" />
+                  <circle
+                    cx={pt.cx}
+                    cy={pt.cy}
+                    r={isHovered ? 6 : 4.75}
+                    fill={pt.hex}
+                    stroke="#FFFFFF"
+                    strokeWidth={1.8}
+                  />
+                  <text
+                    x={pt.cx}
+                    y={labelY}
+                    textAnchor="middle"
+                    fill="#334155"
+                    fontSize="9"
+                    fontWeight="700"
+                    fontFamily="'IBM Plex Mono', monospace"
+                  >
+                    {formatSignedNumber(pt.value)}
+                  </text>
+                  <text
+                    x={pt.cx}
+                    y={147}
+                    textAnchor="middle"
+                    fill="#0F172A"
+                    fontSize="11.5"
+                    fontWeight="700"
+                    fontFamily="'IBM Plex Mono', monospace"
+                  >
+                    {pt.dimension}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Interactive Tooltip (Screen Only) */}
+          {hoveredPoint && (
+            <div className="no-print pointer-events-none absolute right-2 top-1 z-10 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 shadow-sm backdrop-blur-xs">
+              <p className="text-[11px] font-semibold text-slate-900">{hoveredPoint.fullName}</p>
+              <p className="font-mono text-[11px] font-bold tabular-nums text-slate-900">
+                Grafik: {formatSignedNumber(hoveredPoint.value)}
+              </p>
+              <p className="font-mono text-[10px] tabular-nums text-slate-500">
+                {rawPrefix}:{' '}
+                {rawPrefix === 'CHANGE' ? formatSignedNumber(hoveredPoint.raw) : hoveredPoint.raw}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Hairline Score Row */}
@@ -294,6 +390,7 @@ export function AnalysisTab({
   const threeGraphConclusion = evaluateThreeGraphConclusion(record);
   const behavioralIndicators = evaluateBehavioralIndicators(record);
   const circumplex = evaluatePersonalCircumplex(record);
+  const leadershipFactors = evaluateLeadershipFactors(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const jobEvaluation = evaluateJobPriorityAndCurrentFit(record);
@@ -850,6 +947,89 @@ export function AnalysisTab({
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 3B. KEPEMIMPINAN: FAKTOR MANUSIA, TEKNIS & PROSES (HALAMAN 2) */}
+      <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+              Kepemimpinan · Faktor Manusia, Teknis &amp; Proses
+            </h2>
+            <p className="text-xs text-slate-500 print:text-[10px]">
+              Keseimbangan kapasitas kepemimpinan pada 3 faktor utama: 1. Manusia (I+S), 2. Teknis
+              (C+D), dan 3. Proses (S+C).
+            </p>
+          </div>
+          <span className="font-mono text-xs font-semibold text-indigo-700 print:text-[10.5px]">
+            {leadershipFactors.leadershipStyle}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
+          {leadershipFactors.factors.map((factor) => {
+            const isDominant = factor.key === leadershipFactors.dominantFactor.key;
+            return (
+              <div
+                key={factor.key}
+                className={`p-5 print:p-3 ${isDominant ? 'bg-slate-50/70' : 'bg-white'}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-slate-500 print:text-[9.5px]">
+                      {factor.order}. Faktor {factor.label} · Basis {factor.basisDimensions}
+                    </p>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span
+                        className="font-mono text-2xl font-bold tabular-nums print:text-lg"
+                        style={{ color: factor.colorHex }}
+                      >
+                        {factor.score}%
+                      </span>
+                      <span className="text-xs font-semibold text-slate-700 print:text-[10px]">
+                        {factor.level}
+                      </span>
+                    </div>
+                  </div>
+                  {isDominant && (
+                    <span
+                      className="font-mono text-[10px] font-bold uppercase tracking-wider print:text-[9px]"
+                      style={{ color: factor.colorHex }}
+                    >
+                      Terkuat
+                    </span>
+                  )}
+                </div>
+
+                {/* Print-safe proportional horizontal bar */}
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-2 print:h-1.5">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${factor.score}%`,
+                      backgroundColor: factor.colorHex,
+                    }}
+                  />
+                </div>
+
+                <p className="mt-3 text-xs leading-relaxed text-slate-600 print:mt-2 print:text-[10px] print:leading-snug">
+                  {factor.summary}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 px-6 py-3.5 text-xs leading-relaxed text-slate-700 sm:grid-cols-2 sm:gap-6 print:grid-cols-2 print:gap-4 print:px-4 print:py-2.5 print:text-[10px] print:leading-snug">
+          <p>
+            <strong className="text-slate-900">Kesimpulan Kepemimpinan:</strong>{' '}
+            {leadershipFactors.synthesis}
+          </p>
+          <p>
+            <strong className="text-slate-900">Arahan Penyeimbangan:</strong>{' '}
+            {leadershipFactors.developmentNote}
+          </p>
         </div>
       </section>
 
@@ -1419,7 +1599,12 @@ export function AnalysisTab({
                         }}
                       />
                       <ReferenceLine y={0} stroke="#334155" strokeWidth={1.25} />
-                      <Bar dataKey="change" radius={[4, 4, 4, 4]} maxBarSize={44}>
+                      <Bar
+                        dataKey="change"
+                        radius={[4, 4, 4, 4]}
+                        maxBarSize={44}
+                        isAnimationActive={false}
+                      >
                         {changeBarData.map((entry) => (
                           <Cell key={entry.dimension} fill={entry.fill} />
                         ))}
@@ -1483,6 +1668,7 @@ export function AnalysisTab({
                         fill="#E11D48"
                         fillOpacity={0.12}
                         strokeWidth={1.75}
+                        isAnimationActive={false}
                       />
                       <Radar
                         name="Mask (G1)"
@@ -1491,6 +1677,7 @@ export function AnalysisTab({
                         fill="#059669"
                         fillOpacity={0.14}
                         strokeWidth={2}
+                        isAnimationActive={false}
                       />
                     </RadarChart>
                   </ResponsiveContainer>

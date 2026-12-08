@@ -918,6 +918,265 @@ export function ComparisonTab({
             </div>
           </section>
 
+          {/* 2B. KOMPARASI FAKTOR KEPEMIMPINAN: 1. MANUSIA · 2. TEKNIS · 3. PROSES */}
+          <section className="print-page-break-before print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="print-avoid-break-after flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+              <div>
+                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+                  Komparasi Faktor Kepemimpinan (1. Manusia · 2. Teknis · 3. Proses)
+                </h2>
+                <p className="text-xs text-slate-500 print:text-[10px]">
+                  Perbandingan kapasitas kepemimpinan [Pimpinan] dan seluruh {report.members.length}{' '}
+                  anggota pada tiga faktor utama kepemimpinan.
+                </p>
+              </div>
+              <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums print:text-[10px]">
+                {report.allEntries.length} Peserta Dibandingkan
+              </span>
+            </div>
+
+            {/* 3-Factor Team Summary Strip */}
+            <div className="grid grid-cols-1 divide-y divide-slate-100 border-b border-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
+              {report.leadershipComparison.factorSummaries.map((factor) => {
+                const isTeamStrongest =
+                  factor.key === report.leadershipComparison.dominantTeamFactor;
+                return (
+                  <div
+                    key={factor.key}
+                    className={`p-5 print:p-3 ${isTeamStrongest ? 'bg-slate-50/70' : 'bg-white'}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-semibold text-slate-500 print:text-[9.5px]">
+                          {factor.order}. Faktor {factor.label} · {factor.basisDimensions}
+                        </p>
+                        <div className="mt-1 flex items-baseline gap-2">
+                          <span
+                            className="font-mono text-2xl font-bold tabular-nums print:text-lg"
+                            style={{ color: factor.colorHex }}
+                          >
+                            {factor.teamAverage}%
+                          </span>
+                          <span className="text-[11px] text-slate-500 print:text-[9.5px]">
+                            Rata-rata Tim
+                          </span>
+                        </div>
+                      </div>
+                      {isTeamStrongest && (
+                        <span
+                          className="font-mono text-[10px] font-bold uppercase tracking-wider print:text-[9px]"
+                          style={{ color: factor.colorHex }}
+                        >
+                          Unggul
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Team average progress bar */}
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1.5">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${factor.teamAverage}%`,
+                          backgroundColor: factor.colorHex,
+                        }}
+                      />
+                    </div>
+
+                    {/* Leader vs Members & Top Holder */}
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5 text-[11px] print:mt-2 print:pt-1.5 print:text-[9.5px]">
+                      <div>
+                        <p className="text-slate-500">Pimpinan</p>
+                        <p className="font-mono font-bold text-slate-900 tabular-nums">
+                          {factor.leaderScore}%
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500">Rata-rata Anggota</p>
+                        <p className="font-mono font-bold text-slate-900 tabular-nums">
+                          {factor.membersAverage}%
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-2 text-[11px] text-slate-600 print:mt-1.5 print:text-[9.5px]">
+                      <span className="font-semibold text-slate-800">Tertinggi:</span>{' '}
+                      <span className="font-mono font-semibold text-slate-700">
+                        [{factor.topHolder.roleTag}]
+                      </span>{' '}
+                      {factor.topHolder.name} (
+                      <span className="font-mono font-semibold tabular-nums">
+                        {factor.topHolder.score}%
+                      </span>
+                      )
+                    </p>
+
+                    {factor.gapAlert && (
+                      <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug text-amber-800 print:mt-1 print:text-[9px]">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 print:h-3 print:w-3" />
+                        <span>{factor.gapAlert}</span>
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Full N-Member Leadership Comparison Table */}
+            <div className="print-overflow-visible overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[9px]">
+                    <th className="px-6 py-3 print:px-3 print:py-2">Anggota &amp; Profil</th>
+                    <th className="px-4 py-3 print:px-2.5 print:py-2">1. Manusia (I+S)</th>
+                    <th className="px-4 py-3 print:px-2.5 print:py-2">2. Teknis (C+D)</th>
+                    <th className="px-4 py-3 print:px-2.5 print:py-2">3. Proses (S+C)</th>
+                    <th className="px-6 py-3 print:px-3 print:py-2">Faktor Dominan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs print:text-[10px]">
+                  {report.leadershipComparison.memberRows.map((row) => {
+                    const dominantMeta = report.leadershipComparison.factorSummaries.find(
+                      (f) => f.key === row.dominantFactorKey
+                    );
+                    return (
+                      <tr
+                        key={row.recordId}
+                        className={`print-break-inside-avoid transition-colors hover:bg-slate-50/70 ${
+                          row.isLeader ? 'bg-slate-50/50' : ''
+                        }`}
+                      >
+                        <td className="px-6 py-3 print:px-3 print:py-2">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className="inline-flex shrink-0 items-center justify-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-white print:px-1 print:text-[8.5px]"
+                              style={{ backgroundColor: row.colorHex }}
+                            >
+                              {row.roleTag}
+                            </span>
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => onViewDetail(row.recordId)}
+                                className="text-left font-semibold text-slate-900 hover:text-indigo-700 hover:underline print:no-underline"
+                              >
+                                {row.name}
+                              </button>
+                              <p className="font-mono text-[10.5px] text-slate-500 print:text-[9px]">
+                                Tipe {row.profileCode}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 1. Manusia */}
+                        <td className="px-4 py-3 print:px-2.5 print:py-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-14">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${row.manusia}%`,
+                                  backgroundColor: '#059669',
+                                }}
+                              />
+                            </div>
+                            <span
+                              className={`font-mono tabular-nums ${
+                                row.dominantFactorKey === 'manusia'
+                                  ? 'font-bold text-emerald-700'
+                                  : 'font-medium text-slate-700'
+                              }`}
+                            >
+                              {row.manusia}%
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 2. Teknis */}
+                        <td className="px-4 py-3 print:px-2.5 print:py-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-14">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${row.teknis}%`,
+                                  backgroundColor: '#4F46E5',
+                                }}
+                              />
+                            </div>
+                            <span
+                              className={`font-mono tabular-nums ${
+                                row.dominantFactorKey === 'teknis'
+                                  ? 'font-bold text-indigo-700'
+                                  : 'font-medium text-slate-700'
+                              }`}
+                            >
+                              {row.teknis}%
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 3. Proses */}
+                        <td className="px-4 py-3 print:px-2.5 print:py-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-14">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${row.proses}%`,
+                                  backgroundColor: '#0284C7',
+                                }}
+                              />
+                            </div>
+                            <span
+                              className={`font-mono tabular-nums ${
+                                row.dominantFactorKey === 'proses'
+                                  ? 'font-bold text-sky-700'
+                                  : 'font-medium text-slate-700'
+                              }`}
+                            >
+                              {row.proses}%
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Faktor Dominan */}
+                        <td className="px-6 py-3 print:px-3 print:py-2">
+                          <p
+                            className="font-semibold"
+                            style={{ color: dominantMeta?.colorHex ?? '#0F172A' }}
+                          >
+                            {dominantMeta?.order}. {row.dominantFactorLabel}
+                          </p>
+                          <p className="text-[11px] text-slate-500 print:text-[9px]">
+                            {row.leadershipStyle}
+                          </p>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 2-Column Dynamics Footer */}
+            <div className="print-break-inside-avoid grid grid-cols-1 gap-4 border-t border-slate-100 px-6 py-4 text-xs leading-relaxed text-slate-700 sm:grid-cols-2 sm:gap-6 print:grid-cols-2 print:gap-4 print:px-4 print:py-2.5 print:text-[10px] print:leading-snug">
+              <div>
+                <p className="font-semibold text-slate-900">Dinamika Pimpinan vs. Anggota</p>
+                <p className="mt-1 text-slate-600 print:mt-0.5">
+                  {report.leadershipComparison.leaderVsTeamNote}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-slate-900">Keseimbangan Faktor Kepemimpinan Tim</p>
+                <p className="mt-1 text-slate-600 print:mt-0.5">
+                  {report.leadershipComparison.balanceRecommendation}
+                </p>
+              </div>
+            </div>
+          </section>
+
           {/* 3. ANALISIS 6 KONTINUM PERILAKU MULTIANGGOTA (HALAMAN 2–3) */}
           <section className="print-page-break-before rounded-xl border border-slate-200 bg-white">
             <div className="print-avoid-break-after flex flex-col gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
