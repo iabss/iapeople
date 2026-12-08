@@ -22,7 +22,7 @@ export type ProfileCode =
 
 export type ScoreCategory = 'Tinggi' | 'Sedang' | 'Rendah';
 
-export type ActiveTab = 'identity' | 'questionnaire' | 'analysis' | 'database';
+export type ActiveTab = 'identity' | 'questionnaire' | 'analysis' | 'database' | 'comparison';
 
 export type TestFormat = 'MMI_FORM_A' | 'LEGACY_LIKERT';
 
@@ -166,6 +166,75 @@ export interface BehavioralIndicators {
   roleScopeDescription: string;
 }
 
+export type CircumplexPriorityKey =
+  | 'ACTION'
+  | 'ENTHUSIASM'
+  | 'COLLABORATION'
+  | 'SUPPORT'
+  | 'STABILITY'
+  | 'ACCURACY'
+  | 'CHALLENGE'
+  | 'RESULTS';
+
+export interface CircumplexPriorityMeta {
+  key: CircumplexPriorityKey;
+  label: string;
+  indonesianLabel: string;
+  angleDeg: number; // Standard polar degrees (0 = East/3 o'clock, 90 = North/12 o'clock)
+  quadrant: DiscDimension;
+  description: string;
+}
+
+export interface CircumplexPoint {
+  x: number; // -1..+1 (Right = People I+S, Left = Task D+C)
+  y: number; // -1..+1 (Up = Active D+I, Down = Measured S+C)
+  radius: number; // 0..1
+  angleDeg: number; // 0..360
+  quadrant: DiscDimension;
+  quadrantLabel: string;
+  primaryPriority: CircumplexPriorityMeta;
+  nearbyPriorities: CircumplexPriorityMeta[];
+}
+
+export interface PersonalCircumplexReport {
+  naturalPoint: CircumplexPoint; // Solid Black Dot (Mirror / Aktual G3)
+  adaptivePoint: CircumplexPoint; // White Dot with Black Border (Mask / Adaptif G1)
+  shiftDistance: number;
+  shiftSummary: string;
+  topPriorities: CircumplexPriorityMeta[];
+}
+
+export interface TeamCircumplexEntry {
+  record: AssessmentRecord;
+  point: CircumplexPoint;
+  displayX: number;
+  displayY: number;
+  initials: string;
+  index: number;
+}
+
+export interface TeamCircumplexSummary {
+  total: number;
+  entries: TeamCircumplexEntry[];
+  quadrantStats: Array<{
+    quadrant: DiscDimension;
+    label: string;
+    indonesianLabel: string;
+    colorHex: string;
+    count: number;
+    percent: number;
+    participants: Array<{ id: string; name: string; profileCode: ProfileCode }>;
+  }>;
+  priorityStats: Array<{
+    meta: CircumplexPriorityMeta;
+    count: number;
+    percent: number;
+  }>;
+  dominantQuadrant: DiscDimension | null;
+  gapQuadrants: DiscDimension[];
+  balanceSummary: string;
+}
+
 export interface PeopleStrengthProfile {
   headline: string;
   teamRole: string;
@@ -199,3 +268,135 @@ export interface ToastMessage {
   title: string;
   description?: string;
 }
+
+export interface ComparisonParticipantEntry {
+  record: AssessmentRecord;
+  roleTag: string; // 'Kasi' or 'A1', 'A2', ...
+  isLeader: boolean;
+  colorHex: string;
+  point: CircumplexPoint;
+  displayX: number;
+  displayY: number;
+}
+
+export interface BlindspotAlert {
+  id: string;
+  severity: 'high' | 'medium';
+  title: string;
+  message: string;
+}
+
+export type ContinuumKey =
+  | 'daring_careful'
+  | 'skeptical_accepting'
+  | 'outgoing_private'
+  | 'patient_driven'
+  | 'tactful_frank'
+  | 'accommodating_strongwilled';
+
+export interface ContinuumPin {
+  recordId: string;
+  roleTag: string; // 'Kasi', 'A1', 'A2', ...
+  name: string;
+  profileCode: ProfileCode;
+  isLeader: boolean;
+  colorHex: string;
+  score: number; // 0 (left pole) .. 100 (right pole)
+  displayPercent: number; // slightly offset for closely clustered pins
+  lane: number; // vertical lane index 0, 1, 2 to prevent collision
+}
+
+export interface BehavioralContinuumAnalysis {
+  key: ContinuumKey;
+  title: string;
+  leftPole: string;
+  leftPoleIndo: string;
+  rightPole: string;
+  rightPoleIndo: string;
+  pins: ContinuumPin[];
+  spreadWidth: number;
+  leaderVsMembersAnalysis: string;
+  peerToPeerAnalysis: string;
+  managementStrategies: [string, string, string];
+}
+
+export type TeamRoleKey = 'driver' | 'influencer' | 'stabilizer' | 'analyzer';
+
+export interface TeamRoleRecommendation {
+  key: TeamRoleKey;
+  title: string;
+  subtitle: string;
+  primaryAssignee: {
+    recordId: string;
+    roleTag: string;
+    name: string;
+    profileCode: ProfileCode;
+    colorHex: string;
+    fitScore: number;
+  };
+  secondaryAssignee: {
+    recordId: string;
+    roleTag: string;
+    name: string;
+    profileCode: ProfileCode;
+    colorHex: string;
+    fitScore: number;
+  } | null;
+  rationale: string;
+}
+
+export interface TeamAlignmentWorksheetRow {
+  rank: number; // 1..6
+  focusArea: string;
+  continuumKey: string;
+  ownerTag: string;
+  agreementNote: string;
+}
+
+export interface TeamComparisonReport {
+  leader: ComparisonParticipantEntry;
+  members: ComparisonParticipantEntry[];
+  allEntries: ComparisonParticipantEntry[];
+  formationLabel: string;
+  quadrantSpread: Array<{
+    quadrant: DiscDimension;
+    label: string;
+    shortLabel: string;
+    colorHex: string;
+    count: number;
+    percent: number;
+    tags: string[];
+  }>;
+  blindspotAlerts: BlindspotAlert[];
+  continua: BehavioralContinuumAnalysis[];
+  compatibilityScore: number;
+  compatibilityLevel:
+    | 'Sangat Sinergis'
+    | 'Seimbang & Produktif'
+    | 'Dinamis · Perlu Penyelarasan'
+    | 'Rentan Gesekan · Butuh Struktur';
+  compatibilityBreakdown: {
+    coverageScore: number;
+    synergyScore: number;
+    alignmentScore: number;
+    summary: string;
+  };
+  roleMatrix: TeamRoleRecommendation[];
+  suggestedWorksheetRows: TeamAlignmentWorksheetRow[];
+}
+
+export interface SavedTeamComparisonWorksheet {
+  id: string;
+  title: string;
+  leaderId: string;
+  leaderName: string;
+  memberIds: string[];
+  memberNames: string[];
+  compatibilityScore: number;
+  worksheetRows: TeamAlignmentWorksheetRow[];
+  generalNotes: string;
+  createdBy: string;
+  createdByEmail: string;
+  updatedAtIso: string;
+}
+

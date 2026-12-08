@@ -3,6 +3,9 @@ import { PEOPLE_STRENGTH_PROFILES } from '../data/peopleInsights';
 import type {
   AssessmentRecord,
   BehavioralIndicators,
+  CircumplexPoint,
+  CircumplexPriorityKey,
+  CircumplexPriorityMeta,
   DiscAnswerMap,
   DiscDimension,
   DiscGraphMetrics,
@@ -10,12 +13,15 @@ import type {
   EntrepreneurAssessment,
   GenderOption,
   PeopleOrientationMetrics,
+  PersonalCircumplexReport,
   ProfileCode,
   ProfileValidityAssessment,
   RecommendedJobLevel,
   RoleScopeType,
   ScoreCategory,
   SocialEnergyType,
+  TeamCircumplexEntry,
+  TeamCircumplexSummary,
   ThreeGraphReadingConclusion,
 } from '../types/disc';
 
@@ -782,6 +788,299 @@ export function evaluateBehavioralIndicators(record: AssessmentRecord): Behavior
   };
 }
 
+export const CIRCUMPLEX_PRIORITIES: CircumplexPriorityMeta[] = [
+  {
+    key: 'ACTION',
+    label: 'ACTION',
+    indonesianLabel: 'Aksi & Inisiatif Cepat',
+    angleDeg: 90,
+    quadrant: 'D',
+    description: 'Cepat mengambil inisiatif, mendorong momentum gerak tim, dan mengeksekusi gagasan tanpa menunda.',
+  },
+  {
+    key: 'ENTHUSIASM',
+    label: 'ENTHUSIASM',
+    indonesianLabel: 'Antusiasme & Energi Positif',
+    angleDeg: 45,
+    quadrant: 'I',
+    description: 'Membangkitkan semangat, optimisme, dan keterlibatan aktif orang lain melalui komunikasi persuasif.',
+  },
+  {
+    key: 'COLLABORATION',
+    label: 'COLLABORATION',
+    indonesianLabel: 'Kolaborasi & Sinergi Tim',
+    angleDeg: 0,
+    quadrant: 'I',
+    description: 'Mengutamakan kerja sama hangat, membangun kepercayaan lintas pihak, dan menyelaraskan kepentingan bersama.',
+  },
+  {
+    key: 'SUPPORT',
+    label: 'SUPPORT',
+    indonesianLabel: 'Dukungan & Empati',
+    angleDeg: 315,
+    quadrant: 'S',
+    description: 'Sabar mendampingi rekan, responsif terhadap kebutuhan tim, dan menjaga suasana kerja tetap nyaman.',
+  },
+  {
+    key: 'STABILITY',
+    label: 'STABILITY',
+    indonesianLabel: 'Stabilitas & Konsistensi',
+    angleDeg: 270,
+    quadrant: 'S',
+    description: 'Menjaga keteraturan alur kerja, kepastian prosedur, dan keandalan hasil jangka panjang.',
+  },
+  {
+    key: 'ACCURACY',
+    label: 'ACCURACY',
+    indonesianLabel: 'Akurasi & Presisi Data',
+    angleDeg: 225,
+    quadrant: 'C',
+    description: 'Menjunjung tinggi ketelitian, verifikasi data, standar kualitas, dan keputusan berbasis logika objektif.',
+  },
+  {
+    key: 'CHALLENGE',
+    label: 'CHALLENGE',
+    indonesianLabel: 'Tantangan & Evaluasi Kritis',
+    angleDeg: 180,
+    quadrant: 'C',
+    description: 'Berani menguji asumsi, mempertanyakan inefisiensi, serta mendorong peningkatan standar mutu secara rasional.',
+  },
+  {
+    key: 'RESULTS',
+    label: 'RESULTS',
+    indonesianLabel: 'Orientasi Hasil & Target',
+    angleDeg: 135,
+    quadrant: 'D',
+    description: 'Fokus tajam pada pencapaian target nyata, pengambilan keputusan tegas, dan dampak kinerja terukur.',
+  },
+];
+
+const CIRCUMPLEX_QUADRANT_INFO: Record<
+  DiscDimension,
+  { label: string; indonesianLabel: string; colorHex: string; fallbackAngleDeg: number }
+> = {
+  D: {
+    label: 'D · Dominance',
+    indonesianLabel: 'Dominansi (Results & Action)',
+    colorHex: '#63B57B',
+    fallbackAngleDeg: 135,
+  },
+  I: {
+    label: 'i · Influence',
+    indonesianLabel: 'Pengaruh (Enthusiasm & Collaboration)',
+    colorHex: '#E98574',
+    fallbackAngleDeg: 45,
+  },
+  S: {
+    label: 'S · Steadiness',
+    indonesianLabel: 'Kestabilan (Support & Stability)',
+    colorHex: '#5CAAD8',
+    fallbackAngleDeg: 315,
+  },
+  C: {
+    label: 'C · Conscientiousness',
+    indonesianLabel: 'Ketelitian (Accuracy & Challenge)',
+    colorHex: '#E5B43B',
+    fallbackAngleDeg: 225,
+  },
+};
+
+function angularDiffDeg(a: number, b: number): number {
+  const diff = Math.abs((((a - b) % 360) + 540) % 360 - 180);
+  return diff;
+}
+
+export function computeCircumplexPoint(
+  graphScores: DiscScores,
+  fallbackProfile: ProfileCode
+): CircumplexPoint {
+  // Cartesian circumplex axes matching the 4-quadrant DISC wheel:
+  // +X (East / 0°)   = People (i + S) vs -X (West / 180°)  = Task (D + C)
+  // +Y (North / 90°) = Active (D + i) vs -Y (South / 270°) = Measured (S + C)
+  const rawX = graphScores.I + graphScores.S - (graphScores.D + graphScores.C);
+  const rawY = graphScores.D + graphScores.I - (graphScores.S + graphScores.C);
+  const magnitude = Math.hypot(rawX, rawY);
+
+  const fallbackPrimary = DISC_PROFILES[fallbackProfile].primary;
+  let angleDeg: number;
+  let radius: number;
+
+  if (magnitude < 0.05) {
+    angleDeg = CIRCUMPLEX_QUADRANT_INFO[fallbackPrimary].fallbackAngleDeg;
+    radius = 0.22;
+  } else {
+    angleDeg = ((Math.atan2(rawY, rawX) * 180) / Math.PI + 360) % 360;
+    radius = Math.min(0.9, Math.max(0.18, (magnitude / 19) * 0.86));
+  }
+
+  const rad = (angleDeg * Math.PI) / 180;
+  const x = Number((Math.cos(rad) * radius).toFixed(4));
+  const y = Number((Math.sin(rad) * radius).toFixed(4));
+
+  let quadrant: DiscDimension;
+  if (x < 0 && y >= 0) {
+    quadrant = 'D';
+  } else if (x >= 0 && y >= 0) {
+    quadrant = 'I';
+  } else if (x >= 0 && y < 0) {
+    quadrant = 'S';
+  } else {
+    quadrant = 'C';
+  }
+
+  const sortedPriorities = [...CIRCUMPLEX_PRIORITIES].sort(
+    (a, b) => angularDiffDeg(angleDeg, a.angleDeg) - angularDiffDeg(angleDeg, b.angleDeg)
+  );
+
+  return {
+    x,
+    y,
+    radius: Number(radius.toFixed(3)),
+    angleDeg: Math.round(angleDeg),
+    quadrant,
+    quadrantLabel: CIRCUMPLEX_QUADRANT_INFO[quadrant].label,
+    primaryPriority: sortedPriorities[0],
+    nearbyPriorities: sortedPriorities.slice(0, 3),
+  };
+}
+
+export function evaluatePersonalCircumplex(record: AssessmentRecord): PersonalCircumplexReport {
+  const metrics = getRecordMetrics(record);
+  const naturalPoint = computeCircumplexPoint(metrics.graph3, record.profileType);
+  const adaptivePoint = computeCircumplexPoint(metrics.graph1, record.publicProfileType);
+
+  const shiftDistance = Number(
+    Math.hypot(adaptivePoint.x - naturalPoint.x, adaptivePoint.y - naturalPoint.y).toFixed(2)
+  );
+
+  const isLegacy = record.testFormat === 'LEGACY_LIKERT';
+  let shiftSummary = '';
+  if (isLegacy) {
+    shiftSummary = `Posisi utama peserta berada di kuadran ${naturalPoint.quadrantLabel} dengan prioritas dominan ${naturalPoint.primaryPriority.label} (${naturalPoint.primaryPriority.indonesianLabel}).`;
+  } else if (shiftDistance < 0.2) {
+    shiftSummary = `Titik Aktual (● ${naturalPoint.quadrantLabel} · ${naturalPoint.primaryPriority.label}) dan Titik Adaptif (○ ${adaptivePoint.quadrantLabel} · ${adaptivePoint.primaryPriority.label}) berada sangat berdekatan. Peserta tampil konsisten dan natural tanpa banyak pergeseran gaya di lingkungan kerja.`;
+  } else if (naturalPoint.quadrant === adaptivePoint.quadrant) {
+    shiftSummary = `Kedua titik berada di kuadran yang sama (${naturalPoint.quadrantLabel}), dengan penyesuaian halus dari prioritas aktual ${naturalPoint.primaryPriority.label} ke prioritas adaptif ${adaptivePoint.primaryPriority.label} saat berinteraksi di tempat kerja.`;
+  } else {
+    shiftSummary = `Terlihat pergeseran kuadran yang bermakna: secara aktual (●) peserta berada di ${naturalPoint.quadrantLabel} (${naturalPoint.primaryPriority.label}), namun saat menyesuaikan tuntutan peran publik (○) ia bergeser menuju ${adaptivePoint.quadrantLabel} (${adaptivePoint.primaryPriority.label}).`;
+  }
+
+  return {
+    naturalPoint,
+    adaptivePoint,
+    shiftDistance,
+    shiftSummary,
+    topPriorities: naturalPoint.nearbyPriorities,
+  };
+}
+
+function getParticipantInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function evaluateTeamCircumplex(records: AssessmentRecord[]): TeamCircumplexSummary {
+  const total = records.length;
+
+  const rawEntries = records.map((record, idx) => {
+    const metrics = getRecordMetrics(record);
+    const point = computeCircumplexPoint(metrics.graph3, record.profileType);
+    return {
+      record,
+      point,
+      displayX: point.x,
+      displayY: point.y,
+      initials: getParticipantInitials(record.participantName),
+      index: idx + 1,
+    };
+  });
+
+  // Apply gentle deterministic anti-overlap offset when dots land too close together
+  const entries: TeamCircumplexEntry[] = [];
+  for (const item of rawEntries) {
+    let dx = item.displayX;
+    let dy = item.displayY;
+    let attempts = 0;
+    while (
+      attempts < 12 &&
+      entries.some((other) => Math.hypot(other.displayX - dx, other.displayY - dy) < 0.085)
+    ) {
+      attempts += 1;
+      const spiralAngle = attempts * 1.15;
+      const spiralRadius = 0.045 + attempts * 0.014;
+      dx = item.point.x + Math.cos(spiralAngle) * spiralRadius;
+      dy = item.point.y + Math.sin(spiralAngle) * spiralRadius;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.91) {
+        dx = (dx / dist) * 0.91;
+        dy = (dy / dist) * 0.91;
+      }
+    }
+    entries.push({
+      ...item,
+      displayX: Number(dx.toFixed(4)),
+      displayY: Number(dy.toFixed(4)),
+    });
+  }
+
+  const quadrantStats = DIMENSION_ORDER.map((quadrant) => {
+    const info = CIRCUMPLEX_QUADRANT_INFO[quadrant];
+    const matched = entries.filter((e) => e.point.quadrant === quadrant);
+    return {
+      quadrant,
+      label: info.label,
+      indonesianLabel: info.indonesianLabel,
+      colorHex: info.colorHex,
+      count: matched.length,
+      percent: total > 0 ? Math.round((matched.length / total) * 100) : 0,
+      participants: matched.map((e) => ({
+        id: e.record.id,
+        name: e.record.participantName,
+        profileCode: e.record.profileType,
+      })),
+    };
+  });
+
+  const priorityStats = CIRCUMPLEX_PRIORITIES.map((meta) => {
+    const count = entries.filter((e) => e.point.primaryPriority.key === meta.key).length;
+    return {
+      meta,
+      count,
+      percent: total > 0 ? Math.round((count / total) * 100) : 0,
+    };
+  });
+
+  const sortedByCount = [...quadrantStats].sort((a, b) => b.count - a.count);
+  const dominantQuadrant = total > 0 && sortedByCount[0].count > 0 ? sortedByCount[0].quadrant : null;
+  const gapQuadrants = quadrantStats.filter((q) => q.count === 0).map((q) => q.quadrant);
+
+  let balanceSummary = 'Belum ada data peserta untuk dipetakan pada Peta Sebaran Circumplex DISC.';
+  if (total > 0 && dominantQuadrant) {
+    const topQ = sortedByCount[0];
+    if (gapQuadrants.length === 0) {
+      balanceSummary = `Sebaran tim mencakup seluruh 4 kuadran DISC dengan konsentrasi terbesar pada kuadran ${topQ.label} (${topQ.count} peserta · ${topQ.percent}%). Komposisi ini memberikan keragaman gaya kerja yang saling melengkapi.`;
+    } else {
+      const gapNames = gapQuadrants.map((q) => CIRCUMPLEX_QUADRANT_INFO[q].label).join(', ');
+      balanceSummary = `Konsentrasi peserta saat ini paling tinggi pada kuadran ${topQ.label} (${topQ.count} peserta · ${topQ.percent}%), sementara kuadran ${gapNames} belum terisi (0%). Pertimbangkan penguatan komposisi peran pada area tersebut untuk menjaga keseimbangan tim.`;
+    }
+  }
+
+  return {
+    total,
+    entries,
+    quadrantStats,
+    priorityStats,
+    dominantQuadrant,
+    gapQuadrants,
+    balanceSummary,
+  };
+}
+
 export function evaluateEntrepreneurPotential(record: AssessmentRecord): EntrepreneurAssessment {
   const metrics = getRecordMetrics(record);
   const dEff = metrics.graph3.D * 0.65 + metrics.graph2.D * 0.35;
@@ -1158,6 +1457,7 @@ export function buildTextSummary(record: AssessmentRecord): string {
   const validity = evaluateProfileValidity(record);
   const threeGraphConclusion = evaluateThreeGraphConclusion(record);
   const behavioralIndicators = evaluateBehavioralIndicators(record);
+  const circumplex = evaluatePersonalCircumplex(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const metrics = getRecordMetrics(record);
@@ -1201,6 +1501,12 @@ export function buildTextSummary(record: AssessmentRecord): string {
     `     ${behavioralIndicators.socialEnergyDescription}`,
     `  2. Kecenderungan Peran (Spesialis / Generalis)     : ${behavioralIndicators.roleScope} (Spesialis ${behavioralIndicators.spesialisPercent}% · Generalis ${behavioralIndicators.generalisPercent}%)`,
     `     ${behavioralIndicators.roleScopeDescription}`,
+    '',
+    'PETA CIRCUMPLEX DISC (KUADRAN & 8 PRIORITAS):',
+    `  Titik Aktual (Mirror · G3) : ${circumplex.naturalPoint.quadrantLabel} — Prioritas Utama: ${circumplex.naturalPoint.primaryPriority.label} (${circumplex.naturalPoint.primaryPriority.indonesianLabel})`,
+    `  Titik Adaptif (Mask · G1)  : ${circumplex.adaptivePoint.quadrantLabel} — Prioritas Adaptif: ${circumplex.adaptivePoint.primaryPriority.label} (${circumplex.adaptivePoint.primaryPriority.indonesianLabel})`,
+    `  3 Prioritas Terdekat       : ${circumplex.topPriorities.map((p) => `${p.label} (${p.indonesianLabel})`).join(' · ')}`,
+    `  Catatan Posisi             : ${circumplex.shiftSummary}`,
     '',
     'GAMBARAN KEPRIBADIAN:',
     `  1. Kepribadian yang biasa ditunjukan (${publicInsight.classicalPattern} · G1):`,
@@ -1300,6 +1606,7 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     'Rekomendasi Level Jabatan',
     'Energi Sosial',
     'Peran Kerja (Spesialis/Generalis)',
+    'Kuadran & Prioritas Circumplex',
     'Kesimpulan 1. Mask',
     'Kesimpulan 2. Core',
     'Kesimpulan 3. Mirror',
@@ -1318,6 +1625,7 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
     const validity = evaluateProfileValidity(rec);
     const threeGraphConclusion = evaluateThreeGraphConclusion(rec);
     const behavioralIndicators = evaluateBehavioralIndicators(rec);
+    const circumplex = evaluatePersonalCircumplex(rec);
     const entrepreneur = evaluateEntrepreneurPotential(rec);
     const professionsList = entrepreneur.hasPotential
       ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
@@ -1368,6 +1676,7 @@ export function buildCsvContent(records: AssessmentRecord[]): string {
       jobLevelsText,
       `${behavioralIndicators.socialEnergy} (Introvert ${behavioralIndicators.introvertPercent}% / Extrovert ${behavioralIndicators.extrovertPercent}%)`,
       `${behavioralIndicators.roleScope} (Spesialis ${behavioralIndicators.spesialisPercent}% / Generalis ${behavioralIndicators.generalisPercent}%)`,
+      `Aktual: ${circumplex.naturalPoint.quadrantLabel} (${circumplex.naturalPoint.primaryPriority.label}) | Adaptif: ${circumplex.adaptivePoint.quadrantLabel} (${circumplex.adaptivePoint.primaryPriority.label})`,
       `[${threeGraphConclusion.mask.profileCode} · ${threeGraphConclusion.mask.classicalPattern}] ${threeGraphConclusion.mask.takeawayText}`,
       `[${threeGraphConclusion.core.profileCode} · ${threeGraphConclusion.core.classicalPattern}] ${threeGraphConclusion.core.takeawayText}`,
       `[${threeGraphConclusion.mirror.profileCode} · ${threeGraphConclusion.mirror.classicalPattern}] ${threeGraphConclusion.mirror.takeawayText}`,
@@ -1421,6 +1730,7 @@ export async function sendRecordToWebhook(
   const validity = evaluateProfileValidity(record);
   const threeGraphConclusion = evaluateThreeGraphConclusion(record);
   const behavioralIndicators = evaluateBehavioralIndicators(record);
+  const circumplex = evaluatePersonalCircumplex(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const professionsList = entrepreneur.hasPotential
     ? [...insight.suitableProfessions, 'Entrepreneur / Business Owner']
@@ -1449,6 +1759,7 @@ export async function sendRecordToWebhook(
       .join(' | '),
     socialEnergy: `${behavioralIndicators.socialEnergy} (Introvert ${behavioralIndicators.introvertPercent}% / Extrovert ${behavioralIndicators.extrovertPercent}%)`,
     roleScope: `${behavioralIndicators.roleScope} (Spesialis ${behavioralIndicators.spesialisPercent}% / Generalis ${behavioralIndicators.generalisPercent}%)`,
+    circumplexPosition: `Aktual: ${circumplex.naturalPoint.quadrantLabel} (${circumplex.naturalPoint.primaryPriority.label}) | Adaptif: ${circumplex.adaptivePoint.quadrantLabel} (${circumplex.adaptivePoint.primaryPriority.label})`,
     maskConclusion: `[${threeGraphConclusion.mask.profileCode} · ${threeGraphConclusion.mask.classicalPattern}] ${threeGraphConclusion.mask.takeawayText}`,
     coreConclusion: `[${threeGraphConclusion.core.profileCode} · ${threeGraphConclusion.core.classicalPattern}] ${threeGraphConclusion.core.takeawayText}`,
     mirrorConclusion: `[${threeGraphConclusion.mirror.profileCode} · ${threeGraphConclusion.mirror.classicalPattern}] ${threeGraphConclusion.mirror.takeawayText}`,

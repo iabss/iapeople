@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { CloudUpload, Database, ExternalLink } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnalysisTab } from './components/AnalysisTab';
+import { ComparisonTab } from './components/ComparisonTab';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import {
   DatabaseTab,
@@ -64,12 +65,17 @@ import {
   uploadCsvSnapshotToDrive,
 } from './utils/googleDriveDb';
 
-const NAV_TABS: Array<{ id: ActiveTab; label: string }> = [
+const BASE_NAV_TABS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'identity', label: 'Petunjuk & Identitas' },
   { id: 'questionnaire', label: 'Kuesioner' },
   { id: 'analysis', label: 'Analisis Individu' },
   { id: 'database', label: 'Rekap & Database' },
 ];
+
+const ADMIN_COMPARISON_TAB: { id: ActiveTab; label: string } = {
+  id: 'comparison',
+  label: 'DISC Comparison',
+};
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('identity');
@@ -829,6 +835,18 @@ export default function App() {
 
   const verifiedAdmin = Boolean(authUser && isAdmin);
 
+  const visibleNavTabs = useMemo(
+    () => (verifiedAdmin ? [...BASE_NAV_TABS, ADMIN_COMPARISON_TAB] : BASE_NAV_TABS),
+    [verifiedAdmin]
+  );
+
+  // Guard: non-admin users can never stay on the Admin-only DISC Comparison tab
+  useEffect(() => {
+    if (!verifiedAdmin && activeTab === 'comparison') {
+      setActiveTab('identity');
+    }
+  }, [verifiedAdmin, activeTab]);
+
   const cloudStatus: CloudStatusInfo = useMemo(
     () => ({
       signedIn: Boolean(authUser),
@@ -890,9 +908,9 @@ export default function App() {
             DISC Analytics
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Navigation Links (Desktop) */}
-          <nav aria-label="Navigasi utama" className="hidden items-center gap-7 md:flex">
-            {NAV_TABS.map((tab) => {
+          {/* Zone 2: Clean Single-Line Navigation Links (Desktop) */}
+          <nav aria-label="Navigasi utama" className="hidden items-center gap-6 md:flex">
+            {visibleNavTabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
@@ -933,7 +951,7 @@ export default function App() {
           aria-label="Navigasi utama mobile"
           className="flex items-center gap-1 overflow-x-auto border-t border-slate-800 px-3 md:hidden"
         >
-          {NAV_TABS.map((tab) => {
+          {visibleNavTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -961,7 +979,7 @@ export default function App() {
       {/* Main Content Viewport */}
       <main className="print-full-width mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {/* Compact Central Cloud Database Status Bar on Tabs 1-3 */}
-        {activeTab !== 'database' && (
+        {activeTab !== 'database' && activeTab !== 'comparison' && (
           <div className="no-print mb-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
               <Database className="h-4 w-4 shrink-0 text-slate-700" />
@@ -1129,7 +1147,27 @@ export default function App() {
             onNotify={pushToast}
           />
         )}
+
+        {activeTab === 'comparison' && verifiedAdmin && (
+          <ComparisonTab
+            records={records}
+            authUser={authUser}
+            webhookUrl={webhookUrl}
+            onViewDetail={handleViewDetail}
+            onNotify={pushToast}
+          />
+        )}
       </main>
+
+      {/* Print-Only Repeating PDF Watermark (visible on every printed PDF page) */}
+      <div className="print-watermark-layer" aria-hidden="true">
+        <span className="print-watermark-text">by Renny Antikawati</span>
+        <span className="print-watermark-text">by Renny Antikawati</span>
+        <span className="print-watermark-text">by Renny Antikawati</span>
+      </div>
+      <div className="print-watermark-footer" aria-hidden="true">
+        by Renny Antikawati
+      </div>
 
       {/* Quiet Minimal Footer */}
       <footer className="no-print border-t border-slate-200 bg-white">

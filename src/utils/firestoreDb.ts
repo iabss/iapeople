@@ -22,6 +22,8 @@ import type {
   DiscAnswerMap,
   GenderOption,
   ProfileCode,
+  SavedTeamComparisonWorksheet,
+  TeamAlignmentWorksheetRow,
 } from '../types/disc';
 import {
   calculateMmiScores,
@@ -32,6 +34,7 @@ import {
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'renny.antikawati@gmail.com';
 const ASSESSMENTS_COLLECTION = 'assessments';
+const TEAM_COMPARISONS_COLLECTION = 'team_comparisons';
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -485,3 +488,202 @@ export async function removeAdminFromFirestore(targetUid: string): Promise<void>
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+function sanitizeComparisonId(rawId: string): string {
+  const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  if (cleaned.length >= 4 && ID_PATTERN.test(cleaned)) {
+    return cleaned;
+  }
+  return `CMP-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+}
+
+function sanitizeWorksheetRows(rows: TeamAlignmentWorksheetRow[]): TeamAlignmentWorksheetRow[] {
+  const normalized: TeamAlignmentWorksheetRow[] = [];
+  for (let i = 0; i < 6; i++) {
+    const src = rows[i];
+    const rawRank = Number(src?.rank ?? i + 1);
+    const rank = Number.isFinite(rawRank) ? Math.max(1, Math.min(6, Math.round(rawRank))) : i + 1;
+    normalized.push({
+      rank,
+      focusArea: (src?.focusArea || `Prioritas Penyelarasan #${i + 1}`).trim().slice(0, 180) || `Prioritas #${i + 1}`,
+      continuumKey: String(src?.continuumKey || '').slice(0, 64),
+      ownerTag: String(src?.ownerTag || 'Seluruh Tim').trim().slice(0, 80),
+      agreementNote: String(src?.agreementNote || '').trim().slice(0, 600),
+    });
+  }
+  return normalized;
+}
+
+function docToTeamComparison(docId: string, data: DocumentData): SavedTeamComparisonWorksheet {
+  const rawRows = Array.isArray(data.worksheetRows) ? data.worksheetRows : [];
+  const rows: TeamAlignmentWorksheetRow[] = [];
+  for (let i = 0; i < 6; i++) {
+    const r = rawRows[i] as Partial<TeamAlignmentWorksheetRow> | undefined;
+    rows.push({
+      rank: typeof r?.rank === 'number' ? r.rank : i + 1,
+      focusArea: typeof r?.focusArea === 'string' ? r.focusArea : `Prioritas #${i + 1}`,
+      continuumKey: typeof r?.continuumKey === 'string' ? r.continuumKey : '',
+      ownerTag: typeof r?.ownerTag === 'string' ? r.ownerTag : 'Seluruh Tim',
+      agreementNote: typeof r?.agreementNote === 'string' ? r.agreementNote : '',
+    });
+  }
+
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : docId,
+    title: typeof data.title === 'string' ? data.title : 'Formasi Tim',
+    leaderId: typeof data.leaderId === 'string' ? data.leaderId : '',
+    leaderName: typeof data.leaderName === 'string' ? data.leaderName : '',
+    memberIds: Array.isArray(data.memberIds)
+      ? data.memberIds.filter((v): v is string => typeof v === 'string')
+      : [],
+    memberNames: Array.isArray(data.memberNames)
+      ? data.memberNames.filter((v): v is string => typeof v === 'string')
+      : [],
+    compatibilityScore: clampIntensity(data.compatibilityScore),
+    worksheetRows: rows,
+    generalNotes: typeof data.generalNotes === 'string' ? data.generalNotes : '',
+    createdBy: typeof data.createdBy === 'string' ? data.createdBy : '',
+    createdByEmail: typeof data.createdByEmail === 'string' ? data.createdByEmail : '',
+    updatedAtIso:
+      typeof data.updatedAtIso === 'string' ? data.updatedAtIso : new Date().toISOString(),
+  };
+}
+
+export function subscribeToTeamComparisons(options: {
+  onData: (items: SavedTeamComparisonWorksheet[]) => void;
+  onError: (error: Error) => void;
+}): () => void {
+  const q = query(
+    collection(db, TEAM_COMPARISONS_COLLECTION),
+    orderBy('updatedAt', 'desc'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => docToTeamComparison(d.id, d.data()));
+      options.onData(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, TEAM_COMPARISONS_COLLECTION);
+      } catch (wrapped) {
+        options.onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+export async function saveTeamComparisonToFirestore(
+  worksheet: Omit<SavedTeamComparisonWorksheet, 'createdBy' | 'createdByEmail' | 'updatedAtIso'>,
+  user: User,
+  isUpdateExisting = false
+): Promise<SavedTeamComparisonWorksheet> {
+  const safeId = sanitizeComparisonId(worksheet.id);
+  const safeMemberIds = worksheet.memberIds
+    .map((m) => m.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64))
+    .filter(Boolean)
+    .slice(0, 30);
+  const safeMemberNames = worksheet.memberNames
+    .slice(0, safeMemberIds.length)
+    .map((n) => n.trim().slice(0, 120) || 'Anggota');
+
+  if (safeMemberIds.length === 0) {
+    throw new Error('Minimal pilih 1 anggota tim sebelum menyimpan lembar kerja.');
+  }
+
+  const safeTitle = worksheet.title.trim().slice(0, 160) || `Formasi Tim ${worksheet.leaderName}`;
+  const safeLeaderId = worksheet.leaderId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  const safeLeaderName = worksheet.leaderName.trim().slice(0, 120) || 'Pimpinan';
+  const safeEmail = user.emailVerified && user.email ? user.email.slice(0, 254) : '';
+  const nowIso = new Date().toISOString().slice(0, 40);
+  const safeRows = sanitizeWorksheetRows(worksheet.worksheetRows);
+  const safeGeneralNotes = worksheet.generalNotes.trim().slice(0, 2000);
+  const safeScore = clampIntensity(worksheet.compatibilityScore);
+
+  const docRef = doc(db, TEAM_COMPARISONS_COLLECTION, safeId);
+  const path = `${TEAM_COMPARISONS_COLLECTION}/${safeId}`;
+
+  try {
+    if (isUpdateExisting) {
+      const existingSnap = await getDoc(docRef);
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data();
+        await setDoc(docRef, {
+          id: existingData.id || safeId,
+          title: safeTitle,
+          leaderId: safeLeaderId,
+          leaderName: safeLeaderName,
+          memberIds: safeMemberIds,
+          memberNames: safeMemberNames,
+          compatibilityScore: safeScore,
+          worksheetRows: safeRows,
+          generalNotes: safeGeneralNotes,
+          createdBy: existingData.createdBy || user.uid,
+          createdByEmail: existingData.createdByEmail ?? safeEmail,
+          updatedAtIso: nowIso,
+          createdAt: existingData.createdAt,
+          updatedAt: serverTimestamp(),
+        });
+        return {
+          id: safeId,
+          title: safeTitle,
+          leaderId: safeLeaderId,
+          leaderName: safeLeaderName,
+          memberIds: safeMemberIds,
+          memberNames: safeMemberNames,
+          compatibilityScore: safeScore,
+          worksheetRows: safeRows,
+          generalNotes: safeGeneralNotes,
+          createdBy: String(existingData.createdBy || user.uid),
+          createdByEmail: String(existingData.createdByEmail ?? safeEmail),
+          updatedAtIso: nowIso,
+        };
+      }
+    }
+
+    await setDoc(docRef, {
+      id: safeId,
+      title: safeTitle,
+      leaderId: safeLeaderId,
+      leaderName: safeLeaderName,
+      memberIds: safeMemberIds,
+      memberNames: safeMemberNames,
+      compatibilityScore: safeScore,
+      worksheetRows: safeRows,
+      generalNotes: safeGeneralNotes,
+      createdBy: user.uid,
+      createdByEmail: safeEmail,
+      updatedAtIso: nowIso,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    return {
+      id: safeId,
+      title: safeTitle,
+      leaderId: safeLeaderId,
+      leaderName: safeLeaderName,
+      memberIds: safeMemberIds,
+      memberNames: safeMemberNames,
+      compatibilityScore: safeScore,
+      worksheetRows: safeRows,
+      generalNotes: safeGeneralNotes,
+      createdBy: user.uid,
+      createdByEmail: safeEmail,
+      updatedAtIso: nowIso,
+    };
+  } catch (error) {
+    handleFirestoreError(error, isUpdateExisting ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function deleteTeamComparisonFromFirestore(id: string): Promise<void> {
+  const path = `${TEAM_COMPARISONS_COLLECTION}/${id}`;
+  try {
+    await deleteDoc(doc(db, TEAM_COMPARISONS_COLLECTION, id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

@@ -163,6 +163,104 @@
         }
       },
       "required": ["email", "addedBy", "createdAt"]
+    },
+    "TeamComparisonWorksheet": {
+      "title": "Team Compatibility & Alignment Worksheet",
+      "description": "Administrator-saved multi-member DISC team compatibility formation (1 Leader vs 1..N Members) and 1-6 alignment worksheet agreements.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique comparison worksheet document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Team formation title or unit name."
+        },
+        "leaderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Assessment record ID of the selected Kasi/Leader."
+        },
+        "leaderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the selected Kasi/Leader."
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Bounded list (1-30) of assessment record IDs for selected team members."
+        },
+        "memberNames": {
+          "type": "array",
+          "description": "Bounded list (1-30) of team member names matching memberIds."
+        },
+        "compatibilityScore": {
+          "type": "integer",
+          "description": "Calculated overall team compatibility percentage (0-100)."
+        },
+        "worksheetRows": {
+          "type": "array",
+          "description": "Exactly 6 alignment priority rows (rank 1..6) with focusArea, continuumKey, ownerTag, and agreementNote."
+        },
+        "generalNotes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional summary agreement notes for the team."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Administrator who saved the worksheet."
+        },
+        "createdByEmail": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Verified email of the Administrator."
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "ISO timestamp string for UI display."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "leaderId",
+        "leaderName",
+        "memberIds",
+        "memberNames",
+        "compatibilityScore",
+        "worksheetRows",
+        "generalNotes",
+        "createdBy",
+        "createdByEmail",
+        "updatedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -173,6 +271,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Additional dashboard administrator accounts granted access by the primary admin."
+    },
+    "/team_comparisons/{comparisonId}": {
+      "schema": { "$ref": "#/entities/TeamComparisonWorksheet" },
+      "description": "Administrator-only saved Dynamic Team Compatibility formations and 1-6 Team Alignment Worksheets."
     }
   }
 }

@@ -158,6 +158,56 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidWorksheetRow(row) {
+      return row is map &&
+        row.keys().hasAll(['rank', 'focusArea', 'continuumKey', 'ownerTag', 'agreementNote']) &&
+        row.keys().hasOnly(['rank', 'focusArea', 'continuumKey', 'ownerTag', 'agreementNote']) &&
+        row.rank is int && row.rank >= 1 && row.rank <= 6 &&
+        row.focusArea is string && row.focusArea.size() >= 1 && row.focusArea.size() <= 180 &&
+        row.continuumKey is string && row.continuumKey.size() <= 64 &&
+        row.ownerTag is string && row.ownerTag.size() <= 80 &&
+        row.agreementNote is string && row.agreementNote.size() <= 600;
+    }
+
+    function isValidTeamComparison(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'leaderId', 'leaderName',
+          'memberIds', 'memberNames', 'compatibilityScore',
+          'worksheetRows', 'generalNotes',
+          'createdBy', 'createdByEmail', 'updatedAtIso',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'leaderId', 'leaderName',
+          'memberIds', 'memberNames', 'compatibilityScore',
+          'worksheetRows', 'generalNotes',
+          'createdBy', 'createdByEmail', 'updatedAtIso',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 4 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.leaderId is string && data.leaderId.size() >= 1 && data.leaderId.size() <= 64 && data.leaderId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.leaderName is string && data.leaderName.size() >= 1 && data.leaderName.size() <= 120 &&
+        data.memberIds is list && data.memberIds.size() >= 1 && data.memberIds.size() <= 30 &&
+        data.memberIds[0] is string && data.memberIds[0].size() >= 1 && data.memberIds[0].size() <= 64 &&
+        data.memberNames is list && data.memberNames.size() == data.memberIds.size() &&
+        data.memberNames[0] is string && data.memberNames[0].size() >= 1 && data.memberNames[0].size() <= 120 &&
+        isValidIntensity(data.compatibilityScore) &&
+        data.worksheetRows is list && data.worksheetRows.size() == 6 &&
+        isValidWorksheetRow(data.worksheetRows[0]) &&
+        isValidWorksheetRow(data.worksheetRows[1]) &&
+        isValidWorksheetRow(data.worksheetRows[2]) &&
+        isValidWorksheetRow(data.worksheetRows[3]) &&
+        isValidWorksheetRow(data.worksheetRows[4]) &&
+        isValidWorksheetRow(data.worksheetRows[5]) &&
+        data.generalNotes is string && data.generalNotes.size() <= 2000 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByEmail is string && data.createdByEmail.size() <= 254 &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 10 && data.updatedAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ---------------------------------------------------------
     // Collection: /assessments/{assessmentId}
     // ---------------------------------------------------------
@@ -221,6 +271,42 @@ service cloud.firestore {
       allow delete: if isAdmin() &&
         isValidId(adminUid) &&
         adminUid != request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /team_comparisons/{comparisonId} (Admin-Only)
+    // ---------------------------------------------------------
+    match /team_comparisons/{comparisonId} {
+      allow get: if isValidId(comparisonId) && isAdmin();
+
+      allow list: if isAdmin();
+
+      allow create: if isAuthenticatedUser() &&
+        isValidId(comparisonId) &&
+        isValidTeamComparison(incoming()) &&
+        incoming().id == comparisonId &&
+        incoming().createdBy == request.auth.uid &&
+        isValidSubmittedEmail(incoming().createdByEmail) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isAuthenticatedUser() &&
+        isValidId(comparisonId) &&
+        isValidTeamComparison(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdByEmail == existing().createdByEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'leaderId', 'leaderName',
+          'memberIds', 'memberNames', 'compatibilityScore',
+          'worksheetRows', 'generalNotes', 'updatedAtIso', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isValidId(comparisonId) && isAdmin();
     }
   }
 }

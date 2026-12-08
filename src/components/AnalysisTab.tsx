@@ -35,6 +35,7 @@ import {
   evaluateBehavioralIndicators,
   evaluateEntrepreneurPotential,
   evaluatePeopleOrientation,
+  evaluatePersonalCircumplex,
   evaluateProfileValidity,
   evaluateThreeGraphConclusion,
   formatIndonesianDate,
@@ -45,6 +46,7 @@ import {
   getRecordMetrics,
   graphPointToIntensity,
 } from '../utils/discEngine';
+import { DiscCircumplexChart } from './DiscCircumplexChart';
 
 interface AnalysisTabProps {
   record: AssessmentRecord | null;
@@ -243,6 +245,7 @@ export function AnalysisTab({
   const validity = evaluateProfileValidity(record);
   const threeGraphConclusion = evaluateThreeGraphConclusion(record);
   const behavioralIndicators = evaluateBehavioralIndicators(record);
+  const circumplex = evaluatePersonalCircumplex(record);
   const entrepreneur = evaluateEntrepreneurPotential(record);
   const effectiveJobLevels = getEffectiveRecommendedJobLevels(record);
   const displayedProfessions = entrepreneur.hasPotential
@@ -846,6 +849,143 @@ export function AnalysisTab({
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
               {behavioralIndicators.roleScopeDescription}
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Personal DISC Circumplex Wheel & 8-Priority Reporting */}
+      <div className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-col gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Peta Circumplex DISC · Posisi &amp; Prioritas Perilaku
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Visualisasi posisi pada 4 kuadran (D · i · S · C) dan 8 prioritas perilaku kerja
+              berdasarkan Profil Aktual / Mirror (G3) serta Profil Adaptif / Mask (G1).
+            </p>
+          </div>
+          <div className="text-left sm:text-right shrink-0">
+            <p className="font-mono text-xs font-bold text-slate-900">
+              {circumplex.naturalPoint.quadrantLabel}
+            </p>
+            <p className="text-[11px] font-semibold text-slate-500">
+              Prioritas Utama: {circumplex.naturalPoint.primaryPriority.label} (
+              {circumplex.naturalPoint.primaryPriority.indonesianLabel})
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:items-center">
+          {/* Left: Circumplex Wheel */}
+          <div className="flex flex-col items-center lg:col-span-5">
+            <DiscCircumplexChart
+              mode="personal"
+              naturalPoint={circumplex.naturalPoint}
+              adaptivePoint={circumplex.adaptivePoint}
+              showAdaptiveDot={!isLegacyLikert}
+              highlightedPriorityKeys={circumplex.topPriorities.map((p) => p.key)}
+              sizeClassName="w-full max-w-[350px]"
+            />
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-white bg-slate-900 shadow-sm ring-1 ring-slate-900" />
+                <span className="font-medium text-slate-800">Profil Aktual / Mirror (G3)</span>
+              </div>
+              {!isLegacyLikert && (
+                <div className="flex items-center gap-2">
+                  <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-slate-900 bg-white" />
+                  <span className="font-medium text-slate-700">Profil Adaptif / Mask (G1)</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Quadrant Readout, Shift Interpretation & Top 3 Priorities */}
+          <div className="space-y-4 lg:col-span-7">
+            <div
+              className={`grid grid-cols-1 gap-3 ${
+                !isLegacyLikert ? 'sm:grid-cols-2' : ''
+              }`}
+            >
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-slate-900 shrink-0" />
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Profil Aktual / Mirror (G3)
+                  </p>
+                </div>
+                <p className="mt-1.5 font-mono text-sm font-bold text-slate-900">
+                  {circumplex.naturalPoint.quadrantLabel}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Fokus utama:{' '}
+                  <strong className="text-slate-900">
+                    {circumplex.naturalPoint.primaryPriority.label}
+                  </strong>{' '}
+                  ({circumplex.naturalPoint.primaryPriority.indonesianLabel})
+                </p>
+              </div>
+
+              {!isLegacyLikert && (
+                <div className="rounded-lg border border-slate-200 bg-white p-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-white shrink-0" />
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Profil Adaptif / Mask (G1)
+                    </p>
+                  </div>
+                  <p className="mt-1.5 font-mono text-sm font-bold text-slate-900">
+                    {circumplex.adaptivePoint.quadrantLabel}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Fokus adaptasi:{' '}
+                    <strong className="text-slate-900">
+                      {circumplex.adaptivePoint.primaryPriority.label}
+                    </strong>{' '}
+                    ({circumplex.adaptivePoint.primaryPriority.indonesianLabel})
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Interpretasi Posisi &amp; Pergeseran Circumplex
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                {circumplex.shiftSummary}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                3 Prioritas Perilaku Utama pada Roda DISC
+              </p>
+              <div className="mt-2 space-y-2">
+                {circumplex.topPriorities.map((priority, idx) => (
+                  <div
+                    key={priority.key}
+                    className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
+                  >
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-[11px] font-bold text-white">
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900">
+                        {priority.label}{' '}
+                        <span className="font-normal text-slate-500">
+                          · {priority.indonesianLabel}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                        {priority.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>

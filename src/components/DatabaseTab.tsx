@@ -43,6 +43,7 @@ import {
   evaluateBehavioralIndicators,
   evaluateEntrepreneurPotential,
   evaluatePeopleOrientation,
+  evaluateTeamCircumplex,
   evaluateThreeGraphConclusion,
   exportRecordsToCSV,
   formatIndonesianDate,
@@ -60,6 +61,7 @@ import {
   DRIVE_DB_FILENAME,
 } from '../utils/googleDriveDb';
 import { ConfirmDialog } from './ConfirmDialog';
+import { DiscCircumplexChart } from './DiscCircumplexChart';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 export interface DriveStatusInfo {
@@ -255,6 +257,8 @@ export function DatabaseTab({
       distribution,
     };
   }, [records]);
+
+  const teamCircumplex = useMemo(() => evaluateTeamCircumplex(records), [records]);
 
   const allVisibleSelected =
     filteredRecords.length > 0 && filteredRecords.every((r) => selectedIds.has(r.id));
@@ -954,6 +958,203 @@ export function DatabaseTab({
           </div>
         </div>
       </div>
+      )}
+
+      {/* Administrator-Only: DISC Circumplex Team Distribution Map & Analytics */}
+      {cloudStatus.isAdmin && (
+        <div className="rounded-xl border border-slate-200 bg-white">
+          <div className="flex flex-col gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                Dashboard Administrator · Reporting Sebaran DISC
+              </p>
+              <h2 className="mt-0.5 text-base font-bold text-slate-900">
+                Peta Circumplex DISC &amp; Data Sebaran Peserta
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Sebaran posisi seluruh peserta pada 4 kuadran (D · i · S · C) dan 8 prioritas
+                perilaku kerja. Arahkan kursor atau klik titik peserta untuk membuka Personal
+                Report.
+              </p>
+            </div>
+            <div className="text-left sm:text-right shrink-0">
+              <p className="font-mono text-lg font-bold tabular-nums text-slate-900">
+                {teamCircumplex.total}{' '}
+                <span className="text-xs font-normal text-slate-500">peserta terpetakan</span>
+              </p>
+              {teamCircumplex.dominantQuadrant && (
+                <p className="text-[11px] font-semibold text-slate-600">
+                  Kuadran Dominan:{' '}
+                  <span className="font-mono font-bold text-slate-900">
+                    {teamCircumplex.dominantQuadrant === 'I'
+                      ? 'i · INFLUENCE'
+                      : teamCircumplex.dominantQuadrant === 'D'
+                      ? 'D · DOMINANCE'
+                      : teamCircumplex.dominantQuadrant === 'S'
+                      ? 'S · STEADINESS'
+                      : 'C · CONSCIENTIOUSNESS'}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          {teamCircumplex.total === 0 ? (
+            <div className="px-6 py-10 text-center">
+              <p className="text-sm font-medium text-slate-600">
+                Belum ada data peserta untuk dipetakan pada Peta Circumplex DISC.
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Titik peserta dan data sebaran 4 kuadran akan otomatis tampil setelah ada hasil
+                asesmen tersimpan.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:items-start">
+              {/* Left: Interactive Team Circumplex Wheel */}
+              <div className="flex flex-col items-center lg:col-span-5">
+                <DiscCircumplexChart
+                  mode="team"
+                  teamEntries={teamCircumplex.entries}
+                  onSelectParticipant={onViewDetail}
+                  sizeClassName="w-full max-w-[390px]"
+                />
+                <p className="mt-3 max-w-[360px] text-center text-[11px] leading-relaxed text-slate-500">
+                  Setiap titik menampilkan{' '}
+                  {teamCircumplex.total > 18 ? 'nomor urut' : 'inisial'} peserta berdasarkan
+                  Profil Aktual / Mirror (G3). Klik titik pada roda untuk membuka Personal Report.
+                </p>
+              </div>
+
+              {/* Right: Quadrant Distribution + 8-Priority Distribution + Balance Insight */}
+              <div className="space-y-5 lg:col-span-7">
+                {/* 4-Quadrant Distribution */}
+                <div>
+                  <div className="flex items-baseline justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Data Sebaran 4 Kuadran (D · i · S · C)
+                    </h3>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                      Total {teamCircumplex.total} peserta
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 space-y-2.5">
+                    {teamCircumplex.quadrantStats.map((q) => (
+                      <div
+                        key={q.quadrant}
+                        className="rounded-lg border border-slate-200 bg-slate-50/50 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="inline-block h-3 w-3 rounded-sm border border-slate-900/20 shrink-0"
+                              style={{ backgroundColor: q.colorHex }}
+                            />
+                            <span className="font-mono text-xs font-bold text-slate-900">
+                              {q.label}
+                            </span>
+                            <span className="truncate text-xs text-slate-500">
+                              · {q.indonesianLabel}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs font-bold tabular-nums text-slate-900 shrink-0">
+                            {q.count} peserta ({q.percent}%)
+                          </span>
+                        </div>
+
+                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${q.percent}%`,
+                              backgroundColor: q.colorHex,
+                            }}
+                          />
+                        </div>
+
+                        {q.participants.length > 0 ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600">
+                            {q.participants.slice(0, 8).map((p, idx) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => onViewDetail(p.id)}
+                                className="inline-flex items-center gap-1 text-left font-medium text-slate-700 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-indigo-700 hover:decoration-indigo-500"
+                              >
+                                <span>{p.name}</span>
+                                <span className="font-mono text-[10px] text-slate-400">
+                                  ({p.profileCode})
+                                </span>
+                                {idx < Math.min(q.participants.length, 8) - 1 && (
+                                  <span className="text-slate-300">·</span>
+                                )}
+                              </button>
+                            ))}
+                            {q.participants.length > 8 && (
+                              <span className="font-mono text-[10px] text-slate-400">
+                                +{q.participants.length - 8} lainnya
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-1.5 text-[11px] italic text-slate-400">
+                            Belum ada peserta di kuadran ini (Area Gap)
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 8-Priority Distribution Grid */}
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Data Sebaran 8 Prioritas Circumplex
+                  </h3>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {teamCircumplex.priorityStats.map((item) => {
+                      const hasCount = item.count > 0;
+                      return (
+                        <div
+                          key={item.meta.key}
+                          className={`rounded-lg border px-3 py-2.5 ${
+                            hasCount
+                              ? 'border-slate-300 bg-white'
+                              : 'border-slate-100 bg-slate-50/60 opacity-70'
+                          }`}
+                        >
+                          <p className="font-mono text-[10px] font-bold tracking-wide text-slate-900">
+                            {item.meta.label}
+                          </p>
+                          <p className="truncate text-[10px] text-slate-500">
+                            {item.meta.indonesianLabel}
+                          </p>
+                          <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
+                            <span className="text-sm font-bold text-slate-900">{item.count}</span>
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              {item.percent}%
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Team Balance & Gap Summary */}
+                <div className="rounded-lg border border-indigo-200/80 bg-indigo-50/50 px-4 py-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-900">
+                    Analisis Keseimbangan &amp; Area Gap Sebaran Tim
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                    {teamCircumplex.balanceSummary}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Aggregate Stats & Profile Distribution Chart */}
