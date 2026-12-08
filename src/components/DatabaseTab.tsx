@@ -16,6 +16,7 @@ import {
   Link2,
   LogOut,
   Pencil,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -611,10 +612,27 @@ export function DatabaseTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-3.5">
+      {/* Print-Only Header */}
+      <div className="hidden print:flex items-baseline justify-between border-b border-slate-300 pb-2">
+        <div>
+          <p className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-500">
+            DISC Behavioral Assessment &amp; Analytics Dashboard
+          </p>
+          <h2 className="text-base font-bold text-slate-900">
+            {cloudStatus.isAdmin
+              ? 'Rekap & Sebaran Laporan Peserta DISC'
+              : 'Riwayat Laporan Asesmen DISC'}
+          </h2>
+        </div>
+        <p className="font-mono text-[10.5px] font-semibold text-slate-700">
+          Total {filteredRecords.length} Peserta · {formatIndonesianDate(new Date().toISOString().slice(0, 10))}
+        </p>
+      </div>
+
       {/* 1. CLEAN HEADER & COMPACT ACTION BAR */}
       {cloudStatus.isAdmin ? (
-        <div className="space-y-4">
+        <div className="no-print space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -658,6 +676,16 @@ export function DatabaseTab({
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Ekspor CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                disabled={records.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-45 whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Cetak PDF</span>
               </button>
 
               <button
@@ -968,7 +996,7 @@ export function DatabaseTab({
           )}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
               Riwayat Asesmen Anda
@@ -978,6 +1006,16 @@ export function DatabaseTab({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {records.length > 0 && (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Cetak PDF</span>
+              </button>
+            )}
             {cloudStatus.userUid && (
               <button
                 type="button"
@@ -1014,23 +1052,23 @@ export function DatabaseTab({
         </div>
       )}
 
-      {/* 2. RINGKASAN EKSEKUTIF & PETA SEBARAN DISC (UNIFIED MINIMALIST ANALYTICS CARD) */}
-      <section className="rounded-xl border border-slate-200 bg-white">
+      {/* 2. RINGKASAN EKSEKUTIF & PETA SEBARAN DISC (HALAMAN 1) */}
+      <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
         {/* Compact 4-KPI Strip */}
-        <div className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="px-5 py-4">
-            <p className="text-xs text-slate-500">Total Peserta</p>
-            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900">
+        <div className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-4 sm:divide-x sm:divide-y-0 print:grid-cols-4 print:divide-x print:divide-y-0">
+          <div className="px-5 py-4 print:px-3.5 print:py-2.5">
+            <p className="text-xs text-slate-500 print:text-[10px]">Total Peserta</p>
+            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-lg">
               {aggregateStats.total}
             </p>
           </div>
 
-          <div className="px-5 py-4">
-            <p className="text-xs text-slate-500">Profil Terbanyak</p>
+          <div className="px-5 py-4 print:px-3.5 print:py-2.5">
+            <p className="text-xs text-slate-500 print:text-[10px]">Profil Terbanyak</p>
             {aggregateStats.topProfile ? (
-              <div className="mt-1 flex items-baseline gap-2">
+              <div className="mt-1 flex items-baseline gap-2 print:mt-0.5">
                 <span
-                  className="font-mono text-2xl font-bold leading-none"
+                  className="font-mono text-2xl font-bold leading-none print:text-lg"
                   style={{
                     color: DIMENSION_META[DISC_PROFILES[aggregateStats.topProfile.code].primary]
                       .hex,
@@ -1038,7 +1076,7 @@ export function DatabaseTab({
                 >
                   {aggregateStats.topProfile.code}
                 </span>
-                <span className="truncate text-xs font-medium text-slate-600">
+                <span className="truncate text-xs font-medium text-slate-600 print:text-[10px]">
                   {aggregateStats.topProfile.count} org
                 </span>
               </div>
@@ -1047,9 +1085,9 @@ export function DatabaseTab({
             )}
           </div>
 
-          <div className="px-5 py-4">
-            <p className="text-xs text-slate-500">Rata-rata CHANGE</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs tabular-nums">
+          <div className="px-5 py-4 print:px-3.5 print:py-2.5">
+            <p className="text-xs text-slate-500 print:text-[10px]">Rata-rata CHANGE</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs tabular-nums print:mt-1 print:gap-x-1.5 print:text-[10px]">
               {(['D', 'I', 'S', 'C'] as const).map((dim) => {
                 const avg =
                   dim === 'D'
@@ -1071,12 +1109,12 @@ export function DatabaseTab({
             </div>
           </div>
 
-          <div className="px-5 py-4">
-            <p className="text-xs text-slate-500">
+          <div className="px-5 py-4 print:px-3.5 print:py-2.5">
+            <p className="text-xs text-slate-500 print:text-[10px]">
               {cloudStatus.isAdmin ? 'Kuadran Dominan' : 'Variasi Profil'}
             </p>
             {cloudStatus.isAdmin && teamCircumplex.dominantQuadrant ? (
-              <p className="mt-1 font-mono text-lg font-bold text-slate-900">
+              <p className="mt-1 font-mono text-lg font-bold text-slate-900 print:mt-0.5 print:text-sm">
                 {teamCircumplex.dominantQuadrant === 'I'
                   ? 'i · Influence'
                   : teamCircumplex.dominantQuadrant === 'D'
@@ -1086,7 +1124,7 @@ export function DatabaseTab({
                   : 'C · Conscientious'}
               </p>
             ) : (
-              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900">
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-lg">
                 {aggregateStats.distribution.length}
                 <span className="ml-1 font-sans text-xs font-normal text-slate-500">tipe</span>
               </p>
@@ -1097,32 +1135,32 @@ export function DatabaseTab({
         {/* Admin-Only: Circumplex Distribution Map & 4-Quadrant / 8-Priority Breakdown */}
         {cloudStatus.isAdmin && teamCircumplex.total > 0 && (
           <div className="border-t border-slate-100">
-            <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:items-center">
-              <div className="flex flex-col items-center lg:col-span-5">
+            <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-center print:gap-5 print:p-4">
+              <div className="flex flex-col items-center lg:col-span-5 print:col-span-5">
                 <DiscCircumplexChart
                   mode="team"
                   teamEntries={teamCircumplex.entries}
                   onSelectParticipant={onViewDetail}
-                  sizeClassName="w-full max-w-[320px]"
+                  sizeClassName="w-full max-w-[320px] print:max-w-[235px]"
                 />
-                <p className="mt-2.5 text-center text-[11px] text-slate-500">
+                <p className="no-print mt-2.5 text-center text-[11px] text-slate-500">
                   Klik titik peserta pada roda untuk membuka Laporan Personal.
                 </p>
               </div>
 
-              <div className="space-y-5 lg:col-span-7">
+              <div className="space-y-5 lg:col-span-7 print:col-span-7 print:space-y-3">
                 {/* 4-Quadrant Hairline Progress List */}
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">
+                  <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
                     Sebaran 4 Kuadran DISC ({teamCircumplex.total} peserta)
                   </p>
-                  <div className="mt-2.5 divide-y divide-slate-100">
+                  <div className="mt-2.5 divide-y divide-slate-100 print:mt-1.5">
                     {teamCircumplex.quadrantStats.map((q) => (
-                      <div key={q.quadrant} className="py-2.5 first:pt-0 last:pb-0">
-                        <div className="flex items-center justify-between gap-2 text-xs">
+                      <div key={q.quadrant} className="py-2.5 first:pt-0 last:pb-0 print:py-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs print:text-[10px]">
                           <div className="flex items-center gap-2 min-w-0">
                             <span
-                              className="h-2.5 w-2.5 rounded-xs shrink-0"
+                              className="h-2.5 w-2.5 rounded-xs shrink-0 print:h-2 print:w-2"
                               style={{ backgroundColor: q.colorHex }}
                             />
                             <span className="font-mono font-bold text-slate-900">{q.label}</span>
@@ -1132,14 +1170,14 @@ export function DatabaseTab({
                             {q.count} ({q.percent}%)
                           </span>
                         </div>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1 print:h-1">
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${q.percent}%`, backgroundColor: q.colorHex }}
                           />
                         </div>
                         {q.participants.length > 0 ? (
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 print:mt-1 print:text-[9.5px]">
                             {q.participants.slice(0, 6).map((p, idx) => (
                               <button
                                 key={p.id}
@@ -1148,7 +1186,7 @@ export function DatabaseTab({
                                 className="hover:text-indigo-700 hover:underline"
                               >
                                 {p.name}{' '}
-                                <span className="font-mono text-[10px] text-slate-400">
+                                <span className="font-mono text-[10px] text-slate-400 print:text-[9px]">
                                   ({p.profileCode})
                                 </span>
                                 {idx < Math.min(q.participants.length, 6) - 1 ? ',' : ''}
@@ -1161,7 +1199,9 @@ export function DatabaseTab({
                             )}
                           </div>
                         ) : (
-                          <p className="mt-1 text-[11px] text-slate-400">Area kosong (0 peserta)</p>
+                          <p className="mt-1 text-[11px] text-slate-400 print:text-[9.5px]">
+                            Area kosong (0 peserta)
+                          </p>
                         )}
                       </div>
                     ))}
@@ -1169,20 +1209,22 @@ export function DatabaseTab({
                 </div>
 
                 {/* Compact 8-Priority Tabular Grid */}
-                <div className="border-t border-slate-100 pt-4">
-                  <p className="text-xs font-semibold text-slate-500">Sebaran 8 Prioritas Kerja</p>
-                  <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
+                <div className="border-t border-slate-100 pt-4 print:pt-2.5">
+                  <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
+                    Sebaran 8 Prioritas Kerja
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4 print:mt-1.5 print:grid-cols-4 print:gap-x-3 print:gap-y-1">
                     {teamCircumplex.priorityStats.map((item) => (
                       <div
                         key={item.meta.key}
-                        className={`flex items-baseline justify-between border-b border-slate-100 pb-1 text-xs ${
+                        className={`flex items-baseline justify-between border-b border-slate-100 pb-1 text-xs print:text-[9.5px] ${
                           item.count > 0 ? 'text-slate-900' : 'text-slate-400'
                         }`}
                       >
-                        <span className="truncate font-mono text-[11px] font-semibold">
+                        <span className="truncate font-mono text-[11px] font-semibold print:text-[9px]">
                           {item.meta.label}
                         </span>
-                        <span className="ml-2 font-mono text-[11px] font-bold tabular-nums shrink-0">
+                        <span className="ml-2 font-mono text-[11px] font-bold tabular-nums shrink-0 print:ml-1 print:text-[9px]">
                           {item.count} ({item.percent}%)
                         </span>
                       </div>
@@ -1191,7 +1233,7 @@ export function DatabaseTab({
                 </div>
 
                 {/* Concise Balance Summary */}
-                <p className="border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-600">
+                <p className="border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-600 print:pt-2 print:text-[10px] print:leading-snug">
                   <strong className="font-semibold text-slate-900">Ringkasan Sebaran: </strong>
                   {teamCircumplex.balanceSummary}
                 </p>
@@ -1202,11 +1244,11 @@ export function DatabaseTab({
 
         {/* Optional Toggle for 16-Profile Frequency Bar Chart */}
         {aggregateStats.distribution.length > 0 && (
-          <div className="border-t border-slate-100">
+          <div className={`border-t border-slate-100 ${showDistributionChart ? '' : 'print:hidden'}`}>
             <button
               type="button"
               onClick={() => setShowDistributionChart((v) => !v)}
-              className="flex w-full items-center justify-between px-6 py-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50/70 hover:text-slate-900"
+              className="no-print flex w-full items-center justify-between px-6 py-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50/70 hover:text-slate-900"
             >
               <span className="inline-flex items-center gap-2">
                 <BarChart3 className="h-3.5 w-3.5 text-slate-400" />
@@ -1222,8 +1264,11 @@ export function DatabaseTab({
             </button>
 
             {showDistributionChart && (
-              <div className="border-t border-slate-100 px-6 py-5">
-                <div className="h-52 w-full">
+              <div className="border-t border-slate-100 px-6 py-5 print:border-t-0 print:px-4 print:py-3">
+                <p className="hidden print:block mb-2 text-[10px] font-semibold text-slate-500">
+                  Distribusi Tipe Profil DISC ({aggregateStats.distribution.length} tipe unik)
+                </p>
+                <div className="h-52 w-full print:h-40">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={aggregateStats.distribution}
@@ -1281,9 +1326,24 @@ export function DatabaseTab({
         )}
       </section>
 
-      {/* 3. DAFTAR LAPORAN PESERTA (MINIMALIST DATA TABLE) */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* 3. DAFTAR LAPORAN PESERTA (HALAMAN 2+) */}
+      <section
+        className={`print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white ${
+          cloudStatus.isAdmin && teamCircumplex.total > 0 ? 'print-page-break-before' : ''
+        }`}
+      >
+        <div className="hidden print:flex items-baseline justify-between border-b border-slate-200 px-3 py-2">
+          <h3 className="text-xs font-bold text-slate-900">
+            Daftar Laporan Peserta ({filteredRecords.length} dari {records.length})
+          </h3>
+          {profileFilter !== 'ALL' && (
+            <span className="font-mono text-[10px] text-slate-500">
+              Filter Profil: {profileFilter}
+            </span>
+          )}
+        </div>
+
+        <div className="no-print flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="relative flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -1388,11 +1448,11 @@ export function DatabaseTab({
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-left">
+          <div className="print-overflow-visible overflow-x-auto">
+            <table className="print-table-fit w-full min-w-[900px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="w-10 py-2.5 pl-5 pr-2">
+                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[9px]">
+                  <th className="no-print w-10 py-2.5 pl-5 pr-2">
                     <input
                       type="checkbox"
                       checked={allVisibleSelected}
@@ -1401,16 +1461,16 @@ export function DatabaseTab({
                       className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
                     />
                   </th>
-                  <th className="w-10 py-2.5 px-2">No</th>
-                  <th className="py-2.5 px-3">Peserta &amp; Tanggal</th>
-                  <th className="py-2.5 px-3">Jabatan / Divisi</th>
-                  <th className="py-2.5 px-3">Skor CHANGE</th>
-                  <th className="py-2.5 px-3">Profil (G3) &amp; Indikator</th>
-                  <th className="py-2.5 px-3">Profesi Relevan</th>
-                  <th className="py-2.5 pl-3 pr-5 text-right">Aksi</th>
+                  <th className="w-10 py-2.5 px-2 print:w-7 print:px-2 print:py-1.5">No</th>
+                  <th className="py-2.5 px-3 print:px-2 print:py-1.5">Peserta &amp; Tanggal</th>
+                  <th className="py-2.5 px-3 print:px-2 print:py-1.5">Jabatan / Divisi</th>
+                  <th className="py-2.5 px-3 print:px-2 print:py-1.5">Skor CHANGE</th>
+                  <th className="py-2.5 px-3 print:px-2 print:py-1.5">Profil (G3) &amp; Indikator</th>
+                  <th className="py-2.5 px-3 print:px-2 print:py-1.5">Profesi Relevan</th>
+                  <th className="no-print py-2.5 pl-3 pr-5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100 text-xs print:text-[10px]">
                 {filteredRecords.map((rec, index) => {
                   const isSelected = selectedIds.has(rec.id);
                   const insight = DISC_PROFILES[rec.profileType];
@@ -1428,7 +1488,7 @@ export function DatabaseTab({
                           isSelected ? 'bg-slate-50' : 'hover:bg-slate-50/60'
                         }`}
                       >
-                        <td className="py-3 pl-5 pr-2">
+                        <td className="no-print py-3 pl-5 pr-2">
                           <input
                             type="checkbox"
                             checked={isSelected}
@@ -1437,23 +1497,23 @@ export function DatabaseTab({
                             className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
                           />
                         </td>
-                        <td className="py-3 px-2 font-mono text-xs tabular-nums text-slate-400">
+                        <td className="py-3 px-2 font-mono text-xs tabular-nums text-slate-400 print:px-2 print:py-1.5 print:text-[10px]">
                           {index + 1}
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3 px-3 print:px-2 print:py-1.5">
                           <button
                             type="button"
                             onClick={() => onViewDetail(rec.id)}
-                            className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
+                            className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-700 hover:underline print:text-[10.5px]"
                           >
                             {rec.participantName}
                           </button>
-                          <p className="mt-0.5 font-mono text-[11px] tabular-nums text-slate-400">
+                          <p className="mt-0.5 font-mono text-[11px] tabular-nums text-slate-400 print:text-[9px]">
                             {formatIndonesianDate(rec.assessmentDate)}
                             {rec.gender ? ` · ${rec.gender}` : ''}
                           </p>
                         </td>
-                        <td className="max-w-[220px] py-3 px-3 text-slate-600">
+                        <td className="max-w-[220px] py-3 px-3 text-slate-600 print:max-w-none print:px-2 print:py-1.5">
                           {cloudStatus.isAdmin && editingRoleId === rec.id ? (
                             <div className="flex items-center gap-1.5">
                               <input
@@ -1507,7 +1567,9 @@ export function DatabaseTab({
                             </div>
                           ) : (
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate">{rec.roleDepartment || '—'}</span>
+                              <span className="truncate print:whitespace-normal print:overflow-visible">
+                                {rec.roleDepartment || '—'}
+                              </span>
                               {cloudStatus.isAdmin && (
                                 <button
                                   type="button"
@@ -1516,7 +1578,7 @@ export function DatabaseTab({
                                     setEditingRoleValue(rec.roleDepartment || '');
                                   }}
                                   title="Edit jabatan (Khusus Administrator)"
-                                  className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-700 shrink-0"
+                                  className="no-print rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-700 shrink-0"
                                 >
                                   <Pencil className="h-3 w-3" />
                                 </button>
@@ -1524,8 +1586,8 @@ export function DatabaseTab({
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums">
-                          <div className="flex items-center gap-1.5">
+                        <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums print:px-2 print:py-1.5 print:text-[9.5px]">
+                          <div className="flex items-center gap-1.5 print:gap-1">
                             <span className="font-semibold text-rose-700">
                               D{formatSignedNumber(rec.changeScores.D)}
                             </span>
@@ -1543,10 +1605,10 @@ export function DatabaseTab({
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap">
-                          <div className="flex items-baseline gap-2">
+                        <td className="py-3 px-3 whitespace-nowrap print:whitespace-normal print:px-2 print:py-1.5">
+                          <div className="flex items-baseline gap-2 print:gap-1">
                             <span
-                              className="font-mono text-sm font-bold"
+                              className="font-mono text-sm font-bold print:text-xs"
                               style={{ color: primaryHex }}
                             >
                               {rec.profileType}
@@ -1555,14 +1617,14 @@ export function DatabaseTab({
                               {insight.classicalPattern}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-slate-400">
+                          <p className="mt-0.5 text-[11px] text-slate-400 print:text-[9px]">
                             {behavioralIndicators.socialEnergy} · {behavioralIndicators.roleScope} ·
                             People {peopleOrientation.peoplePercent}%
                           </p>
                         </td>
-                        <td className="max-w-[200px] py-3 px-3">
+                        <td className="max-w-[200px] py-3 px-3 print:max-w-none print:px-2 print:py-1.5">
                           <p
-                            className="truncate font-medium text-slate-700"
+                            className="truncate font-medium text-slate-700 print:whitespace-normal print:overflow-visible"
                             title={
                               entrepreneur.hasPotential
                                 ? `${insight.suitableProfessions.join(', ')}, Entrepreneur / Business Owner`
@@ -1571,11 +1633,11 @@ export function DatabaseTab({
                           >
                             {topProfessions}
                           </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                          <p className="mt-0.5 font-mono text-[10px] text-slate-400 print:text-[9px]">
                             Mask {rec.publicProfileType} · Core {rec.coreProfileType}
                           </p>
                         </td>
-                        <td className="py-3 pl-3 pr-5 text-right whitespace-nowrap">
+                        <td className="no-print py-3 pl-3 pr-5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1.5">
                             <button
                               type="button"
@@ -1607,8 +1669,8 @@ export function DatabaseTab({
                       {/* Compact Hairline Reading Conclusion Row (Mask / Core / Mirror + Synthesis) */}
                       {showConclusions && (
                         <tr className="bg-slate-50/50">
-                          <td colSpan={8} className="px-5 pb-3.5 pt-2">
-                            <div className="grid grid-cols-1 gap-3 border-t border-slate-200/70 pt-2.5 text-[11px] leading-relaxed text-slate-600 lg:grid-cols-3">
+                          <td colSpan={8} className="px-5 pb-3.5 pt-2 print:px-2.5 print:pb-2 print:pt-1.5">
+                            <div className="grid grid-cols-1 gap-3 border-t border-slate-200/70 pt-2.5 text-[11px] leading-relaxed text-slate-600 lg:grid-cols-3 print:grid-cols-3 print:gap-2.5 print:pt-1.5 print:text-[9.5px] print:leading-snug">
                               <div>
                                 <span className="font-bold text-emerald-800">
                                   1. Mask ({threeGraphConclusion.mask.profileCode}):
@@ -1628,7 +1690,7 @@ export function DatabaseTab({
                                 {threeGraphConclusion.mirror.takeawayText}
                               </div>
                             </div>
-                            <p className="mt-1.5 text-[11px] text-slate-500">
+                            <p className="mt-1.5 text-[11px] text-slate-500 print:mt-1 print:text-[9.5px] print:leading-snug">
                               <strong className="font-semibold text-slate-700">
                                 Kesimpulan ({threeGraphConclusion.alignmentLabel}):
                               </strong>{' '}
@@ -1645,6 +1707,15 @@ export function DatabaseTab({
           </div>
         )}
       </section>
+
+      {/* Print-Only Bottom Creator Footer */}
+      <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-2 text-[9.5px] text-slate-500">
+        <span>
+          Rekap &amp; Database DISC ·{' '}
+          <strong className="text-slate-700">Pembuat: Renny Antikawati</strong>
+        </span>
+        <span>Total {filteredRecords.length} Peserta</span>
+      </div>
 
       <ConfirmDialog
         open={confirmAction !== null}

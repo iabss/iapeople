@@ -107,31 +107,31 @@ function CompactDiscGraphColumn({
   }));
 
   return (
-    <div className="flex flex-col justify-between p-5 sm:p-6">
+    <div className="flex flex-col justify-between p-5 sm:p-6 print:p-3">
       <div>
         {/* Column Header */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-500 print:text-[10px]">
               {number}. {sourceLabel}
             </p>
-            <h3 className="mt-0.5 text-sm font-bold text-slate-900">{label}</h3>
+            <h3 className="mt-0.5 text-sm font-bold text-slate-900 print:text-xs">{label}</h3>
           </div>
           <div className="shrink-0 text-right">
             <span
-              className="font-mono text-xl font-bold leading-none"
+              className="font-mono text-xl font-bold leading-none print:text-base"
               style={{ color: DIMENSION_META[insight.primary].hex }}
             >
               {profileCode}
             </span>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 print:text-[9.5px]">
               {insight.classicalPattern}
             </p>
           </div>
         </div>
 
         {/* Minimal Line Chart */}
-        <div className="mt-3 h-44 w-full">
+        <div className="mt-3 h-44 w-full print:mt-2 print:h-32">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 12, left: -22, bottom: 2 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
@@ -198,7 +198,7 @@ function CompactDiscGraphColumn({
         </div>
 
         {/* Hairline Score Row */}
-        <div className="mt-2 grid grid-cols-4 border-y border-slate-100 py-2 text-center font-mono text-xs tabular-nums">
+        <div className="mt-2 grid grid-cols-4 border-y border-slate-100 py-2 text-center font-mono text-xs tabular-nums print:mt-1.5 print:py-1 print:text-[10px]">
           {DIMENSION_ORDER.map((dim) => (
             <div key={dim}>
               <span className="font-semibold" style={{ color: DIMENSION_META[dim].hex }}>
@@ -212,16 +212,18 @@ function CompactDiscGraphColumn({
         </div>
 
         {/* Concise Reading Conclusion */}
-        <p className="mt-3.5 text-xs leading-relaxed text-slate-700">{summary}</p>
-        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+        <p className="mt-3.5 text-xs leading-relaxed text-slate-700 print:mt-2 print:text-[10px] print:leading-snug">
+          {summary}
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-600 print:mt-1.5 print:text-[10px] print:leading-snug">
           <span className="font-semibold text-slate-900">{takeawayLabel}:</span> {takeawayText}
         </p>
       </div>
 
       {/* Compact Core Traits */}
-      <div className="mt-4 border-t border-slate-100 pt-3">
-        <p className="text-[11px] font-semibold text-slate-500">{traitHeading}</p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-700">
+      <div className="mt-4 border-t border-slate-100 pt-3 print:mt-2 print:pt-2">
+        <p className="text-[11px] font-semibold text-slate-500 print:text-[9.5px]">{traitHeading}</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-700 print:mt-0.5 print:text-[10px] print:leading-snug">
           {traits.slice(0, 5).join(' · ')}
         </p>
       </div>
@@ -410,7 +412,7 @@ export function AnalysisTab({
   const changeSum = metrics.change.D + metrics.change.I + metrics.change.S + metrics.change.C;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-3.5">
       {/* Top Toolbar (Hidden in Print) */}
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
@@ -485,22 +487,22 @@ export function AnalysisTab({
         </div>
       )}
 
-      {/* 1. RINGKASAN EKSEKUTIF PROFIL */}
+      {/* 1. RINGKASAN EKSEKUTIF PROFIL (HALAMAN 1) */}
       <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
         {/* Identity + Primary Profile */}
-        <div className="flex flex-col gap-5 p-6 sm:p-7 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-5 p-6 sm:p-7 md:flex-row md:items-end md:justify-between print:flex-row print:items-end print:justify-between print:gap-4 print:p-4">
           <div className="min-w-0">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 print:text-[10px]">
               <span>{isLegacyLikert ? 'Arsip DISC Lama' : 'Laporan Personal DISC · MMI FORM A'}</span>
               <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">{formatIndonesianDate(record.assessmentDate)}</span>
               <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">{record.id}</span>
             </p>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl print:mt-1 print:text-xl">
               {record.participantName}
             </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 print:text-xs">
               {record.gender && (
                 <>
                   <span>{record.gender}</span>
@@ -522,20 +524,22 @@ export function AnalysisTab({
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-4 md:border-t-0 md:border-l md:pl-6 md:pt-0 md:text-right shrink-0">
-            <p className="text-xs font-medium text-slate-500">
+          <div className="border-t border-slate-100 pt-4 md:border-t-0 md:border-l md:pl-6 md:pt-0 md:text-right print:border-t-0 print:border-l print:pl-4 print:pt-0 print:text-right shrink-0">
+            <p className="text-xs font-medium text-slate-500 print:text-[10px]">
               Profil Utama · {insight.classicalPattern}
             </p>
-            <div className="mt-1 flex items-baseline gap-2.5 md:justify-end">
+            <div className="mt-1 flex items-baseline gap-2.5 md:justify-end print:justify-end">
               <span
-                className="font-mono text-3xl font-bold tracking-tight leading-none"
+                className="font-mono text-3xl font-bold tracking-tight leading-none print:text-2xl"
                 style={{ color: DIMENSION_META[insight.primary].hex }}
               >
                 {insight.code}
               </span>
-              <span className="text-lg font-semibold text-slate-900">{insight.archetype}</span>
+              <span className="text-lg font-semibold text-slate-900 print:text-sm">
+                {insight.archetype}
+              </span>
             </div>
-            <p className="mt-1.5 font-mono text-xs text-slate-500 tabular-nums">
+            <p className="mt-1.5 font-mono text-xs text-slate-500 tabular-nums print:mt-1 print:text-[10px]">
               Mask (G1) <strong className="text-slate-800">{record.publicProfileType}</strong>
               <span className="mx-1.5 text-slate-300">·</span>
               Core (G2) <strong className="text-slate-800">{record.coreProfileType}</strong>
@@ -546,16 +550,16 @@ export function AnalysisTab({
         </div>
 
         {/* 4-Column Executive Indicators Strip */}
-        <div className="grid grid-cols-1 divide-y divide-slate-100 border-y border-slate-100 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 border-y border-slate-100 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0 print:grid-cols-4 print:divide-x print:divide-y-0">
           {/* Energi Sosial */}
-          <div className="px-6 py-4">
+          <div className="px-6 py-4 print:px-3.5 print:py-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-slate-500">Energi Sosial</span>
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-xs text-slate-500 print:text-[10px]">Energi Sosial</span>
+              <span className="text-sm font-bold text-slate-900 print:text-xs">
                 {behavioralIndicators.socialEnergy}
               </span>
             </div>
-            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1.5">
               <div
                 className="bg-slate-800"
                 style={{ width: `${behavioralIndicators.introvertPercent}%` }}
@@ -565,21 +569,21 @@ export function AnalysisTab({
                 style={{ width: `${behavioralIndicators.extrovertPercent}%` }}
               />
             </div>
-            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-500">
+            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-500 print:mt-1 print:text-[9.5px]">
               Introvert {behavioralIndicators.introvertPercent}% · Extrovert{' '}
               {behavioralIndicators.extrovertPercent}%
             </p>
           </div>
 
           {/* Kecenderungan Peran */}
-          <div className="px-6 py-4">
+          <div className="px-6 py-4 print:px-3.5 print:py-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-slate-500">Peran Kerja</span>
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-xs text-slate-500 print:text-[10px]">Peran Kerja</span>
+              <span className="text-sm font-bold text-slate-900 print:text-xs">
                 {behavioralIndicators.roleScope}
               </span>
             </div>
-            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1.5">
               <div
                 className="bg-emerald-600"
                 style={{ width: `${behavioralIndicators.spesialisPercent}%` }}
@@ -589,17 +593,17 @@ export function AnalysisTab({
                 style={{ width: `${behavioralIndicators.generalisPercent}%` }}
               />
             </div>
-            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-500">
+            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-500 print:mt-1 print:text-[9.5px]">
               Spesialis {behavioralIndicators.spesialisPercent}% · Generalis{' '}
               {behavioralIndicators.generalisPercent}%
             </p>
           </div>
 
           {/* Orientasi People vs Tugas */}
-          <div className="px-6 py-4">
+          <div className="px-6 py-4 print:px-3.5 print:py-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-slate-500">Orientasi Kerja</span>
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-xs text-slate-500 print:text-[10px]">Orientasi Kerja</span>
+              <span className="text-sm font-bold text-slate-900 print:text-xs">
                 {peopleOrientation.peoplePercent >= 55
                   ? 'Relasi (People)'
                   : peopleOrientation.taskPercent >= 55
@@ -607,7 +611,7 @@ export function AnalysisTab({
                   : 'Seimbang'}
               </span>
             </div>
-            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1.5">
               <div
                 className="bg-emerald-600"
                 style={{ width: `${peopleOrientation.peoplePercent}%` }}
@@ -617,33 +621,35 @@ export function AnalysisTab({
                 style={{ width: `${peopleOrientation.taskPercent}%` }}
               />
             </div>
-            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-500">
+            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-500 print:mt-1 print:text-[9.5px]">
               People {peopleOrientation.peoplePercent}% · Tugas {peopleOrientation.taskPercent}% ·{' '}
               {peopleOrientation.paceLabel.replace('Ritme ', '')}
             </p>
           </div>
 
           {/* Validitas & Adaptasi */}
-          <div className="px-6 py-4">
+          <div className="px-6 py-4 print:px-3.5 print:py-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-slate-500">Validitas Profil</span>
-              <span className={`text-sm font-bold ${validityAccentText}`}>{validity.status}</span>
+              <span className="text-xs text-slate-500 print:text-[10px]">Validitas Profil</span>
+              <span className={`text-sm font-bold print:text-xs ${validityAccentText}`}>
+                {validity.status}
+              </span>
             </div>
-            <p className="mt-2 font-mono text-xs font-semibold tabular-nums text-slate-800">
+            <p className="mt-2 font-mono text-xs font-semibold tabular-nums text-slate-800 print:mt-1.5 print:text-[10.5px]">
               Kepercayaan {validity.confidenceScore}%
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-slate-500 print:text-[9.5px]">
               Adaptasi {validity.adaptationLevel}
             </p>
           </div>
         </div>
 
         {/* Concise Core Personality Description */}
-        <div className="px-6 py-5 sm:px-7">
-          <p className="text-xs font-semibold text-slate-500">
+        <div className="px-6 py-5 sm:px-7 print:px-4 print:py-3">
+          <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
             Ringkasan Karakter · {insight.tagline}
           </p>
-          <p className="mt-1.5 max-w-4xl text-sm leading-relaxed text-slate-700">
+          <p className="mt-1.5 max-w-4xl text-sm leading-relaxed text-slate-700 print:mt-1 print:text-[11px] print:leading-snug">
             {insight.personalityDescription}
           </p>
         </div>
@@ -651,22 +657,22 @@ export function AnalysisTab({
 
       {/* 2. TIGA GRAFIK KLASIK DISC & KESIMPULAN HASIL BACA (1. MASK · 2. CORE · 3. MIRROR) */}
       <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
               Profil 3 Grafik &amp; Kesimpulan Hasil Baca
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 print:text-[10px]">
               Skala norma -8 s.d. +8 (garis tengah = 0) · 1. Mask (Adaptif), 2. Core (Alami), 3.
               Mirror (Aktual).
             </p>
           </div>
-          <span className="font-mono text-xs font-semibold text-slate-700 shrink-0">
+          <span className="font-mono text-xs font-semibold text-slate-700 print:text-[10.5px] shrink-0">
             {threeGraphConclusion.alignmentLabel}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
           <CompactDiscGraphColumn
             number="1"
             label="Mask / Public Self"
@@ -717,14 +723,14 @@ export function AnalysisTab({
         </div>
 
         {/* Concise Synthesis & Core vs Mask Note */}
-        <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-          <p className="text-xs leading-relaxed text-slate-700">
+        <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-4 print:px-4 print:py-2.5">
+          <p className="text-xs leading-relaxed text-slate-700 print:text-[10px] print:leading-snug">
             <strong className="font-semibold text-slate-900">
               Sintesis Keselarasan (1. Mask → 2. Core → 3. Mirror):{' '}
             </strong>
             {threeGraphConclusion.synthesisSummary}
           </p>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500 print:mt-1 print:text-[9.5px] print:leading-snug">
             <strong className="font-semibold text-slate-700">Catatan Esensi DISC:</strong>{' '}
             <em>Kepribadian Alami (Core)</em> adalah jati diri yang muncul saat rileks maupun di
             bawah tekanan; <em>Kepribadian Adaptif (Mask)</em> adalah penyesuaian terhadap tuntutan
@@ -733,36 +739,36 @@ export function AnalysisTab({
         </div>
       </section>
 
-      {/* 3. PETA CIRCUMPLEX DISC & INTERAKSI PEOPLE */}
-      <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between">
+      {/* 3. PETA CIRCUMPLEX DISC & INTERAKSI PEOPLE (HALAMAN 2) */}
+      <section className="print-page-break-before print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
               Peta Circumplex &amp; Dinamika Tim
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 print:text-[10px]">
               Posisi pada 4 kuadran DISC, 3 prioritas perilaku utama, dan gaya kolaborasi dengan
               orang lain.
             </p>
           </div>
-          <span className="font-mono text-xs font-semibold text-slate-700 shrink-0">
+          <span className="font-mono text-xs font-semibold text-slate-700 print:text-[10.5px] shrink-0">
             {circumplex.naturalPoint.quadrantLabel} ·{' '}
             {circumplex.naturalPoint.primaryPriority.label}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:items-center">
+        <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-center print:gap-5 print:p-4">
           {/* Left: Clean Circumplex Wheel */}
-          <div className="flex flex-col items-center lg:col-span-5">
+          <div className="flex flex-col items-center lg:col-span-5 print:col-span-5">
             <DiscCircumplexChart
               mode="personal"
               naturalPoint={circumplex.naturalPoint}
               adaptivePoint={circumplex.adaptivePoint}
               showAdaptiveDot={!isLegacyLikert}
               highlightedPriorityKeys={circumplex.topPriorities.map((p) => p.key)}
-              sizeClassName="w-full max-w-[300px]"
+              sizeClassName="w-full max-w-[300px] print:max-w-[235px]"
             />
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-600">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-600 print:mt-2 print:text-[10px]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-3 w-3 rounded-full border-2 border-white bg-slate-900 ring-1 ring-slate-900" />
                 <span>Aktual / Mirror (G3)</span>
@@ -777,56 +783,63 @@ export function AnalysisTab({
           </div>
 
           {/* Right: Top 3 Priorities + People & Leadership Summary */}
-          <div className="space-y-5 lg:col-span-7">
+          <div className="space-y-5 lg:col-span-7 print:col-span-7 print:space-y-3">
             <div>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
                 3 Prioritas Perilaku Utama pada Roda DISC
               </p>
-              <ol className="mt-2.5 divide-y divide-slate-100">
+              <ol className="mt-2.5 divide-y divide-slate-100 print:mt-1.5">
                 {circumplex.topPriorities.map((priority, idx) => (
-                  <li key={priority.key} className="flex items-baseline gap-3 py-2 first:pt-0 last:pb-0">
-                    <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
+                  <li
+                    key={priority.key}
+                    className="flex items-baseline gap-3 py-2 first:pt-0 last:pb-0 print:py-1.5"
+                  >
+                    <span className="font-mono text-xs font-bold text-slate-400 tabular-nums print:text-[10px]">
                       0{idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <span className="text-xs font-bold text-slate-900">{priority.label}</span>
+                      <span className="text-xs font-bold text-slate-900 print:text-[11px]">
+                        {priority.label}
+                      </span>
                       <span className="mx-1.5 text-slate-300">·</span>
-                      <span className="text-xs font-medium text-slate-600">
+                      <span className="text-xs font-medium text-slate-600 print:text-[10.5px]">
                         {priority.indonesianLabel}
                       </span>
-                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 print:text-[10px] print:leading-snug">
                         {priority.description}
                       </p>
                     </div>
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-xs leading-relaxed text-slate-500">
+              <p className="mt-3 text-xs leading-relaxed text-slate-500 print:mt-2 print:text-[10px] print:leading-snug">
                 {circumplex.shiftSummary}
               </p>
             </div>
 
-            <div className="border-t border-slate-100 pt-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="border-t border-slate-100 pt-4 print:pt-2.5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2 print:gap-3">
                 <div>
-                  <p className="text-xs text-slate-500">Peran Tim Optimal</p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900">
+                  <p className="text-xs text-slate-500 print:text-[10px]">Peran Tim Optimal</p>
+                  <p className="mt-0.5 text-sm font-semibold text-slate-900 print:text-xs">
                     {peopleProfile.teamRole}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Gaya Memimpin &amp; Kolaborasi</p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900">
+                  <p className="text-xs text-slate-500 print:text-[10px]">
+                    Gaya Memimpin &amp; Kolaborasi
+                  </p>
+                  <p className="mt-0.5 text-sm font-semibold text-slate-900 print:text-xs">
                     {peopleProfile.leadershipStyle}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-3.5">
-                <p className="text-xs font-semibold text-slate-500">
+              <div className="mt-3.5 print:mt-2">
+                <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
                   Kelebihan Utama terhadap People
                 </p>
-                <ul className="mt-1.5 space-y-1.5 text-xs leading-relaxed text-slate-700">
+                <ul className="mt-1.5 space-y-1.5 text-xs leading-relaxed text-slate-700 print:mt-1 print:space-y-1 print:text-[10px] print:leading-snug">
                   {peopleProfile.peopleStrengths.slice(0, 3).map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
@@ -840,39 +853,43 @@ export function AnalysisTab({
         </div>
       </section>
 
-      {/* 4. KEKUATAN, KOMUNIKASI & AREA PENGEMBANGAN */}
+      {/* 4. KEKUATAN, KOMUNIKASI & AREA PENGEMBANGAN (HALAMAN 2) */}
       <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
-        <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-          <div className="p-6">
-            <h2 className="text-sm font-bold text-slate-900">01. Kekuatan Utama</h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
+          <div className="p-6 print:p-3.5">
+            <h2 className="text-sm font-bold text-slate-900 print:text-xs">01. Kekuatan Utama</h2>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-2 print:space-y-1.5 print:text-[10.5px] print:leading-snug">
               {insight.strengths.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-emerald-600" />
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-emerald-600 print:mt-1.5" />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="p-6">
-            <h2 className="text-sm font-bold text-slate-900">02. Gaya Komunikasi Efektif</h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+          <div className="p-6 print:p-3.5">
+            <h2 className="text-sm font-bold text-slate-900 print:text-xs">
+              02. Gaya Komunikasi Efektif
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-2 print:space-y-1.5 print:text-[10.5px] print:leading-snug">
               {insight.communication.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-indigo-600" />
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-indigo-600 print:mt-1.5" />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="p-6">
-            <h2 className="text-sm font-bold text-slate-900">03. Area Pengembangan (Blind Spots)</h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+          <div className="p-6 print:p-3.5">
+            <h2 className="text-sm font-bold text-slate-900 print:text-xs">
+              03. Area Pengembangan (Blind Spots)
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-2 print:space-y-1.5 print:text-[10.5px] print:leading-snug">
               {insight.blindSpots.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-600 print:mt-1.5" />
                   <span>{point}</span>
                 </li>
               ))}
@@ -881,19 +898,19 @@ export function AnalysisTab({
         </div>
       </section>
 
-      {/* 5. KESESUAIAN JABATAN SAAT INI & PRIORITAS REKOMENDASI KARIER */}
-      <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between">
+      {/* 5. KESESUAIAN JABATAN SAAT INI & PRIORITAS REKOMENDASI KARIER (HALAMAN 3) */}
+      <section className="print-page-break-before print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
               Kesesuaian Jabatan &amp; Prioritas Rekomendasi Karier
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 print:text-[10px]">
               Evaluasi posisi jabatan saat ini dan urutan jabatan paling direkomendasikan sesuai
               profil DISC.
             </p>
           </div>
-          <span className="text-xs text-slate-500 shrink-0">
+          <span className="text-xs text-slate-500 print:text-[10.5px] shrink-0">
             Fungsi Utama:{' '}
             <strong className="font-semibold text-slate-900">
               {jobEvaluation.topFunctionPriority}
@@ -902,8 +919,8 @@ export function AnalysisTab({
         </div>
 
         {/* A. Evaluasi Posisi Saat Ini (Editable khusus Administrator) */}
-        <div className="border-b border-slate-100 px-6 py-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="border-b border-slate-100 px-6 py-5 print:px-4 print:py-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between print:flex-row print:items-start print:justify-between">
             <div className="flex flex-1 items-start gap-2.5 min-w-0">
               <div className="mt-0.5">{roleStatusVisual.icon}</div>
               <div className="flex-1 min-w-0">
@@ -1011,16 +1028,20 @@ export function AnalysisTab({
             </div>
           )}
 
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 print:mt-2.5 print:grid-cols-2 print:gap-4">
             <div>
-              <p className="text-xs font-semibold text-slate-500">Evaluasi Kesesuaian</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+              <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
+                Evaluasi Kesesuaian
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-0.5 print:text-[10.5px] print:leading-snug">
                 {jobEvaluation.currentRoleVerdict}
               </p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">Rekomendasi Tindak Lanjut</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+              <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
+                Rekomendasi Tindak Lanjut
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-0.5 print:text-[10.5px] print:leading-snug">
                 {jobEvaluation.currentRoleActionRecommendation}
               </p>
             </div>
@@ -1028,20 +1049,20 @@ export function AnalysisTab({
         </div>
 
         {/* B. Prioritas Rekomendasi Jabatan 1, 2, 3 (Diberi Highlight Jelas) */}
-        <div className="border-b border-slate-100 p-6">
+        <div className="border-b border-slate-100 p-6 print:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Award className="h-4 w-4 text-amber-600" />
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-800">
+              <Award className="h-4 w-4 text-amber-600 print:h-3.5 print:w-3.5" />
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-800 print:text-[10.5px]">
                 Rekomendasi Jabatan Prioritas
               </p>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 print:text-[10px]">
               Diurutkan otomatis berdasarkan kecocokan profil DISC
             </span>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 md:grid-cols-3">
+          <div className="mt-3.5 grid grid-cols-1 gap-3.5 md:grid-cols-3 print:mt-2.5 print:grid-cols-3 print:gap-2.5">
             {jobEvaluation.prioritizedRoles.map((item) => {
               const cardTheme =
                 item.rank === 1
@@ -1071,37 +1092,39 @@ export function AnalysisTab({
               return (
                 <div
                   key={`${item.rank}-${item.title}`}
-                  className={`flex flex-col justify-between rounded-xl border p-4 sm:p-5 ${cardTheme.surface}`}
+                  className={`flex flex-col justify-between rounded-xl border p-4 sm:p-5 print:p-3 ${cardTheme.surface}`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wide ${cardTheme.rankLabel}`}
+                        className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wide print:px-1.5 print:text-[9px] ${cardTheme.rankLabel}`}
                       >
                         {item.rank === 1
                           ? 'Prioritas 1 · Paling Direkomendasikan'
                           : `Prioritas ${item.rank}`}
                       </span>
                       <span
-                        className={`font-mono text-sm font-extrabold tabular-nums ${cardTheme.score}`}
+                        className={`font-mono text-sm font-extrabold tabular-nums print:text-xs ${cardTheme.score}`}
                       >
                         {item.matchScore}%
                       </span>
                     </div>
 
-                    <p className={`mt-2.5 text-sm font-bold leading-snug ${cardTheme.title}`}>
+                    <p className={`mt-2.5 text-sm font-bold leading-snug print:mt-1.5 print:text-xs ${cardTheme.title}`}>
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-xs font-medium text-slate-600">{item.level}</p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-600 print:text-[10px]">
+                      {item.level}
+                    </p>
 
-                    <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/80">
+                    <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/80 print:mt-1.5">
                       <div
                         className={`h-full rounded-full ${cardTheme.bar}`}
                         style={{ width: `${item.matchScore}%` }}
                       />
                     </div>
 
-                    <p className="mt-2.5 text-xs leading-relaxed text-slate-700">
+                    <p className="mt-2.5 text-xs leading-relaxed text-slate-700 print:mt-1.5 print:text-[10px] print:leading-snug">
                       {item.rationale}
                     </p>
                   </div>
@@ -1112,17 +1135,17 @@ export function AnalysisTab({
         </div>
 
         {/* C. Bidang Profesi Relevan & Daftar Level Jabatan dengan Highlight Prioritas */}
-        <div className="px-6 py-5">
-          <p className="text-xs text-slate-500">
+        <div className="px-6 py-5 print:px-4 print:py-3">
+          <p className="text-xs text-slate-500 print:text-[10px]">
             <span className="font-semibold text-slate-700">Bidang Relevan: </span>
             {displayedProfessions.join(' · ')}
           </p>
 
-          <div className="mt-4 grid grid-cols-1 gap-5 border-t border-slate-100 pt-4 md:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-5 border-t border-slate-100 pt-4 md:grid-cols-3 print:mt-2.5 print:grid-cols-3 print:gap-3 print:pt-2.5">
             {effectiveJobLevels.map((tier) => (
               <div key={tier.level}>
-                <p className="text-xs font-bold text-slate-900">{tier.level}</p>
-                <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
+                <p className="text-xs font-bold text-slate-900 print:text-[10.5px]">{tier.level}</p>
+                <ul className="mt-2 space-y-1.5 text-xs text-slate-600 print:mt-1.5 print:space-y-1 print:text-[10px]">
                   {tier.titles.map((title) => {
                     const priorityMatch = priorityRankByTitle.get(title);
                     const rowHighlightClass =
@@ -1177,8 +1200,12 @@ export function AnalysisTab({
         </div>
       </section>
 
-      {/* 6. DETAIL DATA SKOR & GRAFIK PENDUKUNG (COLLAPSIBLE TO KEEP MAIN VIEW MINIMALIST) */}
-      <section className="rounded-xl border border-slate-200 bg-white">
+      {/* 6. DETAIL DATA SKOR & GRAFIK PENDUKUNG (COLLAPSIBLE — HANYA DICETAK BILA DIBUKA) */}
+      <section
+        className={`rounded-xl border border-slate-200 bg-white ${
+          showTechnicalDetails ? 'print-page-break-before' : 'print:hidden'
+        }`}
+      >
         <button
           type="button"
           onClick={() => setShowTechnicalDetails((prev) => !prev)}
@@ -1204,14 +1231,14 @@ export function AnalysisTab({
         </button>
 
         {showTechnicalDetails && (
-          <div className="space-y-6 border-t border-slate-100 p-6">
+          <div className="space-y-6 border-t border-slate-100 p-6 print:space-y-4 print:border-t-0 print:p-4">
             {/* Compact MMI Tally Table */}
             <div className="print-break-inside-avoid">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 print:text-[10.5px]">
                 Tabel Skor MMI FORM A (MOST · LEAST · CHANGE)
               </h3>
-              <div className="mt-2.5 overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+              <div className="print-overflow-visible mt-2.5 overflow-x-auto rounded-lg border border-slate-200">
+                <table className="print-table-fit w-full min-w-[540px] border-collapse text-left text-xs print:text-[10.5px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
                       <th className="px-4 py-2.5 font-semibold">Kategori</th>
@@ -1307,12 +1334,12 @@ export function AnalysisTab({
             </div>
 
             {/* Psychometric Validity & Dynamic Highlights */}
-            <div className="print-break-inside-avoid grid grid-cols-1 gap-6 border-t border-slate-100 pt-5 md:grid-cols-2">
+            <div className="print-break-inside-avoid grid grid-cols-1 gap-6 border-t border-slate-100 pt-5 md:grid-cols-2 print:grid-cols-2 print:gap-4 print:pt-3.5">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 print:text-[10.5px]">
                   Catatan Audit Validitas ({validity.status} · {validity.confidenceScore}%)
                 </h3>
-                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-600">
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-600 print:text-[10.5px] print:leading-snug">
                   {validity.notes.map((note, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
@@ -1323,10 +1350,10 @@ export function AnalysisTab({
               </div>
 
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 print:text-[10.5px]">
                   Sorotan Skor &amp; Motivator Kerja Tim
                 </h3>
-                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-600">
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-600 print:text-[10.5px] print:leading-snug">
                   {peopleOrientation.dynamicPeopleHighlights.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
@@ -1344,15 +1371,15 @@ export function AnalysisTab({
             </div>
 
             {/* Complementary Comparative Charts */}
-            <div className="print-break-inside-avoid grid grid-cols-1 gap-6 border-t border-slate-100 pt-5 lg:grid-cols-2">
+            <div className="print-break-inside-avoid grid grid-cols-1 gap-6 border-t border-slate-100 pt-5 lg:grid-cols-2 print:grid-cols-2 print:gap-4 print:pt-3.5">
               <div>
-                <div className="mb-3 flex items-baseline justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <div className="mb-3 flex items-baseline justify-between print:mb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 print:text-[10.5px]">
                     Skor Selisih (CHANGE = M − L)
                   </h3>
                   <span className="font-mono text-[11px] text-slate-400">Garis Tengah = 0</span>
                 </div>
-                <div className="h-56 w-full">
+                <div className="h-56 w-full print:h-44">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={changeBarData}
@@ -1418,7 +1445,7 @@ export function AnalysisTab({
                     </span>
                   </div>
                 </div>
-                <div className="h-56 w-full">
+                <div className="h-56 w-full print:h-44">
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart cx="50%" cy="50%" outerRadius="72%" data={radarData}>
                       <PolarGrid stroke="#E2E8F0" />
@@ -1475,7 +1502,7 @@ export function AnalysisTab({
       </section>
 
       {/* Quiet Footer Metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500 print:pt-1 print:text-[10px]">
         <span>
           MMI FORM A (24 Kotak M/L) · Tercatat {formatTimestamp(record.timestamp)}
         </span>

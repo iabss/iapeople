@@ -941,7 +941,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="print-root-reset min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       {/* Top Navigation Bar (Strict 3-Zone Contract: Brand — 4 Single-Line Tabs — 1 Primary Action) */}
       <header className="no-print sticky top-0 z-40 border-b border-slate-800 bg-slate-900 text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
