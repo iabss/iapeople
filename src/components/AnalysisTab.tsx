@@ -509,7 +509,7 @@ export function AnalysisTab({
   const changeSum = metrics.change.D + metrics.change.I + metrics.change.S + metrics.change.C;
 
   return (
-    <div className="space-y-6 print:space-y-3.5">
+    <div className="space-y-6 print:space-y-2.5">
       {/* Top Toolbar (Hidden in Print) */}
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
@@ -838,41 +838,41 @@ export function AnalysisTab({
 
       {/* 3. PETA CIRCUMPLEX DISC & INTERAKSI PEOPLE (HALAMAN 2) */}
       <section className="print-page-break-before print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2">
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-[13px]">
               Peta Circumplex &amp; Dinamika Tim
             </h2>
-            <p className="text-xs text-slate-500 print:text-[10px]">
+            <p className="text-xs text-slate-500 print:text-[9.5px]">
               Posisi pada 4 kuadran DISC, 3 prioritas perilaku utama, dan gaya kolaborasi dengan
               orang lain.
             </p>
           </div>
-          <span className="font-mono text-xs font-semibold text-slate-700 print:text-[10.5px] shrink-0">
+          <span className="font-mono text-xs font-semibold text-slate-700 print:text-[10px] shrink-0">
             {circumplex.naturalPoint.quadrantLabel} ·{' '}
             {circumplex.naturalPoint.primaryPriority.label}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-center print:gap-5 print:p-4">
+        <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-center print:gap-4 print:p-3">
           {/* Left: Clean Circumplex Wheel */}
-          <div className="flex flex-col items-center lg:col-span-5 print:col-span-5">
+          <div className="flex flex-col items-center lg:col-span-5 print:col-span-4">
             <DiscCircumplexChart
               mode="personal"
               naturalPoint={circumplex.naturalPoint}
               adaptivePoint={circumplex.adaptivePoint}
               showAdaptiveDot={!isLegacyLikert}
               highlightedPriorityKeys={circumplex.topPriorities.map((p) => p.key)}
-              sizeClassName="w-full max-w-[300px] print:max-w-[235px]"
+              sizeClassName="w-full max-w-[300px] print:max-w-[195px]"
             />
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-600 print:mt-2 print:text-[10px]">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-600 print:mt-1.5 print:gap-x-3 print:text-[9px]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-full border-2 border-white bg-slate-900 ring-1 ring-slate-900" />
+                <span className="inline-block h-3 w-3 rounded-full border-2 border-white bg-slate-900 ring-1 ring-slate-900 print:h-2.5 print:w-2.5" />
                 <span>Aktual / Mirror (G3)</span>
               </span>
               {!isLegacyLikert && (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-3 w-3 rounded-full border-2 border-slate-900 bg-white" />
+                  <span className="inline-block h-3 w-3 rounded-full border-2 border-slate-900 bg-white print:h-2.5 print:w-2.5" />
                   <span>Adaptif / Mask (G1)</span>
                 </span>
               )}
@@ -880,66 +880,66 @@ export function AnalysisTab({
           </div>
 
           {/* Right: Top 3 Priorities + People & Leadership Summary */}
-          <div className="space-y-5 lg:col-span-7 print:col-span-7 print:space-y-3">
+          <div className="space-y-5 lg:col-span-7 print:col-span-8 print:space-y-2">
             <div>
-              <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
+              <p className="text-xs font-semibold text-slate-500 print:text-[9.5px]">
                 3 Prioritas Perilaku Utama pada Roda DISC
               </p>
-              <ol className="mt-2.5 divide-y divide-slate-100 print:mt-1.5">
+              <ol className="mt-2.5 divide-y divide-slate-100 print:mt-1">
                 {circumplex.topPriorities.map((priority, idx) => (
                   <li
                     key={priority.key}
-                    className="flex items-baseline gap-3 py-2 first:pt-0 last:pb-0 print:py-1.5"
+                    className="flex items-baseline gap-3 py-2 first:pt-0 last:pb-0 print:gap-2 print:py-1"
                   >
-                    <span className="font-mono text-xs font-bold text-slate-400 tabular-nums print:text-[10px]">
+                    <span className="font-mono text-xs font-bold text-slate-400 tabular-nums print:text-[9.5px]">
                       0{idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <span className="text-xs font-bold text-slate-900 print:text-[11px]">
+                      <span className="text-xs font-bold text-slate-900 print:text-[10px]">
                         {priority.label}
                       </span>
                       <span className="mx-1.5 text-slate-300">·</span>
-                      <span className="text-xs font-medium text-slate-600 print:text-[10.5px]">
+                      <span className="text-xs font-medium text-slate-600 print:text-[9.5px]">
                         {priority.indonesianLabel}
                       </span>
-                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 print:text-[10px] print:leading-snug">
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 print:mt-0 print:text-[9.5px] print:leading-tight">
                         {priority.description}
                       </p>
                     </div>
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-xs leading-relaxed text-slate-500 print:mt-2 print:text-[10px] print:leading-snug">
+              <p className="mt-3 text-xs leading-relaxed text-slate-500 print:mt-1.5 print:text-[9.5px] print:leading-tight">
                 {circumplex.shiftSummary}
               </p>
             </div>
 
-            <div className="border-t border-slate-100 pt-4 print:pt-2.5">
+            <div className="border-t border-slate-100 pt-4 print:pt-2">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2 print:gap-3">
                 <div>
-                  <p className="text-xs text-slate-500 print:text-[10px]">Peran Tim Optimal</p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900 print:text-xs">
+                  <p className="text-xs text-slate-500 print:text-[9px]">Peran Tim Optimal</p>
+                  <p className="mt-0.5 text-sm font-semibold text-slate-900 print:text-[10.5px]">
                     {peopleProfile.teamRole}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 print:text-[10px]">
+                  <p className="text-xs text-slate-500 print:text-[9px]">
                     Gaya Memimpin &amp; Kolaborasi
                   </p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900 print:text-xs">
+                  <p className="mt-0.5 text-sm font-semibold text-slate-900 print:text-[10.5px]">
                     {peopleProfile.leadershipStyle}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-3.5 print:mt-2">
-                <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
+              <div className="mt-3.5 print:mt-1.5">
+                <p className="text-xs font-semibold text-slate-500 print:text-[9px]">
                   Kelebihan Utama terhadap People
                 </p>
-                <ul className="mt-1.5 space-y-1.5 text-xs leading-relaxed text-slate-700 print:mt-1 print:space-y-1 print:text-[10px] print:leading-snug">
+                <ul className="mt-1.5 space-y-1.5 text-xs leading-relaxed text-slate-700 print:mt-0.5 print:space-y-0.5 print:text-[9.5px] print:leading-tight">
                   {peopleProfile.peopleStrengths.slice(0, 3).map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400 print:mt-1" />
                       <span>{point}</span>
                     </li>
                   ))}
@@ -952,17 +952,17 @@ export function AnalysisTab({
 
       {/* 3B. KEPEMIMPINAN: FAKTOR MANUSIA, TEKNIS & PROSES (HALAMAN 2) */}
       <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2">
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-[13px]">
               Kepemimpinan · Faktor Manusia, Teknis &amp; Proses
             </h2>
-            <p className="text-xs text-slate-500 print:text-[10px]">
+            <p className="text-xs text-slate-500 print:text-[9.5px]">
               Keseimbangan kapasitas kepemimpinan pada 3 faktor utama: 1. Manusia (I+S), 2. Teknis
               (C+D), dan 3. Proses (S+C).
             </p>
           </div>
-          <span className="font-mono text-xs font-semibold text-indigo-700 print:text-[10.5px]">
+          <span className="font-mono text-xs font-semibold text-indigo-700 print:text-[10px]">
             {leadershipFactors.leadershipStyle}
           </span>
         </div>
@@ -973,28 +973,28 @@ export function AnalysisTab({
             return (
               <div
                 key={factor.key}
-                className={`p-5 print:p-3 ${isDominant ? 'bg-slate-50/70' : 'bg-white'}`}
+                className={`p-5 print:p-2.5 ${isDominant ? 'bg-slate-50/70' : 'bg-white'}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-medium text-slate-500 print:text-[9.5px]">
+                    <p className="text-[11px] font-medium text-slate-500 print:text-[9px]">
                       {factor.order}. Faktor {factor.label} · Basis {factor.basisDimensions}
                     </p>
-                    <div className="mt-1 flex items-baseline gap-2">
+                    <div className="mt-1 flex items-baseline gap-2 print:mt-0.5">
                       <span
-                        className="font-mono text-2xl font-bold tabular-nums print:text-lg"
+                        className="font-mono text-2xl font-bold tabular-nums print:text-base"
                         style={{ color: factor.colorHex }}
                       >
                         {factor.score}%
                       </span>
-                      <span className="text-xs font-semibold text-slate-700 print:text-[10px]">
+                      <span className="text-xs font-semibold text-slate-700 print:text-[9.5px]">
                         {factor.level}
                       </span>
                     </div>
                   </div>
                   {isDominant && (
                     <span
-                      className="font-mono text-[10px] font-bold uppercase tracking-wider print:text-[9px]"
+                      className="font-mono text-[10px] font-bold uppercase tracking-wider print:text-[8.5px]"
                       style={{ color: factor.colorHex }}
                     >
                       Terkuat
@@ -1003,7 +1003,7 @@ export function AnalysisTab({
                 </div>
 
                 {/* Print-safe proportional horizontal bar */}
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-2 print:h-1.5">
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1.5 print:h-1">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -1013,7 +1013,7 @@ export function AnalysisTab({
                   />
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-slate-600 print:mt-2 print:text-[10px] print:leading-snug">
+                <p className="mt-3 text-xs leading-relaxed text-slate-600 print:mt-1.5 print:text-[9.5px] print:leading-tight">
                   {factor.summary}
                 </p>
               </div>
@@ -1021,7 +1021,7 @@ export function AnalysisTab({
           })}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 px-6 py-3.5 text-xs leading-relaxed text-slate-700 sm:grid-cols-2 sm:gap-6 print:grid-cols-2 print:gap-4 print:px-4 print:py-2.5 print:text-[10px] print:leading-snug">
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 px-6 py-3.5 text-xs leading-relaxed text-slate-700 sm:grid-cols-2 sm:gap-6 print:grid-cols-2 print:gap-4 print:px-4 print:py-2 print:text-[9.5px] print:leading-tight">
           <p>
             <strong className="text-slate-900">Kesimpulan Kepemimpinan:</strong>{' '}
             {leadershipFactors.synthesis}
@@ -1036,40 +1036,40 @@ export function AnalysisTab({
       {/* 4. KEKUATAN, KOMUNIKASI & AREA PENGEMBANGAN (HALAMAN 2) */}
       <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
         <div className="grid grid-cols-1 divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
-          <div className="p-6 print:p-3.5">
-            <h2 className="text-sm font-bold text-slate-900 print:text-xs">01. Kekuatan Utama</h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-2 print:space-y-1.5 print:text-[10.5px] print:leading-snug">
+          <div className="p-6 print:p-3">
+            <h2 className="text-sm font-bold text-slate-900 print:text-[11px]">01. Kekuatan Utama</h2>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-1.5 print:space-y-1 print:text-[9.5px] print:leading-tight">
               {insight.strengths.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-emerald-600 print:mt-1.5" />
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-emerald-600 print:mt-1" />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="p-6 print:p-3.5">
-            <h2 className="text-sm font-bold text-slate-900 print:text-xs">
+          <div className="p-6 print:p-3">
+            <h2 className="text-sm font-bold text-slate-900 print:text-[11px]">
               02. Gaya Komunikasi Efektif
             </h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-2 print:space-y-1.5 print:text-[10.5px] print:leading-snug">
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-1.5 print:space-y-1 print:text-[9.5px] print:leading-tight">
               {insight.communication.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-indigo-600 print:mt-1.5" />
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-indigo-600 print:mt-1" />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="p-6 print:p-3.5">
-            <h2 className="text-sm font-bold text-slate-900 print:text-xs">
+          <div className="p-6 print:p-3">
+            <h2 className="text-sm font-bold text-slate-900 print:text-[11px]">
               03. Area Pengembangan (Blind Spots)
             </h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-2 print:space-y-1.5 print:text-[10.5px] print:leading-snug">
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 sm:text-[13px] print:mt-1.5 print:space-y-1 print:text-[9.5px] print:leading-tight">
               {insight.blindSpots.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-600 print:mt-1.5" />
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-600 print:mt-1" />
                   <span>{point}</span>
                 </li>
               ))}

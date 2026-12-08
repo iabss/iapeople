@@ -612,7 +612,7 @@ export function DatabaseTab({
   }
 
   return (
-    <div className="space-y-6 print:space-y-3.5">
+    <div className="space-y-6 print:space-y-2.5">
       {/* Print-Only Header */}
       <div className="hidden print:flex items-baseline justify-between border-b border-slate-300 pb-2">
         <div>
@@ -1135,20 +1135,20 @@ export function DatabaseTab({
         {/* Admin-Only: Circumplex Distribution Map & 4-Quadrant / 8-Priority Breakdown */}
         {cloudStatus.isAdmin && teamCircumplex.total > 0 && (
           <div className="border-t border-slate-100">
-            <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-center print:gap-5 print:p-4">
-              <div className="flex flex-col items-center lg:col-span-5 print:col-span-5">
+            <div className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-center print:gap-4 print:p-3">
+              <div className="flex flex-col items-center lg:col-span-5 print:col-span-4">
                 <DiscCircumplexChart
                   mode="team"
                   teamEntries={teamCircumplex.entries}
                   onSelectParticipant={onViewDetail}
-                  sizeClassName="w-full max-w-[320px] print:max-w-[235px]"
+                  sizeClassName="w-full max-w-[320px] print:max-w-[205px]"
                 />
                 <p className="no-print mt-2.5 text-center text-[11px] text-slate-500">
                   Klik titik peserta pada roda untuk membuka Laporan Personal.
                 </p>
               </div>
 
-              <div className="space-y-5 lg:col-span-7 print:col-span-7 print:space-y-3">
+              <div className="space-y-5 lg:col-span-7 print:col-span-8 print:space-y-2">
                 {/* 4-Quadrant Hairline Progress List */}
                 <div>
                   <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
@@ -1331,13 +1331,9 @@ export function DatabaseTab({
         )}
       </section>
 
-      {/* 3. DAFTAR LAPORAN PESERTA (HALAMAN 2+) */}
-      <section
-        className={`print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white ${
-          cloudStatus.isAdmin && teamCircumplex.total > 0 ? 'print-page-break-before' : ''
-        }`}
-      >
-        <div className="hidden print:flex items-baseline justify-between border-b border-slate-200 px-3 py-2">
+      {/* 3. DAFTAR LAPORAN PESERTA (MENGALIR RAPI DARI HALAMAN 1 KE HALAMAN BERIKUTNYA) */}
+      <section className="print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="print-avoid-break-after hidden print:flex items-baseline justify-between border-b border-slate-200 px-3 py-1.5">
           <h3 className="text-xs font-bold text-slate-900">
             Daftar Laporan Peserta ({filteredRecords.length} dari {records.length})
           </h3>

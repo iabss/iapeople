@@ -433,7 +433,7 @@ export function ComparisonTab({
   }
 
   return (
-    <div className="space-y-6 print:space-y-3.5">
+    <div className="space-y-6 print:space-y-2.5">
       {/* Top Executive Header */}
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -762,14 +762,14 @@ export function ComparisonTab({
           <section className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white">
             {/* Compact 4-Metric Compatibility Strip */}
             <div className="grid grid-cols-2 divide-y divide-slate-100 border-b border-slate-100 sm:grid-cols-4 sm:divide-x sm:divide-y-0 print:grid-cols-4 print:divide-x print:divide-y-0">
-              <div className="px-5 py-4 print:px-3.5 print:py-2.5">
-                <p className="text-xs text-slate-500 print:text-[10px]">Kompatibilitas Tim</p>
+              <div className="px-5 py-4 print:px-3 print:py-2">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">Kompatibilitas Tim</p>
                 <div className="mt-1 flex items-baseline gap-2 print:mt-0.5">
-                  <span className="font-mono text-2xl font-bold tabular-nums text-slate-900 print:text-lg">
+                  <span className="font-mono text-2xl font-bold tabular-nums text-slate-900 print:text-base">
                     {report.compatibilityScore}%
                   </span>
                   <span
-                    className={`truncate text-xs font-semibold print:text-[10px] ${
+                    className={`truncate text-xs font-semibold print:text-[9.5px] ${
                       report.compatibilityScore >= 82
                         ? 'text-emerald-700'
                         : report.compatibilityScore >= 70
@@ -782,69 +782,69 @@ export function ComparisonTab({
                 </div>
               </div>
 
-              <div className="px-5 py-4 print:px-3.5 print:py-2.5">
-                <p className="text-xs text-slate-500 print:text-[10px]">Cakupan Kuadran</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-lg">
+              <div className="px-5 py-4 print:px-3 print:py-2">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">Cakupan Kuadran</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-base">
                   {report.compatibilityBreakdown.coverageScore}%
                 </p>
               </div>
 
-              <div className="px-5 py-4 print:px-3.5 print:py-2.5">
-                <p className="text-xs text-slate-500 print:text-[10px]">Sinergi vs Gesekan</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-lg">
+              <div className="px-5 py-4 print:px-3 print:py-2">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">Sinergi vs Gesekan</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-base">
                   {report.compatibilityBreakdown.synergyScore}%
                 </p>
               </div>
 
-              <div className="px-5 py-4 print:px-3.5 print:py-2.5">
-                <p className="text-xs text-slate-500 print:text-[10px]">Keselarasan Pimpinan</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-lg">
+              <div className="px-5 py-4 print:px-3 print:py-2">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">Keselarasan Pimpinan</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 print:mt-0.5 print:text-base">
                   {report.compatibilityBreakdown.alignmentScore}%
                 </p>
               </div>
             </div>
 
             {/* Multi-Dot DiSC Map + Legend + Spread + Blindspot */}
-            <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-start print:gap-5 print:p-4">
-              <div className="flex flex-col items-center lg:col-span-5 print:col-span-5">
+            <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:items-center print:grid-cols-12 print:items-start print:gap-4 print:p-3">
+              <div className="flex flex-col items-center lg:col-span-5 print:col-span-4">
                 <DiscCircumplexChart
                   mode="comparison"
                   comparisonEntries={report.allEntries}
                   onSelectParticipant={onViewDetail}
-                  sizeClassName="w-full max-w-[330px] print:max-w-[240px]"
+                  sizeClassName="w-full max-w-[330px] print:max-w-[205px]"
                 />
-                <p className="mt-2.5 text-center text-[11px] text-slate-500 print:mt-1.5 print:text-[9.5px]">
+                <p className="mt-2.5 text-center text-[11px] text-slate-500 print:mt-1 print:text-[9px]">
                   Titik hitam = <strong>Pimpinan</strong> · A1..A{report.members.length} ={' '}
                   <strong>Anggota</strong>.
                 </p>
               </div>
 
-              <div className="space-y-5 lg:col-span-7 print:col-span-7 print:space-y-3">
+              <div className="space-y-5 lg:col-span-7 print:col-span-8 print:space-y-2">
                 {/* Compact Legend */}
                 <div>
-                  <p className="text-xs font-semibold text-slate-500 print:text-[10px]">
+                  <p className="text-xs font-semibold text-slate-500 print:text-[9.5px]">
                     Formasi Responden ({report.allEntries.length} orang)
                   </p>
-                  <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 print:mt-1.5 print:grid-cols-2 print:gap-x-3 print:gap-y-1">
+                  <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 print:mt-1 print:grid-cols-2 print:gap-x-3 print:gap-y-0.5">
                     {report.allEntries.map((entry) => (
                       <button
                         key={entry.record.id}
                         type="button"
                         onClick={() => onViewDetail(entry.record.id)}
-                        className="flex items-center justify-between gap-2 border-b border-slate-100 py-1.5 text-left transition-colors hover:text-indigo-700 print:py-1"
+                        className="flex items-center justify-between gap-2 border-b border-slate-100 py-1.5 text-left transition-colors hover:text-indigo-700 print:py-0.5"
                       >
-                        <span className="flex items-center gap-2 min-w-0">
+                        <span className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className="inline-flex h-5 min-w-[28px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[24px] print:text-[9px]"
+                            className="inline-flex h-5 min-w-[28px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[8.5px]"
                             style={{ backgroundColor: entry.colorHex }}
                           >
                             {entry.roleTag}
                           </span>
-                          <span className="truncate text-xs font-semibold text-slate-900 print:text-[10.5px]">
+                          <span className="truncate text-xs font-semibold text-slate-900 print:whitespace-normal print:overflow-visible print:text-[10px]">
                             {entry.record.participantName}
                           </span>
                         </span>
-                        <span className="font-mono text-xs text-slate-500 shrink-0 print:text-[9.5px]">
+                        <span className="font-mono text-xs text-slate-500 shrink-0 print:text-[9px]">
                           <strong className="text-slate-900">{entry.record.profileType}</strong> ·{' '}
                           {entry.point.primaryPriority.label}
                         </span>
@@ -919,52 +919,52 @@ export function ComparisonTab({
           </section>
 
           {/* 2B. KOMPARASI FAKTOR KEPEMIMPINAN: 1. MANUSIA · 2. TEKNIS · 3. PROSES */}
-          <section className="print-page-break-before print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="print-avoid-break-after flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+          <section className="print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="print-avoid-break-after flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2">
               <div>
-                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-[13px]">
                   Komparasi Faktor Kepemimpinan (1. Manusia · 2. Teknis · 3. Proses)
                 </h2>
-                <p className="text-xs text-slate-500 print:text-[10px]">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">
                   Perbandingan kapasitas kepemimpinan [Pimpinan] dan seluruh {report.members.length}{' '}
                   anggota pada tiga faktor utama kepemimpinan.
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums print:text-[10px]">
+              <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums print:text-[9.5px]">
                 {report.allEntries.length} Peserta Dibandingkan
               </span>
             </div>
 
             {/* 3-Factor Team Summary Strip */}
-            <div className="grid grid-cols-1 divide-y divide-slate-100 border-b border-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
+            <div className="print-break-inside-avoid grid grid-cols-1 divide-y divide-slate-100 border-b border-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 print:grid-cols-3 print:divide-x print:divide-y-0">
               {report.leadershipComparison.factorSummaries.map((factor) => {
                 const isTeamStrongest =
                   factor.key === report.leadershipComparison.dominantTeamFactor;
                 return (
                   <div
                     key={factor.key}
-                    className={`p-5 print:p-3 ${isTeamStrongest ? 'bg-slate-50/70' : 'bg-white'}`}
+                    className={`p-5 print:p-2.5 ${isTeamStrongest ? 'bg-slate-50/70' : 'bg-white'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[11px] font-semibold text-slate-500 print:text-[9.5px]">
+                        <p className="text-[11px] font-semibold text-slate-500 print:text-[9px]">
                           {factor.order}. Faktor {factor.label} · {factor.basisDimensions}
                         </p>
-                        <div className="mt-1 flex items-baseline gap-2">
+                        <div className="mt-1 flex items-baseline gap-2 print:mt-0.5">
                           <span
-                            className="font-mono text-2xl font-bold tabular-nums print:text-lg"
+                            className="font-mono text-2xl font-bold tabular-nums print:text-base"
                             style={{ color: factor.colorHex }}
                           >
                             {factor.teamAverage}%
                           </span>
-                          <span className="text-[11px] text-slate-500 print:text-[9.5px]">
+                          <span className="text-[11px] text-slate-500 print:text-[9px]">
                             Rata-rata Tim
                           </span>
                         </div>
                       </div>
                       {isTeamStrongest && (
                         <span
-                          className="font-mono text-[10px] font-bold uppercase tracking-wider print:text-[9px]"
+                          className="font-mono text-[10px] font-bold uppercase tracking-wider print:text-[8.5px]"
                           style={{ color: factor.colorHex }}
                         >
                           Unggul
@@ -973,7 +973,7 @@ export function ComparisonTab({
                     </div>
 
                     {/* Team average progress bar */}
-                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1.5">
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 print:mt-1 print:h-1">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -984,7 +984,7 @@ export function ComparisonTab({
                     </div>
 
                     {/* Leader vs Members & Top Holder */}
-                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5 text-[11px] print:mt-2 print:pt-1.5 print:text-[9.5px]">
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5 text-[11px] print:mt-1.5 print:pt-1.5 print:text-[9px]">
                       <div>
                         <p className="text-slate-500">Pimpinan</p>
                         <p className="font-mono font-bold text-slate-900 tabular-nums">
@@ -999,7 +999,7 @@ export function ComparisonTab({
                       </div>
                     </div>
 
-                    <p className="mt-2 text-[11px] text-slate-600 print:mt-1.5 print:text-[9.5px]">
+                    <p className="mt-2 text-[11px] text-slate-600 print:mt-1 print:text-[9px]">
                       <span className="font-semibold text-slate-800">Tertinggi:</span>{' '}
                       <span className="font-mono font-semibold text-slate-700">
                         [{factor.topHolder.roleTag}]
@@ -1012,7 +1012,7 @@ export function ComparisonTab({
                     </p>
 
                     {factor.gapAlert && (
-                      <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug text-amber-800 print:mt-1 print:text-[9px]">
+                      <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug text-amber-800 print:mt-1 print:text-[8.5px] print:leading-tight">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 print:h-3 print:w-3" />
                         <span>{factor.gapAlert}</span>
                       </p>
@@ -1024,17 +1024,17 @@ export function ComparisonTab({
 
             {/* Full N-Member Leadership Comparison Table */}
             <div className="print-overflow-visible overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+              <table className="print-table-fit w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[9px]">
-                    <th className="px-6 py-3 print:px-3 print:py-2">Anggota &amp; Profil</th>
-                    <th className="px-4 py-3 print:px-2.5 print:py-2">1. Manusia (I+S)</th>
-                    <th className="px-4 py-3 print:px-2.5 print:py-2">2. Teknis (C+D)</th>
-                    <th className="px-4 py-3 print:px-2.5 print:py-2">3. Proses (S+C)</th>
-                    <th className="px-6 py-3 print:px-3 print:py-2">Faktor Dominan</th>
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[8.5px]">
+                    <th className="px-6 py-3 print:px-3 print:py-1.5">Anggota &amp; Profil</th>
+                    <th className="px-4 py-3 print:px-2 print:py-1.5">1. Manusia (I+S)</th>
+                    <th className="px-4 py-3 print:px-2 print:py-1.5">2. Teknis (C+D)</th>
+                    <th className="px-4 py-3 print:px-2 print:py-1.5">3. Proses (S+C)</th>
+                    <th className="px-6 py-3 print:px-3 print:py-1.5">Faktor Dominan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs print:text-[10px]">
+                <tbody className="divide-y divide-slate-100 text-xs print:text-[9.5px]">
                   {report.leadershipComparison.memberRows.map((row) => {
                     const dominantMeta = report.leadershipComparison.factorSummaries.find(
                       (f) => f.key === row.dominantFactorKey
@@ -1046,7 +1046,7 @@ export function ComparisonTab({
                           row.isLeader ? 'bg-slate-50/50' : ''
                         }`}
                       >
-                        <td className="px-6 py-3 print:px-3 print:py-2">
+                        <td className="px-6 py-3 print:px-3 print:py-1.5">
                           <div className="flex items-center gap-2.5">
                             <span
                               className="inline-flex shrink-0 items-center justify-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-white print:px-1 print:text-[8.5px]"
@@ -1070,9 +1070,9 @@ export function ComparisonTab({
                         </td>
 
                         {/* 1. Manusia */}
-                        <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-14">
+                        <td className="px-4 py-3 print:px-2 print:py-1.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-12">
                               <div
                                 className="h-full rounded-full"
                                 style={{
@@ -1094,9 +1094,9 @@ export function ComparisonTab({
                         </td>
 
                         {/* 2. Teknis */}
-                        <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-14">
+                        <td className="px-4 py-3 print:px-2 print:py-1.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-12">
                               <div
                                 className="h-full rounded-full"
                                 style={{
@@ -1118,9 +1118,9 @@ export function ComparisonTab({
                         </td>
 
                         {/* 3. Proses */}
-                        <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-14">
+                        <td className="px-4 py-3 print:px-2 print:py-1.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100 print:w-12">
                               <div
                                 className="h-full rounded-full"
                                 style={{
@@ -1142,14 +1142,14 @@ export function ComparisonTab({
                         </td>
 
                         {/* Faktor Dominan */}
-                        <td className="px-6 py-3 print:px-3 print:py-2">
+                        <td className="px-6 py-3 print:px-3 print:py-1.5">
                           <p
                             className="font-semibold"
                             style={{ color: dominantMeta?.colorHex ?? '#0F172A' }}
                           >
                             {dominantMeta?.order}. {row.dominantFactorLabel}
                           </p>
-                          <p className="text-[11px] text-slate-500 print:text-[9px]">
+                          <p className="text-[11px] text-slate-500 print:text-[8.5px]">
                             {row.leadershipStyle}
                           </p>
                         </td>
@@ -1161,7 +1161,7 @@ export function ComparisonTab({
             </div>
 
             {/* 2-Column Dynamics Footer */}
-            <div className="print-break-inside-avoid grid grid-cols-1 gap-4 border-t border-slate-100 px-6 py-4 text-xs leading-relaxed text-slate-700 sm:grid-cols-2 sm:gap-6 print:grid-cols-2 print:gap-4 print:px-4 print:py-2.5 print:text-[10px] print:leading-snug">
+            <div className="print-break-inside-avoid grid grid-cols-1 gap-4 border-t border-slate-100 px-6 py-4 text-xs leading-relaxed text-slate-700 sm:grid-cols-2 sm:gap-6 print:grid-cols-2 print:gap-4 print:px-4 print:py-2 print:text-[9.5px] print:leading-snug">
               <div>
                 <p className="font-semibold text-slate-900">Dinamika Pimpinan vs. Anggota</p>
                 <p className="mt-1 text-slate-600 print:mt-0.5">
@@ -1349,34 +1349,34 @@ export function ComparisonTab({
 
           {/* 4. MATRIKS PEMBAGIAN PERAN TIM & PEMETAAN SELURUH ANGGOTA (HALAMAN 4) */}
           <section className="print-page-break-before print-overflow-visible overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="print-avoid-break-after flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2.5">
+            <div className="print-avoid-break-after flex flex-col gap-1 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-baseline sm:justify-between print:flex-row print:items-baseline print:justify-between print:px-4 print:py-2">
               <div>
-                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-[13px]">
                   Matriks Pembagian Peran Tim
                 </h2>
-                <p className="text-xs text-slate-500 print:text-[10px]">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">
                   Pemetaan otomatis pemegang peran utama, pendamping, dan kontributor pendukung
                   untuk seluruh {report.allEntries.length} anggota tim.
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold text-slate-700 print:text-[10px] shrink-0">
+              <span className="font-mono text-xs font-semibold text-slate-700 print:text-[9.5px] shrink-0">
                 {report.memberRoleAssignments.length}/{report.allEntries.length} Terpetakan
               </span>
             </div>
 
             {/* A. 4 Peran Kunci Tim (Utama · Pendamping · Pendukung Lainnya) */}
             <div className="print-overflow-visible overflow-x-auto">
-              <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[10px]">
+              <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[9.5px]">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[9px]">
-                    <th className="px-6 py-2.5 print:w-[22%] print:px-3 print:py-2">Peran Kunci</th>
-                    <th className="px-4 py-2.5 print:w-[20%] print:px-2.5 print:py-2">
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[8.5px]">
+                    <th className="px-6 py-2.5 print:w-[22%] print:px-3 print:py-1.5">Peran Kunci</th>
+                    <th className="px-4 py-2.5 print:w-[20%] print:px-2 print:py-1.5">
                       Pemegang Peran Utama
                     </th>
-                    <th className="px-4 py-2.5 print:w-[25%] print:px-2.5 print:py-2">
+                    <th className="px-4 py-2.5 print:w-[25%] print:px-2 print:py-1.5">
                       Pendamping &amp; Pendukung
                     </th>
-                    <th className="px-6 py-2.5 print:w-[33%] print:px-3 print:py-2">
+                    <th className="px-6 py-2.5 print:w-[33%] print:px-3 print:py-1.5">
                       Dasar Rekomendasi
                     </th>
                   </tr>
@@ -1384,27 +1384,27 @@ export function ComparisonTab({
                 <tbody className="divide-y divide-slate-100">
                   {report.roleMatrix.map((role) => (
                     <tr key={role.key} className="align-top hover:bg-slate-50/50">
-                      <td className="px-6 py-3.5 min-w-[200px] print:min-w-0 print:px-3 print:py-2">
-                        <p className="font-bold text-slate-900">{role.title}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-500 print:text-[9.5px]">
+                      <td className="px-6 py-3.5 min-w-[200px] print:min-w-0 print:px-3 print:py-1.5">
+                        <p className="font-bold text-slate-900 print:leading-tight">{role.title}</p>
+                        <p className="mt-0.5 text-[11px] text-slate-500 print:text-[8.5px] print:leading-tight">
                           {role.subtitle}
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 min-w-[180px] print:min-w-0 print:px-2.5 print:py-2">
+                      <td className="px-4 py-3.5 min-w-[180px] print:min-w-0 print:px-2 print:py-1.5">
                         <button
                           type="button"
                           onClick={() => onViewDetail(role.primaryAssignee.recordId)}
                           className="flex items-center gap-2 text-left hover:underline"
                         >
                           <span
-                            className="inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[9px]"
+                            className="inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[8.5px]"
                             style={{ backgroundColor: role.primaryAssignee.colorHex }}
                           >
                             {role.primaryAssignee.roleTag}
                           </span>
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900">{role.primaryAssignee.name}</p>
-                            <p className="font-mono text-[10px] text-slate-500 tabular-nums print:text-[9px]">
+                            <p className="font-bold text-slate-900 print:leading-tight">{role.primaryAssignee.name}</p>
+                            <p className="font-mono text-[10px] text-slate-500 tabular-nums print:text-[8.5px]">
                               {role.primaryAssignee.profileCode} ·{' '}
                               <strong className="text-emerald-700">
                                 {role.primaryAssignee.fitScore}%
@@ -1413,7 +1413,7 @@ export function ComparisonTab({
                           </div>
                         </button>
                       </td>
-                      <td className="px-4 py-3.5 min-w-[210px] print:min-w-0 print:px-2.5 print:py-2">
+                      <td className="px-4 py-3.5 min-w-[210px] print:min-w-0 print:px-2 print:py-1.5">
                         <div className="space-y-2 print:space-y-1">
                           {role.secondaryAssignee ? (
                             <button
@@ -1422,16 +1422,16 @@ export function ComparisonTab({
                               className="flex items-center gap-2 text-left hover:underline"
                             >
                               <span
-                                className="inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[9px]"
+                                className="inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[8.5px]"
                                 style={{ backgroundColor: role.secondaryAssignee.colorHex }}
                               >
                                 {role.secondaryAssignee.roleTag}
                               </span>
                               <div className="min-w-0">
-                                <p className="font-medium text-slate-800">
+                                <p className="font-medium text-slate-800 print:leading-tight">
                                   {role.secondaryAssignee.name}
                                 </p>
-                                <p className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[9px]">
+                                <p className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[8.5px]">
                                   Pendamping · {role.secondaryAssignee.profileCode} ·{' '}
                                   {role.secondaryAssignee.fitScore}%
                                 </p>
@@ -1443,25 +1443,25 @@ export function ComparisonTab({
 
                           {role.supportingAssignees.length > 0 && (
                             <div className="border-t border-slate-100 pt-1.5 print:pt-1">
-                              <p className="text-[10px] font-semibold text-slate-400 print:text-[8.5px]">
+                              <p className="text-[10px] font-semibold text-slate-400 print:text-[8px]">
                                 Pendukung lainnya ({role.supportingAssignees.length}):
                               </p>
-                              <div className="mt-1 flex flex-wrap gap-1">
+                              <div className="mt-1 flex flex-wrap gap-1 print:mt-0.5">
                                 {role.supportingAssignees.map((sup) => (
                                   <button
                                     key={sup.recordId}
                                     type="button"
                                     onClick={() => onViewDetail(sup.recordId)}
-                                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50/70 px-1.5 py-0.5 text-[11px] text-slate-700 hover:border-slate-300 hover:text-indigo-700 print:px-1 print:text-[9px]"
+                                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50/70 px-1.5 py-0.5 text-[11px] text-slate-700 hover:border-slate-300 hover:text-indigo-700 print:px-1 print:py-0 print:text-[8.5px]"
                                   >
                                     <span
-                                      className="inline-flex h-3.5 min-w-[18px] items-center justify-center rounded px-0.5 font-mono text-[9px] font-bold text-white print:text-[8px]"
+                                      className="inline-flex h-3.5 min-w-[18px] items-center justify-center rounded px-0.5 font-mono text-[9px] font-bold text-white print:text-[7.5px]"
                                       style={{ backgroundColor: sup.colorHex }}
                                     >
                                       {sup.roleTag}
                                     </span>
                                     <span className="font-medium">{sup.name}</span>
-                                    <span className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[8.5px]">
+                                    <span className="font-mono text-[10px] text-slate-400 tabular-nums print:text-[8px]">
                                       {sup.fitScore}%
                                     </span>
                                   </button>
@@ -1471,7 +1471,7 @@ export function ComparisonTab({
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-3.5 text-slate-600 leading-relaxed min-w-[220px] print:min-w-0 print:px-3 print:py-2 print:leading-snug">
+                      <td className="px-6 py-3.5 text-slate-600 leading-relaxed min-w-[220px] print:min-w-0 print:px-3 print:py-1.5 print:leading-tight">
                         {role.rationale}
                       </td>
                     </tr>
@@ -1482,12 +1482,12 @@ export function ComparisonTab({
 
             {/* B. Pemetaan Peran Seluruh Anggota Tim (100% Terpetakan — Semua N Orang) */}
             <div className="border-t border-slate-200">
-              <div className="print-avoid-break-after flex items-baseline justify-between gap-2 bg-slate-50/60 px-6 py-3 print:px-4 print:py-2">
+              <div className="print-avoid-break-after flex items-baseline justify-between gap-2 bg-slate-50/60 px-6 py-3 print:px-4 print:py-1.5">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 print:text-[10.5px]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 print:text-[10px]">
                     Pemetaan Peran Seluruh Anggota Tim ({report.memberRoleAssignments.length} Orang)
                   </h3>
-                  <p className="mt-0.5 text-[11px] text-slate-500 print:text-[9.5px]">
+                  <p className="mt-0.5 text-[11px] text-slate-500 print:text-[9px]">
                     Rincian peran utama, peran pendukung, dan kontribusi spesifik setiap orang dalam
                     formasi ini agar tidak ada anggota yang terlewat.
                   </p>
@@ -1495,19 +1495,19 @@ export function ComparisonTab({
               </div>
 
               <div className="print-overflow-visible overflow-x-auto">
-                <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[9.5px]">
+                <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[9px]">
                   <thead>
-                    <tr className="border-y border-slate-200 bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[8.5px]">
-                      <th className="px-6 py-2 print:w-[24%] print:px-3 print:py-1.5">
+                    <tr className="border-y border-slate-200 bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[8px]">
+                      <th className="px-6 py-2 print:w-[24%] print:px-3 print:py-1">
                         Anggota &amp; Profil
                       </th>
-                      <th className="px-4 py-2 print:w-[21%] print:px-2.5 print:py-1.5">
+                      <th className="px-4 py-2 print:w-[21%] print:px-2 print:py-1">
                         Peran Utama
                       </th>
-                      <th className="px-4 py-2 print:w-[19%] print:px-2.5 print:py-1.5">
+                      <th className="px-4 py-2 print:w-[19%] print:px-2 print:py-1">
                         Peran Pendukung
                       </th>
-                      <th className="px-6 py-2 print:w-[36%] print:px-3 print:py-1.5">
+                      <th className="px-6 py-2 print:w-[36%] print:px-3 print:py-1">
                         Kontribusi Spesifik dalam Tim
                       </th>
                     </tr>
@@ -1515,29 +1515,29 @@ export function ComparisonTab({
                   <tbody className="divide-y divide-slate-100">
                     {report.memberRoleAssignments.map((member) => (
                       <tr key={member.recordId} className="align-top hover:bg-slate-50/50">
-                        <td className="px-6 py-2.5 min-w-[200px] print:min-w-0 print:px-3 print:py-1.5">
+                        <td className="px-6 py-2.5 min-w-[200px] print:min-w-0 print:px-3 print:py-1">
                           <button
                             type="button"
                             onClick={() => onViewDetail(member.recordId)}
                             className="flex items-start gap-2 text-left hover:underline"
                           >
                             <span
-                              className="mt-0.5 inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-4 print:min-w-[22px] print:text-[8.5px]"
+                              className="mt-0.5 inline-flex h-5 min-w-[26px] items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white shrink-0 print:h-3.5 print:min-w-[20px] print:text-[8px]"
                               style={{ backgroundColor: member.colorHex }}
                             >
                               {member.roleTag}
                             </span>
                             <div className="min-w-0">
-                              <p className="font-bold text-slate-900">{member.name}</p>
-                              <p className="font-mono text-[10px] text-slate-500 print:text-[8.5px]">
+                              <p className="font-bold text-slate-900 print:leading-tight">{member.name}</p>
+                              <p className="font-mono text-[10px] text-slate-500 print:text-[8px]">
                                 {member.profileCode} · {member.archetype}
                               </p>
                             </div>
                           </button>
                         </td>
-                        <td className="px-4 py-2.5 min-w-[175px] print:min-w-0 print:px-2.5 print:py-1.5">
-                          <p className="font-semibold text-slate-900">{member.primaryRoleTitle}</p>
-                          <p className="mt-0.5 font-mono text-[10px] tabular-nums print:text-[8.5px]">
+                        <td className="px-4 py-2.5 min-w-[175px] print:min-w-0 print:px-2 print:py-1">
+                          <p className="font-semibold text-slate-900 print:leading-tight">{member.primaryRoleTitle}</p>
+                          <p className="mt-0.5 font-mono text-[10px] tabular-nums print:text-[8px]">
                             <span
                               className={
                                 member.assignmentTier === 'Peran Utama'
@@ -1555,13 +1555,13 @@ export function ComparisonTab({
                             </span>
                           </p>
                         </td>
-                        <td className="px-4 py-2.5 min-w-[160px] print:min-w-0 print:px-2.5 print:py-1.5">
-                          <p className="font-medium text-slate-700">{member.secondaryRoleTitle}</p>
-                          <p className="mt-0.5 font-mono text-[10px] text-slate-400 tabular-nums print:text-[8.5px]">
+                        <td className="px-4 py-2.5 min-w-[160px] print:min-w-0 print:px-2 print:py-1">
+                          <p className="font-medium text-slate-700 print:leading-tight">{member.secondaryRoleTitle}</p>
+                          <p className="mt-0.5 font-mono text-[10px] text-slate-400 tabular-nums print:text-[8px]">
                             Kecocokan {member.secondaryFitScore}%
                           </p>
                         </td>
-                        <td className="px-6 py-2.5 text-slate-600 leading-relaxed min-w-[230px] print:min-w-0 print:px-3 print:py-1.5 print:leading-snug">
+                        <td className="px-6 py-2.5 text-slate-600 leading-relaxed min-w-[230px] print:min-w-0 print:px-3 print:py-1 print:leading-tight">
                           {member.contributionNote}
                         </td>
                       </tr>
@@ -1573,17 +1573,13 @@ export function ComparisonTab({
           </section>
 
           {/* 5. LEMBAR KERJA REFLEKSI TIM (PERINGKAT 1–6) */}
-          <section
-            className={`print-overflow-visible rounded-xl border border-slate-200 bg-white ${
-              report.allEntries.length >= 5 ? 'print-page-break-before' : ''
-            }`}
-          >
-            <div className="print-avoid-break-after flex flex-col gap-3 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between print:px-4 print:py-2.5">
+          <section className="print-break-inside-avoid print-overflow-visible rounded-xl border border-slate-200 bg-white">
+            <div className="print-avoid-break-after flex flex-col gap-3 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between print:px-4 print:py-2">
               <div>
-                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-sm">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 print:text-[13px]">
                   Lembar Kerja Refleksi Tim (Prioritas 1–6)
                 </h2>
-                <p className="text-xs text-slate-500 print:text-[10px]">
+                <p className="text-xs text-slate-500 print:text-[9.5px]">
                   Urutkan prioritas penyelarasan tim dan catat kesepakatan kerja untuk disimpan ke
                   Cloud, Google Sheets, atau PDF.
                 </p>
@@ -1611,17 +1607,17 @@ export function ComparisonTab({
             </div>
 
             <div className="print-overflow-visible overflow-x-auto">
-              <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[10px]">
+              <table className="print-table-fit w-full border-collapse text-left text-xs print:text-[9.5px]">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[9px]">
-                    <th className="w-20 px-4 py-2.5 text-center print:w-10 print:px-2 print:py-1.5">
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-[8.5px]">
+                    <th className="w-20 px-4 py-2.5 text-center print:w-9 print:px-2 print:py-1">
                       No
                     </th>
-                    <th className="px-3 py-2.5 print:w-[32%] print:px-2.5 print:py-1.5">
+                    <th className="px-3 py-2.5 print:w-[31%] print:px-2 print:py-1">
                       Fokus Prioritas Penyelarasan
                     </th>
-                    <th className="w-44 px-3 py-2.5 print:w-[22%] print:px-2.5 print:py-1.5">PIC</th>
-                    <th className="px-4 py-2.5 print:w-[40%] print:px-3 print:py-1.5">
+                    <th className="w-44 px-3 py-2.5 print:w-[21%] print:px-2 print:py-1">PIC</th>
+                    <th className="px-4 py-2.5 print:w-[42%] print:px-2.5 print:py-1">
                       Catatan Kesepakatan Kerja
                     </th>
                   </tr>
@@ -1629,9 +1625,9 @@ export function ComparisonTab({
                 <tbody className="divide-y divide-slate-100">
                   {worksheetRows.map((row, idx) => (
                     <tr key={`${row.continuumKey}-${idx}`} className="align-top">
-                      <td className="px-4 py-2.5 text-center print:px-2 print:py-1.5">
+                      <td className="px-4 py-2.5 text-center print:px-2 print:py-1">
                         <div className="inline-flex items-center gap-1">
-                          <span className="font-mono text-xs font-bold text-slate-900 tabular-nums print:text-[10px]">
+                          <span className="font-mono text-xs font-bold text-slate-900 tabular-nums print:text-[9.5px]">
                             {idx + 1}
                           </span>
                           <div className="no-print flex flex-col">
@@ -1656,7 +1652,7 @@ export function ComparisonTab({
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 min-w-[200px] print:min-w-0 print:px-2.5 print:py-1.5">
+                      <td className="px-3 py-2.5 min-w-[200px] print:min-w-0 print:px-2 print:py-1">
                         <input
                           type="text"
                           value={row.focusArea}
@@ -1665,11 +1661,11 @@ export function ComparisonTab({
                           }
                           className="no-print w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none"
                         />
-                        <p className="hidden print:block font-semibold text-slate-900 print:leading-snug">
+                        <p className="hidden print:block font-semibold text-slate-900 print:leading-tight">
                           {row.focusArea}
                         </p>
                       </td>
-                      <td className="px-3 py-2.5 print:px-2.5 print:py-1.5">
+                      <td className="px-3 py-2.5 print:px-2 print:py-1">
                         <select
                           value={row.ownerTag}
                           onChange={(e) =>
@@ -1686,11 +1682,11 @@ export function ComparisonTab({
                             </option>
                           ))}
                         </select>
-                        <p className="hidden print:block text-slate-800 print:leading-snug">
+                        <p className="hidden print:block text-slate-800 print:leading-tight">
                           {row.ownerTag}
                         </p>
                       </td>
-                      <td className="px-4 py-2.5 min-w-[240px] print:min-w-0 print:px-3 print:py-1.5">
+                      <td className="px-4 py-2.5 min-w-[240px] print:min-w-0 print:px-2.5 print:py-1">
                         <textarea
                           rows={2}
                           value={row.agreementNote}
@@ -1700,7 +1696,7 @@ export function ComparisonTab({
                           placeholder="Tulis kesepakatan kerja tim..."
                           className="no-print w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                         />
-                        <p className="hidden print:block text-[10px] text-slate-700 whitespace-pre-wrap print:leading-snug">
+                        <p className="hidden print:block text-[9.5px] text-slate-700 whitespace-pre-wrap print:leading-tight">
                           {row.agreementNote || '—'}
                         </p>
                       </td>
@@ -1710,10 +1706,10 @@ export function ComparisonTab({
               </table>
             </div>
 
-            <div className="print-break-inside-avoid border-t border-slate-100 px-6 py-4 print:px-4 print:py-2.5">
+            <div className="print-break-inside-avoid border-t border-slate-100 px-6 py-4 print:px-4 print:py-2">
               <label
                 htmlFor="team-general-notes"
-                className="block text-xs font-semibold text-slate-500 print:text-[10px]"
+                className="block text-xs font-semibold text-slate-500 print:text-[9.5px]"
               >
                 Catatan Kesepakatan Umum Tim
               </label>
@@ -1725,7 +1721,7 @@ export function ComparisonTab({
                 placeholder="Jadwal evaluasi, mekanisme eskalasi, atau komitmen tindak lanjut..."
                 className="no-print mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
               />
-              <p className="hidden print:block mt-1 text-[10px] text-slate-700 whitespace-pre-wrap print:leading-snug">
+              <p className="hidden print:block mt-0.5 text-[9.5px] text-slate-700 whitespace-pre-wrap print:leading-tight">
                 {generalNotes.trim() || '—'}
               </p>
             </div>
